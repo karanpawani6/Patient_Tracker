@@ -1,7 +1,19 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Patient Tracker API")
+from db import DB, get_db, pool
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    pool.open(wait=True, timeout=10)
+    yield
+    pool.close()
+
+
+app = FastAPI(title="Patient Tracker API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,3 +32,21 @@ def home():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+@app.get("/db-check")
+def db_check(conn: DB = Depends(get_db)):
+    info = conn.execute("SELECT now() AS server_time").fetchone()
+    tables = conn.execute(
+        """
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+        ORDER BY table_name
+        """
+    ).fetchall()
+    return {
+        "database": "connected",
+        "server_time": info["server_time"],
+        "tables": [row["table_name"] for row in tables],
+    }
