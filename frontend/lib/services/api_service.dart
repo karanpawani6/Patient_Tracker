@@ -1,21 +1,186 @@
 import 'package:dio/dio.dart';
-import '../config.dart';
 
+import '../config.dart';
+import '../models/user.dart';
+
+/// An error from the API, already turned into a message we can show the user.
+class ApiException implements Exception {
+  /// HTTP status code (401, 409, ...). Null when the server was not reached.
+  final int? statusCode;
+  final String message;
+
+  const ApiException(this.message, {this.statusCode});
+
+  @override
+  String toString() => message;
+}
+
+/// What a successful login gives back: the token and the user.
+class LoginResult {
+  final String token;
+  final User user;
+  const LoginResult(this.token, this.user);
+}
+
+/// The only place in the app that talks to the backend.
+/// Screens never use Dio directly; they call methods here.
 class ApiService {
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: AppConfig.baseUrl,
       connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 15),
     ),
   );
 
-  Future<String> checkHealth() async {
+  /// The current login token, kept in memory while the app runs.
+  String? _token;
+
+  /// Called when the server rejects our token (401). AuthProvider sets this
+  /// so it can log the user out.
+  void Function()? onUnauthorized;
+
+  ApiService() {
+    // An interceptor runs for every request and every error, so we write
+    // this logic once instead of in each method.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          // Attach "Authorization: Bearer <token>" when we are logged in.
+          if (_token != null) {
+            options.headers['Authorization'] = 'Bearer $_token';
+          }
+          handler.next(options);
+        },
+        onError: (error, handler) {
+          // 401 on a request that carried a token means the token expired or
+          // the account was deactivated. (A 401 from /auth/login carries no
+          // token: that is just a wrong password, not a logout.)
+          final sentToken =
+              error.requestOptions.headers.containsKey('Authorization');
+          if (error.response?.statusCode == 401 && sentToken) {
+            onUnauthorized?.call();
+          }
+          handler.next(error);
+        },
+      ),
+    );
+  }
+
+  void setToken(String? token) => _token = token;
+
+  /// GET /health: used to check the backend is reachable.
+  Future<bool> checkHealth() async {
     try {
       final response = await _dio.get('/health');
-      return 'Connected: ${response.data['status']}';
-    } on DioException catch (e) {
-      return 'Could not connect: ${e.message}';
+      return response.data['status'] == 'ok';
+    } on DioException {
+      return false;
     }
+  }
+
+  /// POST /auth/register (FR-01). Returns the new user.
+  Future<User> register({
+    required String fullName,
+    String? email,
+    String? phone,
+    required String password,
+    required String role,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/auth/register',
+        data: {
+          'full_name': fullName,
+          'email': email,
+          'phone': phone,
+          'password': password,
+          'role': role,
+        },
+      );
+      return User.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// POST /auth/login (FR-02). Returns the token and the user.
+  Future<LoginResult> login({
+    required String identifier,
+    required String password,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/auth/login',
+        data: {'identifier': identifier, 'password': password},
+      );
+      final data = response.data as Map<String, dynamic>;
+      return LoginResult(
+        data['access_token'] as String,
+        User.fromJson(data['user'] as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// GET /auth/me: who does the current token belong to?
+  Future<User> getMe() async {
+    try {
+      final response = await _dio.get('/auth/me');
+      return User.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// Turns a Dio error into a message a user can understand.
+  ApiException _toApiException(DioException e) {
+    final response = e.response;
+
+    // No response at all: the server is off, or there is no network.
+    if (response == null) {
+      return const ApiException(
+        'Cannot reach the server. Check your connection and try again.',
+      );
+    }
+
+    final status = response.statusCode;
+    final body = response.data;
+    final detail = body is Map ? body['detail'] : null;
+
+    // FastAPI sends our own errors as {"detail": "some text"}.
+    if (detail is String && detail.isNotEmpty) {
+      return ApiException(detail, statusCode: status);
+    }
+
+    // Validation errors (422) come as a list:
+    // {"detail": [{"loc": ["body", "phone"], "msg": "..."}]}
+    if (detail is List && detail.isNotEmpty && detail.first is Map) {
+      final first = detail.first as Map;
+      final loc = first['loc'];
+      final field = (loc is List && loc.isNotEmpty) ? loc.last.toString() : '';
+      var msg = (first['msg'] ?? 'Invalid value').toString();
+      msg = msg.replaceFirst('Value error, ', '');
+      final text = switch (field) {
+        'phone' => 'Phone number must be 11 to 13 digits.',
+        'email' => 'Enter a valid email address.',
+        'password' => 'Password must be 8 to 128 characters.',
+        'full_name' => 'Enter your full name (2 to 100 characters).',
+        _ => msg,
+      };
+      return ApiException(text, statusCode: status);
+    }
+
+    // Fallback messages when the server gave no detail.
+    final fallback = switch (status) {
+      401 => 'Incorrect email/phone or password.',
+      403 => 'This account has been deactivated.',
+      409 => 'An account with this email or phone already exists.',
+      422 => 'Some of the details are not valid. Please check the form.',
+      423 => 'Too many failed attempts. Please try again later.',
+      _ => 'Something went wrong (error $status). Please try again.',
+    };
+    return ApiException(fallback, statusCode: status);
   }
 }

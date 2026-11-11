@@ -1,0 +1,120 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/user.dart';
+import '../services/api_service.dart';
+import '../services/token_storage.dart';
+
+/// The three situations the app can be in.
+enum AuthStatus {
+  /// App just started: we are still checking for a saved token.
+  loading,
+  signedOut,
+  signedIn,
+}
+
+/// Holds "who is logged in" for the whole app.
+///
+/// It is a ChangeNotifier: whenever it calls notifyListeners(), every widget
+/// that watches it (and the router) rebuilds. That is how logging in or out
+/// instantly switches the screen.
+class AuthProvider extends ChangeNotifier {
+  final ApiService _api;
+  final TokenStorage _storage;
+
+  AuthStatus _status = AuthStatus.loading;
+  User? _user;
+  String? _notice;
+
+  AuthProvider(this._api, this._storage) {
+    // If any request comes back 401 while we are logged in, log out.
+    _api.onUnauthorized = () {
+      if (_status == AuthStatus.signedIn) {
+        logout(reason: 'Your session has expired. Please log in again.');
+      }
+    };
+  }
+
+  AuthStatus get status => _status;
+  User? get user => _user;
+  bool get isSignedIn => _status == AuthStatus.signedIn;
+
+  /// A message for the login screen explaining why the user was logged out.
+  String? get notice => _notice;
+
+  /// Runs once at startup: if a token was saved earlier, check it is still
+  /// valid by asking the server who it belongs to (GET /auth/me).
+  Future<void> loadSavedSession() async {
+    final token = await _storage.read();
+    if (token == null) {
+      _setSignedOut();
+      return;
+    }
+
+    _api.setToken(token);
+    try {
+      _user = await _api.getMe();
+      _status = AuthStatus.signedIn;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _api.setToken(null);
+      if (e.statusCode == 401) {
+        // Token expired or account deactivated: throw the token away.
+        await _storage.clear();
+        _setSignedOut(notice: 'Your session has expired. Please log in again.');
+      } else {
+        // Server unreachable: keep the token for next time, show login.
+        _setSignedOut(notice: e.message);
+      }
+    }
+  }
+
+  /// Logs in. Throws ApiException (with a readable message) on failure.
+  Future<void> login(String identifier, String password) async {
+    final result = await _api.login(identifier: identifier, password: password);
+    _api.setToken(result.token);
+    await _storage.save(result.token);
+    _user = result.user;
+    _notice = null;
+    _status = AuthStatus.signedIn;
+    notifyListeners();
+  }
+
+  /// Creates the account, then logs straight in with the same details.
+  Future<void> register({
+    required String fullName,
+    String? email,
+    String? phone,
+    required String password,
+    required String role,
+  }) async {
+    await _api.register(
+      fullName: fullName,
+      email: email,
+      phone: phone,
+      password: password,
+      role: role,
+    );
+    await login(email ?? phone!, password);
+  }
+
+  /// Logs out: forget the token everywhere and show the login screen.
+  /// The server keeps no session, so there is nothing to call there.
+  Future<void> logout({String? reason}) async {
+    _api.setToken(null);
+    _setSignedOut(notice: reason);
+    await _storage.clear();
+  }
+
+  void clearNotice() {
+    if (_notice == null) return;
+    _notice = null;
+    notifyListeners();
+  }
+
+  void _setSignedOut({String? notice}) {
+    _user = null;
+    _notice = notice;
+    _status = AuthStatus.signedOut;
+    notifyListeners();
+  }
+}
