@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from db import DB, get_db, pool
-from routers import auth
+from db import DBSession, pool
+from routers import auth, patients
 
 
 @asynccontextmanager
@@ -25,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(patients.router)
 
 
 @app.get("/")
@@ -38,7 +39,7 @@ def health_check():
 
 
 @app.get("/db-check")
-def db_check(conn: DB = Depends(get_db)):
+def db_check(conn: DBSession):
     info = conn.execute("SELECT now() AS server_time").fetchone()
     tables = conn.execute(
         """

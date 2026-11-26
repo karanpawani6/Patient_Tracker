@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from psycopg import errors
 
-from db import DB, get_db
+from db import DBSession
 from deps import get_current_user
 from schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from security import create_access_token, hash_password, verify_password
@@ -13,7 +13,7 @@ LOCK_MINUTES = 15
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterRequest, conn: DB = Depends(get_db)):
+def register(data: RegisterRequest, conn: DBSession):
     try:
         user = conn.execute(
             """
@@ -39,7 +39,7 @@ def register(data: RegisterRequest, conn: DB = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, conn: DB = Depends(get_db)):
+def login(data: LoginRequest, conn: DBSession):
     identifier = data.identifier.strip()
     user = conn.execute(
         """

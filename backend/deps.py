@@ -2,15 +2,15 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from db import DB, get_db
+from db import DBSession
 from security import decode_access_token
 
 bearer_scheme = HTTPBearer()
 
 
 def get_current_user(
+    conn: DBSession,
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    conn: DB = Depends(get_db),
 ) -> dict:
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
