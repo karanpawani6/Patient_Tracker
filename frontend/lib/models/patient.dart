@@ -1,0 +1,186 @@
+import '../utils/dates.dart';
+
+/// A patient's profile, as returned by the backend (`PatientOut` in schemas.py).
+class PatientProfile {
+  final int id;
+
+  /// The unique patient ID shown to people, e.g. "PT-000001" (FR-09).
+  final String patientCode;
+  final String fullName;
+  final DateTime dateOfBirth;
+  final int age;
+  final String gender;
+  final String bloodGroup;
+  final String? phone;
+  final String? email;
+  final String? address;
+  final int? assignedDoctorId;
+
+  const PatientProfile({
+    required this.id,
+    required this.patientCode,
+    required this.fullName,
+    required this.dateOfBirth,
+    required this.age,
+    required this.gender,
+    required this.bloodGroup,
+    this.phone,
+    this.email,
+    this.address,
+    this.assignedDoctorId,
+  });
+
+  factory PatientProfile.fromJson(Map<String, dynamic> json) {
+    return PatientProfile(
+      id: json['id'] as int,
+      patientCode: json['patient_code'] as String,
+      fullName: json['full_name'] as String,
+      dateOfBirth: DateTime.parse(json['date_of_birth'] as String),
+      age: json['age'] as int,
+      gender: json['gender'] as String,
+      bloodGroup: json['blood_group'] as String,
+      phone: json['phone'] as String?,
+      email: json['email'] as String?,
+      address: json['address'] as String?,
+      assignedDoctorId: json['assigned_doctor_id'] as int?,
+    );
+  }
+}
+
+/// The kind of value a form field holds.
+enum FieldType { text, longText, date, choice }
+
+/// Describes one field of a record section, so a single form and a single
+/// list can serve conditions, allergies and medications alike.
+class FieldSpec {
+  /// The JSON key the backend uses (see ConditionIn etc. in schemas.py).
+  final String key;
+  final String label;
+  final FieldType type;
+  final bool required;
+  final List<String> choices;
+
+  const FieldSpec(
+    this.key,
+    this.label, {
+    this.type = FieldType.text,
+    this.required = false,
+    this.choices = const [],
+  });
+}
+
+/// The three lists in a patient record. They mirror SECTIONS in
+/// backend/routers/patients.py: same URL names, same fields.
+enum RecordSection {
+  conditions(
+    'Medical history',
+    'condition',
+    [
+      FieldSpec('condition_name', 'Condition', required: true),
+      FieldSpec('diagnosed_on', 'Diagnosed on', type: FieldType.date),
+      FieldSpec('notes', 'Notes', type: FieldType.longText),
+    ],
+  ),
+  allergies(
+    'Allergies',
+    'allergy',
+    [
+      FieldSpec('allergen', 'Allergic to', required: true),
+      FieldSpec('reaction', 'Reaction'),
+      FieldSpec(
+        'severity',
+        'Severity',
+        type: FieldType.choice,
+        choices: ['mild', 'moderate', 'severe'],
+      ),
+    ],
+  ),
+  medications(
+    'Current medications',
+    'medication',
+    [
+      FieldSpec('name', 'Medicine', required: true),
+      FieldSpec('dosage', 'Dosage', type: FieldType.text),
+      FieldSpec('frequency', 'How often'),
+      FieldSpec('start_date', 'Started on', type: FieldType.date),
+      FieldSpec('end_date', 'Ends on', type: FieldType.date),
+    ],
+  );
+
+  final String title;
+
+  /// One item, for button labels such as "Add allergy".
+  final String singular;
+  final List<FieldSpec> fields;
+
+  const RecordSection(this.title, this.singular, this.fields);
+
+  /// The field shown as the title of each entry in the list.
+  FieldSpec get mainField => fields.first;
+}
+
+/// One condition, allergy or medication, with who entered it (FR-08).
+class HealthEntry {
+  final int id;
+
+  /// The section's own fields, keyed like the JSON (e.g. 'allergen').
+  final Map<String, dynamic> values;
+  final String enteredByName;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+
+  const HealthEntry({
+    required this.id,
+    required this.values,
+    required this.enteredByName,
+    required this.createdAt,
+    this.updatedAt,
+  });
+
+  factory HealthEntry.fromJson(RecordSection section, Map<String, dynamic> json) {
+    return HealthEntry(
+      id: json['id'] as int,
+      values: {for (final f in section.fields) f.key: json[f.key]},
+      enteredByName: json['entered_by_name'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      updatedAt: json['updated_at'] == null
+          ? null
+          : DateTime.parse(json['updated_at'] as String),
+    );
+  }
+
+  /// A short line with the non-empty secondary fields, for the list.
+  String summary(RecordSection section) {
+    final parts = <String>[];
+    for (final f in section.fields.skip(1)) {
+      final value = values[f.key];
+      if (value == null || value.toString().isEmpty) continue;
+      final text = f.type == FieldType.date
+          ? Dates.display(DateTime.parse(value as String))
+          : value.toString();
+      parts.add('${f.label}: $text');
+    }
+    return parts.join('  ·  ');
+  }
+}
+
+/// Everything on one patient's record screen (`PatientRecord` in schemas.py).
+class PatientRecord {
+  final PatientProfile profile;
+  final Map<RecordSection, List<HealthEntry>> entries;
+
+  const PatientRecord(this.profile, this.entries);
+
+  factory PatientRecord.fromJson(Map<String, dynamic> json) {
+    return PatientRecord(
+      PatientProfile.fromJson(json['profile'] as Map<String, dynamic>),
+      {
+        for (final section in RecordSection.values)
+          section: [
+            for (final item in json[section.name] as List)
+              HealthEntry.fromJson(section, item as Map<String, dynamic>),
+          ],
+      },
+    );
+  }
+}

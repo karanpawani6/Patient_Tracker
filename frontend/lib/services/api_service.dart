@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config.dart';
+import '../models/patient.dart';
 import '../models/user.dart';
 
 /// An error from the API, already turned into a message we can show the user.
@@ -134,6 +135,75 @@ class ApiService {
     }
   }
 
+  // ---------------- patient records (Step 5) ----------------
+
+  /// GET /patients/me: the logged-in patient's own record.
+  /// Returns null when they have not created their profile yet.
+  Future<PatientRecord?> getMyRecord() async {
+    try {
+      final response = await _dio.get('/patients/me');
+      return PatientRecord.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw _toApiException(e);
+    }
+  }
+
+  /// GET /patients/{id}: any record the user may open (NFR-03).
+  Future<PatientRecord> getRecord(int patientId) async {
+    final data = await _send('GET', '/patients/$patientId');
+    return PatientRecord.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /patients/me (FR-05, FR-09): a patient creates their profile once.
+  Future<PatientProfile> createMyProfile(Map<String, dynamic> profile) async {
+    final data = await _send('POST', '/patients/me', profile);
+    return PatientProfile.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// PUT /patients/{id}: update the profile fields.
+  Future<PatientProfile> updateProfile(
+    int patientId,
+    Map<String, dynamic> profile,
+  ) async {
+    final data = await _send('PUT', '/patients/$patientId', profile);
+    return PatientProfile.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /patients/{id}/{section}: add a condition, allergy or medication.
+  Future<void> addEntry(
+    int patientId,
+    RecordSection section,
+    Map<String, dynamic> values,
+  ) => _send('POST', '/patients/$patientId/${section.name}', values);
+
+  /// PUT /patients/{id}/{section}/{entryId}: edit an entry.
+  Future<void> editEntry(
+    int patientId,
+    RecordSection section,
+    int entryId,
+    Map<String, dynamic> values,
+  ) => _send('PUT', '/patients/$patientId/${section.name}/$entryId', values);
+
+  /// DELETE /patients/{id}/{section}/{entryId}: archive an entry. The
+  /// backend keeps the row and only hides it (FR-27).
+  Future<void> archiveEntry(int patientId, RecordSection section, int entryId) =>
+      _send('DELETE', '/patients/$patientId/${section.name}/$entryId');
+
+  /// One request with the usual error handling. Returns the response body.
+  Future<dynamic> _send(String method, String path, [Object? body]) async {
+    try {
+      final response = await _dio.request(
+        path,
+        data: body,
+        options: Options(method: method),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
   /// Turns a Dio error into a message a user can understand.
   ApiException _toApiException(DioException e) {
     final response = e.response;
@@ -167,6 +237,9 @@ class ApiService {
         'email' => 'Enter a valid email address.',
         'password' => 'Password must be 8 to 128 characters.',
         'full_name' => 'Enter your full name (2 to 100 characters).',
+        'date_of_birth' => 'Enter a valid date of birth.',
+        'gender' => 'Choose a gender.',
+        'blood_group' => 'Choose a blood group.',
         _ => msg,
       };
       return ApiException(text, statusCode: status);

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import 'records/patient_record_view.dart';
 
 /// One entry in the navigation: a label, an icon, and the page it opens.
 class _Destination {
@@ -55,7 +56,7 @@ List<_Destination> _destinationsFor(User user) {
     default: // patient
       return const [
         _Destination('Records', Icons.folder_shared_outlined,
-            _ComingSoon('My medical records', 'Step 5 (FR-05)')),
+            PatientRecordView()),
         _Destination('Appointments', Icons.event_outlined,
             _ComingSoon('Appointments', 'Step 7 (FR-18)')),
         profile,

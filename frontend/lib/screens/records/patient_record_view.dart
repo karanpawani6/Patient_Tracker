@@ -1,0 +1,397 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/patient.dart';
+import '../../services/api_service.dart';
+import '../../utils/dates.dart';
+import 'entry_form_screen.dart';
+import 'profile_form_screen.dart';
+
+/// A patient's whole record on one screen: personal details, medical
+/// history, allergies and medications (US-02, FR-05).
+///
+/// - [patientId] null: the logged-in patient's own record (GET /patients/me).
+///   If they have no profile yet, they are invited to create one.
+/// - [patientId] set: that patient's record, for a caregiver, doctor or
+///   admin. The backend decides whether the user may open it (NFR-03).
+class PatientRecordView extends StatefulWidget {
+  final int? patientId;
+  const PatientRecordView({super.key, this.patientId});
+
+  @override
+  State<PatientRecordView> createState() => _PatientRecordViewState();
+}
+
+class _PatientRecordViewState extends State<PatientRecordView> {
+  late Future<PatientRecord?> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<PatientRecord?> _load() {
+    final api = context.read<ApiService>();
+    final id = widget.patientId;
+    return id == null ? api.getMyRecord() : api.getRecord(id);
+  }
+
+  void _reload() => setState(() => _future = _load());
+
+  /// Opens a form screen and reloads the record if it saved something.
+  Future<void> _open(Widget screen) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (saved == true && mounted) _reload();
+  }
+
+  Future<void> _archive(
+    PatientRecord record,
+    RecordSection section,
+    HealthEntry entry,
+  ) async {
+    final title = entry.values[section.mainField.key];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove this ${section.singular}?'),
+        content: Text(
+          '"$title" will no longer appear in the record. '
+          'It is archived, not deleted, so it can be recovered if needed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context
+          .read<ApiService>()
+          .archiveEntry(record.profile.id, section, entry.id);
+      messenger.showSnackBar(SnackBar(content: Text('Removed "$title"')));
+      if (mounted) _reload();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PatientRecord?>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _ErrorMessage(
+            message: snapshot.error.toString(),
+            onRetry: _reload,
+          );
+        }
+        final record = snapshot.data;
+        if (record == null) {
+          return _NoProfileYet(
+            onCreate: () => _open(const ProfileFormScreen()),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            _reload();
+            await _future;
+          },
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _ProfileCard(
+                    profile: record.profile,
+                    onEdit: () => _open(
+                      ProfileFormScreen(existing: record.profile),
+                    ),
+                  ),
+                  for (final section in RecordSection.values)
+                    _SectionCard(
+                      section: section,
+                      entries: record.entries[section]!,
+                      onAdd: () => _open(
+                        EntryFormScreen(
+                          patientId: record.profile.id,
+                          section: section,
+                        ),
+                      ),
+                      onEdit: (entry) => _open(
+                        EntryFormScreen(
+                          patientId: record.profile.id,
+                          section: section,
+                          existing: entry,
+                        ),
+                      ),
+                      onArchive: (entry) => _archive(record, section, entry),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Personal details at the top of the record.
+class _ProfileCard extends StatelessWidget {
+  final PatientProfile profile;
+  final VoidCallback onEdit;
+  const _ProfileCard({required this.profile, required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = profile;
+    String cap(String s) => s[0].toUpperCase() + s.substring(1);
+
+    Widget row(IconData icon, String label, String? value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 110,
+                child: Text(label, style: theme.textTheme.bodyMedium),
+              ),
+              Expanded(
+                child: Text(
+                  value ?? 'Not provided',
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p.fullName, style: theme.textTheme.titleLarge),
+                      // The patient ID people quote at the hospital (FR-09).
+                      SelectableText(
+                        'Patient ID: ${p.patientCode}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Edit details',
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            row(Icons.cake_outlined, 'Date of birth',
+                '${Dates.display(p.dateOfBirth)} (age ${p.age})'),
+            row(Icons.wc_outlined, 'Gender', cap(p.gender)),
+            row(Icons.bloodtype_outlined, 'Blood group',
+                p.bloodGroup == 'unknown' ? 'Not known' : p.bloodGroup),
+            row(Icons.phone_outlined, 'Phone', p.phone),
+            row(Icons.email_outlined, 'Email', p.email),
+            row(Icons.home_outlined, 'Address', p.address),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of medical history / allergies / medications.
+class _SectionCard extends StatelessWidget {
+  final RecordSection section;
+  final List<HealthEntry> entries;
+  final VoidCallback onAdd;
+  final void Function(HealthEntry) onEdit;
+  final void Function(HealthEntry) onArchive;
+
+  const _SectionCard({
+    required this.section,
+    required this.entries,
+    required this.onAdd,
+    required this.onEdit,
+    required this.onArchive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(section.title, style: theme.textTheme.titleMedium),
+                  ),
+                  TextButton.icon(
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add),
+                    label: Text('Add ${section.singular}'),
+                  ),
+                ],
+              ),
+            ),
+            if (entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'Nothing added yet.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ),
+            for (final entry in entries) _entryTile(context, entry),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _entryTile(BuildContext context, HealthEntry entry) {
+    final theme = Theme.of(context);
+    final summary = entry.summary(section);
+    // FR-08: show who entered it, e.g. a caregiver on the patient's behalf.
+    final edited = entry.updatedAt != null ? ' (edited)' : '';
+    final audit = 'Added by ${entry.enteredByName} on '
+        '${Dates.display(entry.createdAt.toLocal())}$edited';
+
+    return ListTile(
+      title: Text(entry.values[section.mainField.key].toString()),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (summary.isNotEmpty) Text(summary),
+          Text(
+            audit,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
+          ),
+        ],
+      ),
+      isThreeLine: summary.isNotEmpty,
+      trailing: PopupMenuButton<String>(
+        tooltip: 'Options',
+        onSelected: (choice) =>
+            choice == 'edit' ? onEdit(entry) : onArchive(entry),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'edit', child: Text('Edit')),
+          PopupMenuItem(value: 'archive', child: Text('Remove')),
+        ],
+      ),
+      onTap: () => onEdit(entry),
+    );
+  }
+}
+
+/// Shown to a new patient who has not filled in their details yet.
+class _NoProfileYet extends StatelessWidget {
+  final VoidCallback onCreate;
+  const _NoProfileYet({required this.onCreate});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.assignment_ind_outlined,
+                size: 56, color: theme.colorScheme.primary),
+            const SizedBox(height: 16),
+            Text('Welcome!', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            const Text(
+              'Add your personal details so your doctor has your complete '
+              'information before your visit.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(Icons.edit_note),
+              label: const Text('Create my profile'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorMessage extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorMessage({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline,
+                size: 48, color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: 16),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
