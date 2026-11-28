@@ -101,8 +101,9 @@ def request_link(
             "You already have a pending or approved link with this patient",
         )
 
+    # The requester is the log row's user, so only the relationship is new.
     log_access(conn, user["id"], patient["id"], "caregiver_link_request", request,
-               f"link {link_id}")
+               f"as {data.relationship}" if data.relationship else None)
     return for_viewer(load_link(conn, link_id), user)
 
 
@@ -179,6 +180,9 @@ def change_link_status(
             status.HTTP_409_CONFLICT, "This link was changed meanwhile. Please reload."
         )
 
+    who = link["caregiver_name"] + (
+        f" ({link['relationship']})" if link["relationship"] else ""
+    )
     log_access(conn, user["id"], link["patient_id"], f"caregiver_link_{data.status}",
-               request, f"link {link_id}, caregiver {link['caregiver_id']}")
+               request, who)
     return for_viewer(load_link(conn, link_id), user)

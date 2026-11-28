@@ -91,6 +91,9 @@ class PatientOut(BaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+    registered_by_name: str
+    # Who last changed the profile; None if never changed since 004.
+    updated_by_name: str | None = None
 
 
 class ConditionIn(BaseModel):
@@ -127,6 +130,8 @@ class EntryAudit(BaseModel):
     entered_by_name: str
     created_at: datetime
     updated_at: datetime | None
+    # Who last edited it; None if never edited.
+    updated_by_name: str | None = None
 
 
 class ConditionOut(ConditionIn, EntryAudit):
@@ -212,3 +217,19 @@ class CaregiverLinkOut(BaseModel):
     caregiver_name: str
     caregiver_email: str | None
     caregiver_phone: str | None
+
+
+# ---------------- activity history ----------------
+
+class ActivityOut(BaseModel):
+    """One line of a patient's activity history, from access_logs."""
+
+    id: int
+    action: str  # the code, e.g. "edit_allergies"
+    kind: Literal["add", "edit", "archive", "upload", "create", "update",
+                  "access", "view", "denied", "other"]
+    description: str  # e.g. "edited an allergy"
+    details: str | None  # e.g. "Peanuts: severity: mild → severe"
+    user_name: str
+    user_role: str
+    created_at: datetime

@@ -6,6 +6,7 @@ import '../../models/patient.dart';
 import '../../models/report.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
+import 'activity_screen.dart';
 import 'entry_form_screen.dart';
 import 'profile_form_screen.dart';
 import 'report_upload_screen.dart';
@@ -195,6 +196,12 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                     onEdit: () => _open(
                       ProfileFormScreen(existing: record.profile),
                     ),
+                    onActivity: () => _open(
+                      ActivityScreen(
+                        patientId: record.profile.id,
+                        patientName: record.profile.fullName,
+                      ),
+                    ),
                   ),
                   for (final section in RecordSection.values)
                     _SectionCard(
@@ -237,7 +244,12 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 class _ProfileCard extends StatelessWidget {
   final PatientProfile profile;
   final VoidCallback onEdit;
-  const _ProfileCard({required this.profile, required this.onEdit});
+  final VoidCallback onActivity;
+  const _ProfileCard({
+    required this.profile,
+    required this.onEdit,
+    required this.onActivity,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -291,6 +303,12 @@ class _ProfileCard extends StatelessWidget {
                   ),
                 ),
                 IconButton.filledTonal(
+                  tooltip: 'Activity history',
+                  onPressed: onActivity,
+                  icon: const Icon(Icons.history),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
                   tooltip: 'Edit details',
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
@@ -306,6 +324,19 @@ class _ProfileCard extends StatelessWidget {
             row(Icons.phone_outlined, 'Phone', p.phone),
             row(Icons.email_outlined, 'Email', p.email),
             row(Icons.home_outlined, 'Address', p.address),
+            const SizedBox(height: 8),
+            // Who created and who last changed the profile (FR-08).
+            Text(
+              [
+                'Created by ${p.registeredByName} on '
+                    '${Dates.displayDateTime(p.createdAt)}',
+                if (p.updatedByName != null)
+                  'Last updated by ${p.updatedByName} on '
+                      '${Dates.displayDateTime(p.updatedAt)}',
+              ].join('\n'),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.outline),
+            ),
           ],
         ),
       ),
@@ -374,10 +405,14 @@ class _SectionCard extends StatelessWidget {
   Widget _entryTile(BuildContext context, HealthEntry entry) {
     final theme = Theme.of(context);
     final summary = entry.summary(section);
-    // FR-08: show who entered it, e.g. a caregiver on the patient's behalf.
-    final edited = entry.updatedAt != null ? ' (edited)' : '';
-    final audit = 'Added by ${entry.enteredByName} on '
-        '${Dates.display(entry.createdAt.toLocal())}$edited';
+    // FR-08: who added it and who last edited it, with the time.
+    final audit = [
+      'Added by ${entry.enteredByName} on '
+          '${Dates.displayDateTime(entry.createdAt)}',
+      if (entry.updatedAt != null)
+        'Edited by ${entry.updatedByName ?? 'unknown'} on '
+            '${Dates.displayDateTime(entry.updatedAt!)}',
+    ].join('\n');
 
     return ListTile(
       title: Text(entry.values[section.mainField.key].toString()),
@@ -470,7 +505,7 @@ class _ReportsCard extends StatelessWidget {
                 subtitle: Text(
                   '${report.fileType.toUpperCase()} · ${report.sizeLabel} · '
                   'Uploaded by ${report.uploadedByName} on '
-                  '${Dates.display(report.uploadedAt.toLocal())}',
+                  '${Dates.displayDateTime(report.uploadedAt)}',
                 ),
                 trailing: PopupMenuButton<String>(
                   tooltip: 'Options',

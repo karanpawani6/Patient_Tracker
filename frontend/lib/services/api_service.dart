@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../config.dart';
+import '../models/activity.dart';
 import '../models/caregiver_link.dart';
 import '../models/patient.dart';
 import '../models/report.dart';
@@ -269,6 +270,18 @@ class ApiService {
   /// The backend decides which changes each role may make.
   Future<void> changeCaregiverLink(int linkId, String status) =>
       _send('PATCH', '/caregiver-links/$linkId', {'status': status});
+
+  // ---------------- activity history ----------------
+
+  /// GET /patients/{id}/activity: every change to this record, newest
+  /// first, with who made it and when.
+  Future<List<Activity>> getActivity(int patientId) async {
+    final data = await _send('GET', '/patients/$patientId/activity');
+    return [
+      for (final item in data as List)
+        Activity.fromJson(item as Map<String, dynamic>),
+    ];
+  }
 
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {

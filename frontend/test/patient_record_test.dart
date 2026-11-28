@@ -20,6 +20,8 @@ Map<String, dynamic> sampleRecord() => {
         'is_archived': false,
         'created_at': '2026-11-20T10:00:00+05:00',
         'updated_at': '2026-11-20T10:00:00+05:00',
+        'registered_by_name': 'Ali Khan',
+        'updated_by_name': null,
       },
       'conditions': [
         {

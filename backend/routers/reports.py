@@ -21,7 +21,7 @@ import jwt
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse
 
-from access import open_patient_record
+from access import log_access, open_patient_record
 from db import DB, DBSession
 from deps import get_current_user
 from schemas import ReportLink, ReportOut
@@ -92,7 +92,7 @@ def upload_report(
 ):
     """FR-07: a JPG, PNG or PDF of at most 5 MB. FR-08: uploaded_by records
     who sent it (the patient, a caregiver, ...)."""
-    open_patient_record(conn, user, patient_id, "upload_report", request)
+    open_patient_record(conn, user, patient_id, "upload_report", request, log=False)
 
     title = title.strip()
     if not title:
@@ -132,6 +132,7 @@ def upload_report(
         path.unlink(missing_ok=True)
         raise
 
+    log_access(conn, user["id"], patient_id, "upload_report", request, title)
     return load_report(conn, patient_id, new_id)
 
 
@@ -146,9 +147,10 @@ def get_report_link(
     """Access is checked and logged here (NFR-03, FR-25). The link it
     returns works for REPORT_LINK_MINUTES and only for this one report."""
     open_patient_record(
-        conn, user, patient_id, "view_report", request, f"report {report_id}"
+        conn, user, patient_id, "view_report", request, f"report {report_id}", log=False
     )
-    load_report(conn, patient_id, report_id)  # 404 if missing
+    report = load_report(conn, patient_id, report_id)  # 404 if missing
+    log_access(conn, user["id"], patient_id, "view_report", request, report["title"])
     token = create_report_token(report_id, user["id"])
     url = str(request.url_for("open_report_file").include_query_params(token=token))
     return {"url": url, "expires_in_seconds": REPORT_LINK_MINUTES * 60}
@@ -195,11 +197,12 @@ def archive_report(
 ):
     """FR-27: the row and the file stay; the report is only hidden."""
     open_patient_record(
-        conn, user, patient_id, "archive_report", request, f"report {report_id}"
+        conn, user, patient_id, "archive_report", request, f"report {report_id}", log=False
     )
-    load_report(conn, patient_id, report_id)  # 404 if missing
+    report = load_report(conn, patient_id, report_id)  # 404 if missing
     conn.execute(
         "UPDATE reports SET is_archived = TRUE, updated_at = now(), updated_by = %s "
         "WHERE id = %s",
         (user["id"], report_id),
     )
+    log_access(conn, user["id"], patient_id, "archive_report", request, report["title"])

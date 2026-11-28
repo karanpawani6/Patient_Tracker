@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from psycopg import errors, sql
 from pydantic import BaseModel
 
-from access import log_access, open_patient_record
+from access import describe_changes, log_access, open_patient_record
 from db import DB, DBSession
 from deps import get_current_user, require_roles
 from routers.reports import load_reports
@@ -44,9 +44,13 @@ SECTIONS: dict[str, tuple[str, type[BaseModel], type[BaseModel]]] = {
 }
 
 PROFILE_SELECT = """
-    SELECT *, date_part('year', age(date_of_birth))::int AS age
-    FROM patients
-    WHERE id = %s
+    SELECT p.*, date_part('year', age(p.date_of_birth))::int AS age,
+           reg.full_name AS registered_by_name,
+           upd.full_name AS updated_by_name
+    FROM patients p
+    JOIN users reg ON reg.id = p.registered_by
+    LEFT JOIN users upd ON upd.id = p.updated_by
+    WHERE p.id = %s
 """
 
 
@@ -56,9 +60,11 @@ def load_entries(conn: DB, table: str, patient_id: int) -> list[dict]:
     """Active (not archived) entries, newest first, with who entered them."""
     query = sql.SQL(
         """
-        SELECT e.*, u.full_name AS entered_by_name
+        SELECT e.*, u.full_name AS entered_by_name,
+               upd.full_name AS updated_by_name
         FROM {table} e
         JOIN users u ON u.id = e.entered_by
+        LEFT JOIN users upd ON upd.id = e.updated_by
         WHERE e.patient_id = %s AND NOT e.is_archived
         ORDER BY e.created_at DESC
         """
@@ -69,9 +75,11 @@ def load_entries(conn: DB, table: str, patient_id: int) -> list[dict]:
 def load_entry(conn: DB, table: str, patient_id: int, entry_id: int) -> dict:
     query = sql.SQL(
         """
-        SELECT e.*, u.full_name AS entered_by_name
+        SELECT e.*, u.full_name AS entered_by_name,
+               upd.full_name AS updated_by_name
         FROM {table} e
         JOIN users u ON u.id = e.entered_by
+        LEFT JOIN users upd ON upd.id = e.updated_by
         WHERE e.id = %s AND e.patient_id = %s AND NOT e.is_archived
         """
     ).format(table=sql.Identifier(table))
@@ -163,19 +171,23 @@ def update_profile(
     request: Request,
     user: dict = Depends(get_current_user),
 ):
-    open_patient_record(conn, user, patient_id, "update_profile", request)
+    old = open_patient_record(conn, user, patient_id, "update_profile", request, log=False)
     conn.execute(
         """
         UPDATE patients
         SET full_name = %s, date_of_birth = %s, gender = %s, blood_group = %s,
-            phone = %s, email = %s, address = %s, updated_at = now()
+            phone = %s, email = %s, address = %s,
+            updated_at = now(), updated_by = %s
         WHERE id = %s
         """,
         (
             data.full_name, data.date_of_birth, data.gender, data.blood_group,
-            data.phone, data.email, data.address, patient_id,
+            data.phone, data.email, data.address, user["id"], patient_id,
         ),
     )
+    # Activity history: who changed which fields, from what to what.
+    log_access(conn, user["id"], patient_id, "update_profile", request,
+               describe_changes(old, data.model_dump()) or "no changes")
     return conn.execute(PROFILE_SELECT, (patient_id,)).fetchone()
 
 
@@ -202,7 +214,7 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
         request: Request,
         user: dict = Depends(get_current_user),
     ):
-        open_patient_record(conn, user, patient_id, f"add_{section}", request)
+        open_patient_record(conn, user, patient_id, f"add_{section}", request, log=False)
         values = data.model_dump()
         query = sql.SQL(
             "INSERT INTO {table} (patient_id, entered_by, {cols}) "
@@ -215,6 +227,9 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
         new_id = conn.execute(
             query, (patient_id, user["id"], *values.values())
         ).fetchone()["id"]
+        # The first field is the entry's name: condition, allergen, medicine.
+        log_access(conn, user["id"], patient_id, f"add_{section}", request,
+                   str(next(iter(values.values()))))
         return load_entry(conn, table, patient_id, new_id)
 
     @router.put(
@@ -230,10 +245,8 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
         request: Request,
         user: dict = Depends(get_current_user),
     ):
-        open_patient_record(
-            conn, user, patient_id, f"edit_{section}", request, f"entry {entry_id}"
-        )
-        load_entry(conn, table, patient_id, entry_id)  # 404 if missing
+        open_patient_record(conn, user, patient_id, f"edit_{section}", request, log=False)
+        old = load_entry(conn, table, patient_id, entry_id)  # 404 if missing
         values = data.model_dump()
         query = sql.SQL(
             "UPDATE {table} SET {assignments}, updated_at = now(), updated_by = %s "
@@ -245,6 +258,10 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
             ),
         )
         conn.execute(query, (*values.values(), user["id"], entry_id, patient_id))
+        name = old[next(iter(values))]
+        changes = describe_changes(old, values) or "no changes"
+        log_access(conn, user["id"], patient_id, f"edit_{section}", request,
+                   f"{name}: {changes}")
         return load_entry(conn, table, patient_id, entry_id)
 
     @router.delete(
@@ -260,10 +277,8 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
         user: dict = Depends(get_current_user),
     ):
         """FR-27: the row stays in the database, marked archived."""
-        open_patient_record(
-            conn, user, patient_id, f"archive_{section}", request, f"entry {entry_id}"
-        )
-        load_entry(conn, table, patient_id, entry_id)  # 404 if missing
+        open_patient_record(conn, user, patient_id, f"archive_{section}", request, log=False)
+        entry = load_entry(conn, table, patient_id, entry_id)  # 404 if missing
         conn.execute(
             sql.SQL(
                 "UPDATE {table} SET is_archived = TRUE, updated_at = now(), updated_by = %s "
@@ -271,6 +286,9 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
             ).format(table=table_id),
             (user["id"], entry_id),
         )
+        first_field = next(iter(In.model_fields))
+        log_access(conn, user["id"], patient_id, f"archive_{section}", request,
+                   str(entry[first_field]))
 
 
 for _section, (_table, _in, _out) in SECTIONS.items():

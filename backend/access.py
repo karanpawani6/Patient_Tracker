@@ -5,6 +5,8 @@ open_patient_record() first. It loads the patient, checks the caller is
 allowed to see them, and writes one row to access_logs.
 """
 
+from datetime import date
+
 from fastapi import HTTPException, Request, status
 
 from db import DB
@@ -57,6 +59,7 @@ def open_patient_record(
     action: str,
     request: Request | None = None,
     details: str | None = None,
+    log: bool = True,
 ) -> dict:
     """Load a patient the caller may access, logging the access.
 
@@ -64,6 +67,10 @@ def open_patient_record(
     non-admins) and 403 if the caller has no right to it. A refused
     attempt is logged too, and committed before raising, because get_db
     rolls back everything when a request raises.
+
+    log=False: a successful access is not logged here, because the caller
+    logs it after the change, when it knows what changed. Refused attempts
+    are always logged.
     """
     patient = conn.execute(
         "SELECT * FROM patients WHERE id = %s", (patient_id,)
@@ -79,5 +86,27 @@ def open_patient_record(
             status.HTTP_403_FORBIDDEN, "You do not have access to this patient"
         )
 
-    log_access(conn, user["id"], patient_id, action, request, details)
+    if log:
+        log_access(conn, user["id"], patient_id, action, request, details)
     return patient
+
+
+def _show(value) -> str:
+    if value is None or value == "":
+        return "(empty)"
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def describe_changes(old: dict, new: dict) -> str | None:
+    """Describe the fields in `new` whose value differs from `old`, e.g.
+    "dose: 5 mg → 10 mg; notes: (empty) → after meals". None if nothing changed.
+    Used in access_logs.details so the activity history shows what an edit
+    actually changed, not only that something was edited."""
+    parts = [
+        f"{key.replace('_', ' ')}: {_show(old.get(key))} → {_show(value)}"
+        for key, value in new.items()
+        if _show(old.get(key)) != _show(value)
+    ]
+    return "; ".join(parts) or None

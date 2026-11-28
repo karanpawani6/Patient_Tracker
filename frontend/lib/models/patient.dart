@@ -17,6 +17,14 @@ class PatientProfile {
   final String? address;
   final int? assignedDoctorId;
 
+  /// Who created the profile and when (the patient, or a receptionist).
+  final String registeredByName;
+  final DateTime createdAt;
+
+  /// Who last changed it; null if nobody has changed it yet.
+  final String? updatedByName;
+  final DateTime updatedAt;
+
   const PatientProfile({
     required this.id,
     required this.patientCode,
@@ -29,6 +37,10 @@ class PatientProfile {
     this.email,
     this.address,
     this.assignedDoctorId,
+    required this.registeredByName,
+    required this.createdAt,
+    this.updatedByName,
+    required this.updatedAt,
   });
 
   factory PatientProfile.fromJson(Map<String, dynamic> json) {
@@ -44,6 +56,10 @@ class PatientProfile {
       email: json['email'] as String?,
       address: json['address'] as String?,
       assignedDoctorId: json['assigned_doctor_id'] as int?,
+      registeredByName: json['registered_by_name'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      updatedByName: json['updated_by_name'] as String?,
+      updatedAt: DateTime.parse(json['updated_at'] as String),
     );
   }
 }
@@ -130,12 +146,16 @@ class HealthEntry {
   final DateTime createdAt;
   final DateTime? updatedAt;
 
+  /// Who last edited it; null if never edited.
+  final String? updatedByName;
+
   const HealthEntry({
     required this.id,
     required this.values,
     required this.enteredByName,
     required this.createdAt,
     this.updatedAt,
+    this.updatedByName,
   });
 
   factory HealthEntry.fromJson(RecordSection section, Map<String, dynamic> json) {
@@ -147,6 +167,7 @@ class HealthEntry {
       updatedAt: json['updated_at'] == null
           ? null
           : DateTime.parse(json['updated_at'] as String),
+      updatedByName: json['updated_by_name'] as String?,
     );
   }
 

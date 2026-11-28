@@ -1,0 +1,102 @@
+"""Activity history of a patient record (FR-08, FR-25).
+
+    GET /patients/{id}/activity    every change, newest first, with who and when
+
+Views and refused attempts are logged too (FR-25) but not listed here;
+the admin log viewer (Step 8, FR-26) shows those.
+
+Everything comes from access_logs, which is append-only (a trigger blocks
+UPDATE and DELETE), so the history cannot be rewritten afterwards. Each row
+already holds who (user_id), when (created_at), what (action) and the
+details (the entry's name, or "dose: 5 mg → 10 mg" for an edit). This file
+only turns the action codes into sentences.
+
+Anyone who may open the record may see its history (NFR-03).
+"""
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from access import open_patient_record
+from db import DBSession
+from deps import get_current_user
+from schemas import ActivityOut
+
+router = APIRouter(prefix="/patients", tags=["Activity"])
+
+# Action code (as written by the routers) -> what the person did.
+DESCRIPTIONS = {
+    "create_profile": "created the patient profile",
+    "update_profile": "updated the profile",
+    "add_conditions": "added a medical condition",
+    "edit_conditions": "edited a medical condition",
+    "archive_conditions": "removed a medical condition",
+    "add_allergies": "added an allergy",
+    "edit_allergies": "edited an allergy",
+    "archive_allergies": "removed an allergy",
+    "add_medications": "added a medication",
+    "edit_medications": "edited a medication",
+    "archive_medications": "removed a medication",
+    "upload_report": "uploaded a report",
+    "archive_report": "removed a report",
+    "caregiver_link_request": "asked for caregiver access",
+    "caregiver_link_approved": "approved caregiver access",
+    "caregiver_link_rejected": "rejected a caregiver request",
+    "caregiver_link_removed": "removed caregiver access",
+}
+
+
+def describe(action: str) -> str:
+    if action.startswith("denied:"):
+        return "was refused access to the record"
+    return DESCRIPTIONS.get(action, action.replace("_", " "))
+
+
+def kind(action: str) -> str:
+    """A coarse type, so the app can pick an icon and colour."""
+    if action.startswith("denied:"):
+        return "denied"
+    if action.startswith("view_"):
+        return "view"
+    for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
+        if action.startswith(prefix):
+            return prefix.rstrip("_")
+    if action.startswith("caregiver_link_"):
+        return "access"
+    return "other"
+
+
+@router.get("/{patient_id}/activity", response_model=list[ActivityOut])
+def get_activity(
+    conn: DBSession,
+    patient_id: int,
+    request: Request,
+    limit: int = Query(200, ge=1, le=1000),
+    user: dict = Depends(get_current_user),
+):
+    open_patient_record(conn, user, patient_id, "view_activity", request)
+
+    # Changes only: leave out views and refused attempts. The patterns are
+    # passed as values, like any other value, not written into the SQL.
+    rows = conn.execute(
+        """
+        SELECT l.id, l.action, l.details, l.created_at,
+               u.full_name AS user_name, u.role AS user_role
+        FROM access_logs l
+        JOIN users u ON u.id = l.user_id
+        WHERE l.patient_id = %(pid)s
+          AND l.action NOT LIKE %(views)s
+          AND l.action NOT LIKE %(denied)s
+        ORDER BY l.id DESC
+        LIMIT %(limit)s
+        """,
+        {"pid": patient_id, "views": "view_%", "denied": "denied:%", "limit": limit},
+    ).fetchall()
+
+    return [
+        {
+            **row,
+            "description": describe(row["action"]),
+            "kind": kind(row["action"]),
+        }
+        for row in rows
+    ]
