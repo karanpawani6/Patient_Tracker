@@ -233,3 +233,34 @@ class ActivityOut(BaseModel):
     user_name: str
     user_role: str
     created_at: datetime
+
+
+# ---------------- reception: walk-ins and patient search ----------------
+
+class WalkInIn(PatientIn):
+    """A receptionist registers a patient without a smartphone (US-12).
+    confirm_duplicate=True: register even though matches were found (FR-10)."""
+
+    confirm_duplicate: bool = False
+
+
+class PatientSummary(BaseModel):
+    """Who the patient is, without any medical data: what a receptionist
+    may see (NFR-03)."""
+
+    id: int
+    patient_code: str
+    full_name: str
+    date_of_birth: date
+    age: int
+    gender: str
+    phone: str | None
+    email: str | None
+    blood_group: str
+    address: str | None
+    has_account: bool  # False for walk-ins without the app
+    registered_by: int
+    registered_by_name: str
+    created_at: datetime
+    # Only in a duplicate warning: why this patient looks like the new one.
+    match_reasons: list[str] = []

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/patient.dart';
+import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
 import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
@@ -15,11 +16,25 @@ import '../../widgets/date_field.dart';
 ///   (POST /patients/me). Name, email and phone start from their account,
 ///   so a first-time user has less to type (NFR-09).
 /// - [existing] set: editing that profile (PUT /patients/{id}).
+/// - [walkIn] true: a receptionist registers a patient who has no app
+///   account (POST /patients, US-12). Nothing is filled in from the
+///   receptionist's own account, and a possible duplicate is shown before
+///   saving (FR-10).
+/// - [walkInPatient] set: a receptionist corrects that walk-in's details
+///   (PUT /patients/{id}/details).
 ///
-/// Pops `true` when something was saved.
+/// Pops `true` when something was saved; the walk-in modes pop the
+/// [PatientSummary] instead, so the caller can show the patient ID.
 class ProfileFormScreen extends StatefulWidget {
   final PatientProfile? existing;
-  const ProfileFormScreen({super.key, this.existing});
+  final bool walkIn;
+  final PatientSummary? walkInPatient;
+  const ProfileFormScreen({
+    super.key,
+    this.existing,
+    this.walkIn = false,
+    this.walkInPatient,
+  });
 
   @override
   State<ProfileFormScreen> createState() => _ProfileFormScreenState();
@@ -43,20 +58,28 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   bool _saving = false;
   String? _error;
 
-  bool get _isNew => widget.existing == null;
+  bool get _isNew => widget.existing == null && widget.walkInPatient == null;
+
+  /// Any receptionist mode: registering or correcting a walk-in.
+  bool get _reception => widget.walkIn || widget.walkInPatient != null;
 
   @override
   void initState() {
     super.initState();
     final p = widget.existing;
-    final account = context.read<AuthProvider>().user;
-    _fullName = TextEditingController(text: p?.fullName ?? account?.fullName);
-    _phone = TextEditingController(text: _isNew ? account?.phone : p?.phone);
-    _email = TextEditingController(text: _isNew ? account?.email : p?.email);
-    _address = TextEditingController(text: p?.address);
-    _dateOfBirth = p?.dateOfBirth;
-    _gender = p?.gender;
-    _bloodGroup = p?.bloodGroup;
+    final w = widget.walkInPatient;
+    // Prefill from the logged-in account only for a patient's own profile.
+    final account = _reception ? null : context.read<AuthProvider>().user;
+    _fullName = TextEditingController(
+        text: w?.fullName ?? p?.fullName ?? account?.fullName);
+    _phone = TextEditingController(
+        text: _isNew ? account?.phone : (w?.phone ?? p?.phone));
+    _email = TextEditingController(
+        text: _isNew ? account?.email : (w?.email ?? p?.email));
+    _address = TextEditingController(text: w?.address ?? p?.address);
+    _dateOfBirth = w?.dateOfBirth ?? p?.dateOfBirth;
+    _gender = w?.gender ?? p?.gender;
+    _bloodGroup = w?.bloodGroup ?? p?.bloodGroup;
   }
 
   @override
@@ -90,7 +113,18 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     });
 
     final api = context.read<ApiService>();
+    if (widget.walkIn) {
+      await _registerWalkIn(api, body);
+      return;
+    }
     try {
+      final w = widget.walkInPatient;
+      if (w != null) {
+        final updated = await api.updateWalkIn(w.id, body);
+        if (!mounted) return;
+        Navigator.of(context).pop(updated);
+        return;
+      }
       if (_isNew) {
         await api.createMyProfile(body);
       } else {
@@ -107,11 +141,87 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     }
   }
 
+  /// FR-10: if similar patients exist the backend saves nothing and lists
+  /// them. The receptionist checks them and either goes back or confirms.
+  Future<void> _registerWalkIn(ApiService api, Map<String, dynamic> body) async {
+    try {
+      PatientSummary created;
+      try {
+        created = await api.registerWalkIn(body);
+      } on DuplicatePatientException catch (dup) {
+        if (!mounted) return;
+        final registerAnyway = await _confirmDuplicate(dup);
+        if (registerAnyway != true) {
+          if (mounted) setState(() => _saving = false);
+          return;
+        }
+        created = await api.registerWalkIn(body, confirmDuplicate: true);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(created);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _saving = false;
+      });
+    }
+  }
+
+  Future<bool?> _confirmDuplicate(DuplicatePatientException dup) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        title: Text(dup.message),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'These existing patients look similar. If one of them is '
+                'this person, go back and use their Patient ID instead of '
+                'registering them again.',
+              ),
+              const SizedBox(height: 12),
+              for (final m in dup.matches)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.person_outline),
+                  title: Text('${m.fullName} (${m.patientCode})'),
+                  subtitle: Text(
+                    '${m.shortInfo}\nMatches: ${m.matchReasons.join(', ')}',
+                  ),
+                  isThreeLine: true,
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Go back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Register anyway'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'Create your profile' : 'Edit details'),
+        title: Text(widget.walkIn
+            ? 'Register walk-in patient'
+            : _isNew
+                ? 'Create your profile'
+                : 'Edit details'),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -123,12 +233,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (_isNew)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      'Fields marked * are required. Your doctor will see '
-                      'these details before your visit.',
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(widget.walkIn
+                        ? 'For patients who do not use the app. They get a '
+                            'Patient ID but no login. Fields marked * are '
+                            'required.'
+                        : 'Fields marked * are required. Your doctor will see '
+                            'these details before your visit.'),
                   ),
                 if (_error != null) MessageBox(message: _error!),
                 TextFormField(
@@ -225,7 +337,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text(_isNew ? 'Create profile' : 'Save changes'),
+                        : Text(widget.walkIn
+                            ? 'Register patient'
+                            : _isNew
+                                ? 'Create profile'
+                                : 'Save changes'),
                   ),
                 ),
               ],

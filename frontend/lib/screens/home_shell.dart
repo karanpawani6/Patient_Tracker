@@ -5,6 +5,7 @@ import '../models/user.dart';
 import '../state/auth_provider.dart';
 import 'caregivers/care_patients_page.dart';
 import 'caregivers/my_caregivers_page.dart';
+import 'reception/reception_patients_page.dart';
 import 'records/patient_record_view.dart';
 
 /// One entry in the navigation: a label, an icon, and the page it opens.
@@ -32,7 +33,7 @@ List<_Destination> _destinationsFor(User user) {
     case 'receptionist':
       return const [
         _Destination('Patients', Icons.person_add_alt_outlined,
-            _ComingSoon('Register and find patients', 'Step 5 (FR-09)')),
+            ReceptionPatientsPage()),
         _Destination('Appointments', Icons.event_outlined,
             _ComingSoon('Appointments', 'Step 7 (FR-18)')),
         profile,

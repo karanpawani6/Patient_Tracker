@@ -26,6 +26,7 @@ router = APIRouter(prefix="/patients", tags=["Activity"])
 # Action code (as written by the routers) -> what the person did.
 DESCRIPTIONS = {
     "create_profile": "created the patient profile",
+    "register_walk_in": "registered the patient at reception",
     "update_profile": "updated the profile",
     "add_conditions": "added a medical condition",
     "edit_conditions": "edited a medical condition",
@@ -57,6 +58,8 @@ def kind(action: str) -> str:
         return "denied"
     if action.startswith("view_"):
         return "view"
+    if action == "register_walk_in":
+        return "create"
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):
             return prefix.rstrip("_")

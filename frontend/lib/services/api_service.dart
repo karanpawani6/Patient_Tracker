@@ -6,6 +6,7 @@ import '../config.dart';
 import '../models/activity.dart';
 import '../models/caregiver_link.dart';
 import '../models/patient.dart';
+import '../models/patient_summary.dart';
 import '../models/report.dart';
 import '../models/user.dart';
 
@@ -19,6 +20,14 @@ class ApiException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// POST /patients answered "this patient may already be registered"
+/// (FR-10). Nothing was saved; [matches] are the existing patients.
+class DuplicatePatientException implements Exception {
+  final String message;
+  final List<PatientSummary> matches;
+  const DuplicatePatientException(this.message, this.matches);
 }
 
 /// What a successful login gives back: the token and the user.
@@ -281,6 +290,63 @@ class ApiService {
       for (final item in data as List)
         Activity.fromJson(item as Map<String, dynamic>),
     ];
+  }
+
+  // ---------------- reception (Step 5C, US-12, FR-09, FR-10) ----------------
+
+  /// POST /patients: register a walk-in patient without an app account.
+  /// Throws [DuplicatePatientException] when similar patients exist; call
+  /// again with [confirmDuplicate] true to register anyway.
+  Future<PatientSummary> registerWalkIn(
+    Map<String, dynamic> profile, {
+    bool confirmDuplicate = false,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/patients',
+        data: {...profile, 'confirm_duplicate': confirmDuplicate},
+      );
+      return PatientSummary.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final detail = e.response?.data is Map ? e.response!.data['detail'] : null;
+      if (e.response?.statusCode == 409 && detail is Map) {
+        throw DuplicatePatientException(
+          detail['message'] as String,
+          [
+            for (final m in detail['matches'] as List)
+              PatientSummary.fromJson(m as Map<String, dynamic>),
+          ],
+        );
+      }
+      throw _toApiException(e);
+    }
+  }
+
+  /// PUT /patients/{id}/details: a receptionist corrects a walk-in they
+  /// registered (name, phone, ...). Never medical data.
+  Future<PatientSummary> updateWalkIn(
+    int patientId,
+    Map<String, dynamic> profile,
+  ) async {
+    final data = await _send('PUT', '/patients/$patientId/details', profile);
+    return PatientSummary.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// GET /patients?q=: find patients by ID, name or phone. Empty [query]
+  /// gives the most recently registered.
+  Future<List<PatientSummary>> searchPatients(String query) async {
+    try {
+      final response = await _dio.get(
+        '/patients',
+        queryParameters: {'q': query},
+      );
+      return [
+        for (final item in response.data as List)
+          PatientSummary.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
   }
 
   /// One request with the usual error handling. Returns the response body.
