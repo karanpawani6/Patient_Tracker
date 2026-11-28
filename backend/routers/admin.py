@@ -7,6 +7,11 @@
     POST /admin/staff/{id}/activate        turn it on again
     POST /admin/staff/{id}/password        set a new password (also unlocks)
 
+Assigning patients, E5 (FR-24):
+
+    GET  /admin/patients?q=&doctor_id=&unassigned=   patients and their doctor
+    PUT  /admin/patients/{id}/doctor                 assign or reassign (US-20)
+
 Only admins use these. They only touch accounts whose role is doctor or
 receptionist, so they can never change an admin, patient or caregiver.
 
@@ -25,7 +30,16 @@ from psycopg import errors
 from access import describe_changes, log_access
 from db import DB, DBSession
 from deps import require_roles
-from schemas import NewPassword, StaffCreate, StaffOut, StaffUpdate
+from routers.reception import SUMMARY_COLUMNS
+from schemas import (
+    AdminPatientOut,
+    AssignDoctorIn,
+    AssignDoctorOut,
+    NewPassword,
+    StaffCreate,
+    StaffOut,
+    StaffUpdate,
+)
 from security import hash_password
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
@@ -208,3 +222,123 @@ def set_staff_password(
     )
     log_access(conn, admin["id"], None, "set_staff_password", request,
                f"{staff['role']} {staff['full_name']}")
+
+
+# ---------------- assigning patients to doctors (FR-24) ----------------
+
+ADMIN_PATIENT_SELECT = "SELECT " + SUMMARY_COLUMNS + """,
+           p.assigned_doctor_id, du.full_name AS assigned_doctor_name,
+           (SELECT count(*) FROM appointments a
+            WHERE a.patient_id = p.id AND a.doctor_id = p.assigned_doctor_id
+              AND a.status = 'booked' AND a.start_time > now())::int
+               AS upcoming_appointments
+    FROM patients p
+    JOIN users reg ON reg.id = p.registered_by
+    LEFT JOIN users du ON du.id = p.assigned_doctor_id
+    WHERE NOT p.is_archived
+"""
+
+
+@router.get("/patients", response_model=list[AdminPatientOut])
+def list_patients(
+    conn: DBSession,
+    q: str = Query("", max_length=100),
+    doctor_id: int | None = Query(None, description="Only this doctor's patients"),
+    unassigned: bool = Query(False, description="Only patients without a doctor"),
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Search by Patient ID, name or phone, like the doctor and the
+    receptionist do. Patients without a doctor come first: they cannot
+    book appointments until one is assigned."""
+    q = q.strip()
+    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    digits = "".join(ch for ch in q if ch.isdigit())
+    return conn.execute(
+        ADMIN_PATIENT_SELECT
+        + """
+          AND (%(q)s = ''
+               OR p.patient_code ILIKE %(like)s
+               OR p.full_name ILIKE %(like)s
+               OR (%(digits)s <> '' AND
+                   regexp_replace(p.phone, '[^0-9]', '', 'g') LIKE %(digits_like)s))
+          AND (%(doctor)s::bigint IS NULL OR p.assigned_doctor_id = %(doctor)s)
+          AND (NOT %(unassigned)s OR p.assigned_doctor_id IS NULL)
+        ORDER BY p.assigned_doctor_id IS NOT NULL, p.full_name
+        LIMIT 200
+        """,
+        {"q": q, "like": f"%{escaped}%", "digits": digits, "digits_like": f"%{digits}%",
+         "doctor": doctor_id, "unassigned": unassigned},
+    ).fetchall()
+
+
+@router.put("/patients/{patient_id}/doctor", response_model=AssignDoctorOut)
+def assign_doctor(
+    conn: DBSession,
+    patient_id: int,
+    data: AssignDoctorIn,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """FR-24, US-20. The previous doctor loses access at once, because
+    access is checked against assigned_doctor_id on every request (NFR-03,
+    access.can_access_patient). The patient's upcoming booked appointments
+    with the previous doctor are cancelled (kept, not deleted), so that
+    doctor's list does not show a patient they can no longer open; the
+    patient books again with the new doctor. All in one transaction."""
+    patient = conn.execute(
+        """
+        SELECT p.id, p.full_name, p.assigned_doctor_id, du.full_name AS old_doctor
+        FROM patients p LEFT JOIN users du ON du.id = p.assigned_doctor_id
+        WHERE p.id = %s AND NOT p.is_archived
+        FOR UPDATE OF p
+        """,
+        (patient_id,),
+    ).fetchone()
+    if patient is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+
+    doctor = conn.execute(
+        """
+        SELECT u.id, u.full_name, u.is_active
+        FROM users u JOIN doctors d ON d.user_id = u.id
+        WHERE u.id = %s AND u.role = 'doctor'
+        """,
+        (data.doctor_id,),
+    ).fetchone()
+    if doctor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Doctor not found")
+    if not doctor["is_active"]:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This doctor's account is deactivated"
+        )
+
+    old_id = patient["assigned_doctor_id"]
+    if old_id == doctor["id"]:  # nothing to change
+        return {"patient": load_admin_patient(conn, patient_id), "cancelled_appointments": 0}
+
+    cancelled = 0
+    if old_id is not None:
+        cancelled = conn.execute(
+            """
+            UPDATE appointments SET status = 'cancelled'
+            WHERE patient_id = %s AND doctor_id = %s
+              AND status = 'booked' AND start_time > now()
+            """,
+            (patient_id, old_id),
+        ).rowcount
+    conn.execute(
+        "UPDATE patients SET assigned_doctor_id = %s WHERE id = %s",
+        (doctor["id"], patient_id),
+    )
+
+    details = (f"Dr. {patient['old_doctor']} → Dr. {doctor['full_name']}"
+               if old_id else f"Dr. {doctor['full_name']}")
+    if cancelled:
+        details += (f"; {cancelled} upcoming appointment"
+                    f"{'s' if cancelled != 1 else ''} with the previous doctor cancelled")
+    log_access(conn, admin["id"], patient_id, "assign_doctor", request, details)
+    return {"patient": load_admin_patient(conn, patient_id), "cancelled_appointments": cancelled}
+
+
+def load_admin_patient(conn: DB, patient_id: int) -> dict:
+    return conn.execute(ADMIN_PATIENT_SELECT + " AND p.id = %s", (patient_id,)).fetchone()

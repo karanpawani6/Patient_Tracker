@@ -41,6 +41,7 @@ DESCRIPTIONS = {
     "book_appointment": "booked an appointment",
     "cancel_appointment": "cancelled an appointment",
     "rate_visit": "rated a visit",
+    "assign_doctor": "assigned the patient to a doctor",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -69,7 +70,7 @@ def kind(action: str) -> str:
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):
             return prefix.rstrip("_")
-    if action.startswith("caregiver_link_"):
+    if action.startswith("caregiver_link_") or action == "assign_doctor":
         return "access"
     return "other"
 

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../config.dart';
 import '../models/activity.dart';
+import '../models/admin_patient.dart';
 import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
 import '../models/feedback.dart';
@@ -583,6 +584,37 @@ class ApiService {
   /// POST /admin/staff/{id}/password: a new password; also unlocks.
   Future<void> setStaffPassword(int id, String newPassword) =>
       _send('POST', '/admin/staff/$id/password', {'new_password': newPassword});
+
+  // ---------------- assigning patients (Step 8, FR-24) ----------------
+
+  /// GET /admin/patients: patients and their doctor. [unassigned] true
+  /// shows only patients without a doctor.
+  Future<List<AdminPatient>> getAdminPatients({
+    String query = '',
+    bool unassigned = false,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/admin/patients',
+        queryParameters: {'q': query, 'unassigned': unassigned},
+      );
+      return [
+        for (final item in response.data as List)
+          AdminPatient.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// PUT /admin/patients/{id}/doctor (FR-24). Returns how many upcoming
+  /// appointments with the previous doctor were cancelled.
+  Future<int> assignDoctor(int patientId, int doctorId) async {
+    final data = await _send('PUT', '/admin/patients/$patientId/doctor', {
+      'doctor_id': doctorId,
+    });
+    return (data as Map<String, dynamic>)['cancelled_appointments'] as int;
+  }
 
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {

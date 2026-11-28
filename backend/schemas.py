@@ -480,3 +480,24 @@ class StaffOut(BaseModel):
     license_number: str | None
     # Doctors: how many (not archived) patients are assigned to them.
     patient_count: int
+
+
+# ---------------- assigning patients (Step 8, FR-24) ----------------
+
+class AdminPatientOut(PatientSummary):
+    """A patient in the admin's list: who they are and who their doctor is."""
+
+    assigned_doctor_id: int | None
+    assigned_doctor_name: str | None
+    # Booked appointments still to come (with the current doctor): these
+    # are cancelled if the patient is moved to another doctor.
+    upcoming_appointments: int
+
+
+class AssignDoctorIn(BaseModel):
+    doctor_id: int
+
+
+class AssignDoctorOut(BaseModel):
+    patient: AdminPatientOut
+    cancelled_appointments: int
