@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import '../widgets/reminder_banner.dart';
 import 'admin/feedback_page.dart';
 import 'appointments/appointment_pages.dart';
 import 'appointments/doctor_today_page.dart';
@@ -128,7 +129,12 @@ class _HomeShellState extends State<HomeShell> {
     final destinations = _destinationsFor(user);
     final index = _index.clamp(0, destinations.length - 1);
     final isWide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
-    final page = destinations[index].page;
+    // FR-20: patients and caregivers see appointment reminders above
+    // every page.
+    final hasReminders = user.role == 'patient' || user.role == 'caregiver';
+    final page = hasReminders
+        ? ReminderBanner(child: destinations[index].page)
+        : destinations[index].page;
 
     return Scaffold(
       appBar: AppBar(

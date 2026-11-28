@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import DBSession, pool
+from reminders import ReminderThread
 from routers import (
     activity, appointments, auth, caregivers, feedback, patients, reception, reports,
     visits,
@@ -13,7 +14,11 @@ from routers import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool.open(wait=True, timeout=10)
+    # FR-20: email reminders 24 hours before appointments (reminders.py).
+    reminder_thread = ReminderThread()
+    reminder_thread.start()
     yield
+    reminder_thread.stop()
     pool.close()
 
 

@@ -500,6 +500,16 @@ class ApiService {
     }
   }
 
+  /// GET /reminders: the patient's (or a caregiver's patients') booked
+  /// appointments in the next 24 hours, soonest first (FR-20).
+  Future<List<Appointment>> getReminders() async {
+    final data = await _send('GET', '/reminders');
+    return [
+      for (final item in data as List)
+        Appointment.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
   // ---------------- feedback (Step 7, FR-21, FR-22) ----------------
 
   /// POST /visits/{id}/feedback: the patient rates a visit once (FR-21).

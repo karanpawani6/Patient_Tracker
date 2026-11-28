@@ -5,6 +5,7 @@
     POST /patients/{id}/appointments           book a slot (FR-18)
     POST /appointments/{id}/cancel             cancel a booked appointment (FR-18)
     GET  /doctor/appointments?day=...          a doctor's day in time order (FR-19)
+    GET  /reminders                            appointments in the next 24 hours (FR-20)
 
 Slots: the day is cut into SLOT_MINUTES pieces between DAY_START and
 DAY_END on WORK_DAYS, in the clinic's time zone. An appointment always
@@ -289,4 +290,33 @@ def doctor_day(
         ORDER BY a.start_time
         """,
         (user["id"], start, start + timedelta(days=1)),
+    ).fetchall()
+
+
+@router.get("/reminders", response_model=list[AppointmentOut])
+def my_reminders(
+    conn: DBSession,
+    user: dict = Depends(require_roles("patient", "caregiver")),
+):
+    """FR-20, US-06: the reminder banner in the app. Booked appointments in
+    the next 24 hours of the patient (their own) or of a caregiver's
+    approved patients, soonest first. (The email reminder is sent by
+    reminders.py.) Not written to access_logs: the app asks for this every
+    few minutes, and it shows only the time and the doctor, which the user
+    may see anyway."""
+    return conn.execute(
+        APPOINTMENT_SELECT
+        + """
+        WHERE a.status = 'booked'
+          AND a.start_time > now()
+          AND a.start_time <= now() + interval '24 hours'
+          AND (p.user_id = %(me)s
+               OR EXISTS (SELECT 1 FROM caregiver_links cl
+                          WHERE cl.patient_id = a.patient_id
+                            AND cl.caregiver_id = %(me)s
+                            AND cl.status = 'approved'))
+          AND NOT p.is_archived
+        ORDER BY a.start_time
+        """,
+        {"me": user["id"]},
     ).fetchall()
