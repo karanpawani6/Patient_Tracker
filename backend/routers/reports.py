@@ -21,7 +21,7 @@ import jwt
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse
 
-from access import log_access, open_patient_record
+from access import log_access, open_patient_record, refuse_doctor
 from db import DB, DBSession
 from deps import get_current_user
 from schemas import ReportLink, ReportOut
@@ -199,6 +199,8 @@ def archive_report(
     open_patient_record(
         conn, user, patient_id, "archive_report", request, f"report {report_id}", log=False
     )
+    refuse_doctor(conn, user, patient_id, "archive_report", request,
+                  "Doctors can upload reports but not remove them")
     report = load_report(conn, patient_id, report_id)  # 404 if missing
     conn.execute(
         "UPDATE reports SET is_archived = TRUE, updated_at = now(), updated_by = %s "

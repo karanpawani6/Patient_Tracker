@@ -91,6 +91,28 @@ def open_patient_record(
     return patient
 
 
+def refuse_doctor(
+    conn: DB,
+    user: dict,
+    patient_id: int,
+    action: str,
+    request: Request | None,
+    message: str,
+) -> None:
+    """Things the assigned doctor may not do on a record they can open:
+    edit the personal details (they belong to the patient, FR-05) and
+    remove health entries or reports. Doctors may still add and edit
+    conditions, allergies and medications, and upload reports.
+
+    Called after open_patient_record. Logged as a refused attempt and
+    committed before raising, like open_patient_record does."""
+    if user["role"] != "doctor":
+        return
+    log_access(conn, user["id"], patient_id, f"denied:{action}", request)
+    conn.commit()
+    raise HTTPException(status.HTTP_403_FORBIDDEN, message)
+
+
 def _show(value) -> str:
     if value is None or value == "":
         return "(empty)"

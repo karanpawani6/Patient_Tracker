@@ -231,9 +231,13 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                 children: [
                   _ProfileCard(
                     profile: record.profile,
-                    onEdit: () => _open(
-                      ProfileFormScreen(existing: record.profile),
-                    ),
+                    // Doctors cannot change personal details (backend:
+                    // refuse_doctor in access.py).
+                    onEdit: _isDoctor
+                        ? null
+                        : () => _open(
+                              ProfileFormScreen(existing: record.profile),
+                            ),
                     onActivity: () => _open(
                       ActivityScreen(
                         patientId: record.profile.id,
@@ -266,7 +270,10 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                           existing: entry,
                         ),
                       ),
-                      onArchive: (entry) => _archive(record, section, entry),
+                      // Doctors add and edit entries but cannot remove them.
+                      onArchive: _isDoctor
+                          ? null
+                          : (entry) => _archive(record, section, entry),
                     ),
                   _ReportsCard(
                     reports: record.reports,
@@ -274,7 +281,10 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                       ReportUploadScreen(patientId: record.profile.id),
                     ),
                     onOpen: (report) => _openReport(record, report),
-                    onArchive: (report) => _archiveReport(record, report),
+                    // Doctors upload reports but cannot remove them.
+                    onArchive: _isDoctor
+                        ? null
+                        : (report) => _archiveReport(record, report),
                   ),
                 ],
               ),
@@ -289,11 +299,12 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 /// Personal details at the top of the record.
 class _ProfileCard extends StatelessWidget {
   final PatientProfile profile;
-  final VoidCallback onEdit;
+  /// Null hides the edit button (doctors).
+  final VoidCallback? onEdit;
   final VoidCallback onActivity;
   const _ProfileCard({
     required this.profile,
-    required this.onEdit,
+    this.onEdit,
     required this.onActivity,
   });
 
@@ -353,12 +364,14 @@ class _ProfileCard extends StatelessWidget {
                   onPressed: onActivity,
                   icon: const Icon(Icons.history),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'Edit details',
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
-                ),
+                if (onEdit != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Edit details',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                ],
               ],
             ),
             const Divider(height: 24),
@@ -396,14 +409,16 @@ class _SectionCard extends StatelessWidget {
   final List<HealthEntry> entries;
   final VoidCallback onAdd;
   final void Function(HealthEntry) onEdit;
-  final void Function(HealthEntry) onArchive;
+
+  /// Null hides "Remove" (doctors).
+  final void Function(HealthEntry)? onArchive;
 
   const _SectionCard({
     required this.section,
     required this.entries,
     required this.onAdd,
     required this.onEdit,
-    required this.onArchive,
+    this.onArchive,
   });
 
   @override
@@ -478,10 +493,11 @@ class _SectionCard extends StatelessWidget {
       trailing: PopupMenuButton<String>(
         tooltip: 'Options',
         onSelected: (choice) =>
-            choice == 'edit' ? onEdit(entry) : onArchive(entry),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit')),
-          PopupMenuItem(value: 'archive', child: Text('Remove')),
+            choice == 'edit' ? onEdit(entry) : onArchive?.call(entry),
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: 'edit', child: Text('Edit')),
+          if (onArchive != null)
+            const PopupMenuItem(value: 'archive', child: Text('Remove')),
         ],
       ),
       onTap: () => onEdit(entry),
@@ -494,13 +510,15 @@ class _ReportsCard extends StatelessWidget {
   final List<Report> reports;
   final VoidCallback onUpload;
   final void Function(Report) onOpen;
-  final void Function(Report) onArchive;
+
+  /// Null hides "Remove" (doctors).
+  final void Function(Report)? onArchive;
 
   const _ReportsCard({
     required this.reports,
     required this.onUpload,
     required this.onOpen,
-    required this.onArchive,
+    this.onArchive,
   });
 
   @override
@@ -555,11 +573,14 @@ class _ReportsCard extends StatelessWidget {
                 ),
                 trailing: PopupMenuButton<String>(
                   tooltip: 'Options',
-                  onSelected: (choice) =>
-                      choice == 'open' ? onOpen(report) : onArchive(report),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'open', child: Text('Open')),
-                    PopupMenuItem(value: 'archive', child: Text('Remove')),
+                  onSelected: (choice) => choice == 'open'
+                      ? onOpen(report)
+                      : onArchive?.call(report),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'open', child: Text('Open')),
+                    if (onArchive != null)
+                      const PopupMenuItem(
+                          value: 'archive', child: Text('Remove')),
                   ],
                 ),
                 onTap: () => onOpen(report),

@@ -10,13 +10,16 @@ Entries (conditions, allergies, medications), for each section:
     POST   /patients/{id}/{section}            add
     PUT    /patients/{id}/{section}/{entry}    edit
     DELETE /patients/{id}/{section}/{entry}    archive (never a real delete)
+
+Doctors (the assigned one) may add and edit entries but not edit the
+personal details or archive entries (refuse_doctor in access.py).
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from psycopg import errors, sql
 from pydantic import BaseModel
 
-from access import describe_changes, log_access, open_patient_record
+from access import describe_changes, log_access, open_patient_record, refuse_doctor
 from db import DB, DBSession
 from deps import get_current_user, require_roles
 from routers.reports import load_reports
@@ -172,6 +175,8 @@ def update_profile(
     user: dict = Depends(get_current_user),
 ):
     old = open_patient_record(conn, user, patient_id, "update_profile", request, log=False)
+    refuse_doctor(conn, user, patient_id, "update_profile", request,
+                  "Doctors cannot change a patient's personal details")
     conn.execute(
         """
         UPDATE patients
@@ -278,6 +283,8 @@ def add_section_routes(section: str, table: str, In: type[BaseModel], Out: type[
     ):
         """FR-27: the row stays in the database, marked archived."""
         open_patient_record(conn, user, patient_id, f"archive_{section}", request, log=False)
+        refuse_doctor(conn, user, patient_id, f"archive_{section}", request,
+                      "Doctors can add and edit entries but not remove them")
         entry = load_entry(conn, table, patient_id, entry_id)  # 404 if missing
         conn.execute(
             sql.SQL(
