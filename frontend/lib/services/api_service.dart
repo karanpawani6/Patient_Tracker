@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../config.dart';
 import '../models/patient.dart';
+import '../models/report.dart';
 import '../models/user.dart';
 
 /// An error from the API, already turned into a message we can show the user.
@@ -190,6 +193,52 @@ class ApiService {
   Future<void> archiveEntry(int patientId, RecordSection section, int entryId) =>
       _send('DELETE', '/patients/$patientId/${section.name}/$entryId');
 
+  // ---------------- reports (Step 5C, FR-07) ----------------
+
+  /// POST /patients/{id}/reports: upload a JPG, PNG or PDF (max 5 MB).
+  ///
+  /// The file goes as "multipart/form-data", the format browsers use for
+  /// file uploads, with two parts: `title` and `file`. We send the bytes
+  /// because on the web a picked file has no path on disk.
+  /// [onProgress] gets a value from 0.0 to 1.0 while the file is sent.
+  Future<Report> uploadReport(
+    int patientId, {
+    required String title,
+    required Uint8List bytes,
+    required String fileName,
+    void Function(double)? onProgress,
+  }) async {
+    try {
+      final form = FormData.fromMap({
+        'title': title,
+        'file': MultipartFile.fromBytes(bytes, filename: fileName),
+      });
+      final response = await _dio.post(
+        '/patients/$patientId/reports',
+        data: form,
+        onSendProgress: (sent, total) {
+          if (total > 0) onProgress?.call(sent / total);
+        },
+      );
+      return Report.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// POST /patients/{id}/reports/{reportId}/link: a link that opens the
+  /// file in the browser for the next 2 minutes. The backend checks access
+  /// and logs it (NFR-03, FR-25) before giving the link.
+  Future<String> getReportLink(int patientId, int reportId) async {
+    final data =
+        await _send('POST', '/patients/$patientId/reports/$reportId/link');
+    return (data as Map<String, dynamic>)['url'] as String;
+  }
+
+  /// DELETE /patients/{id}/reports/{reportId}: archive, never delete (FR-27).
+  Future<void> archiveReport(int patientId, int reportId) =>
+      _send('DELETE', '/patients/$patientId/reports/$reportId');
+
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {
     try {
@@ -250,6 +299,8 @@ class ApiService {
       401 => 'Incorrect email/phone or password.',
       403 => 'This account has been deactivated.',
       409 => 'An account with this email or phone already exists.',
+      413 => 'The file is larger than 5 MB.',
+      415 => 'Only JPG, PNG and PDF files are allowed.',
       422 => 'Some of the details are not valid. Please check the form.',
       423 => 'Too many failed attempts. Please try again later.',
       _ => 'Something went wrong (error $status). Please try again.',

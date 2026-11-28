@@ -1,4 +1,5 @@
 import '../utils/dates.dart';
+import 'report.dart';
 
 /// A patient's profile, as returned by the backend (`PatientOut` in schemas.py).
 class PatientProfile {
@@ -169,7 +170,10 @@ class PatientRecord {
   final PatientProfile profile;
   final Map<RecordSection, List<HealthEntry>> entries;
 
-  const PatientRecord(this.profile, this.entries);
+  /// Uploaded reports, newest first (FR-07).
+  final List<Report> reports;
+
+  const PatientRecord(this.profile, this.entries, this.reports);
 
   factory PatientRecord.fromJson(Map<String, dynamic> json) {
     return PatientRecord(
@@ -181,6 +185,10 @@ class PatientRecord {
               HealthEntry.fromJson(section, item as Map<String, dynamic>),
           ],
       },
+      [
+        for (final item in json['reports'] as List)
+          Report.fromJson(item as Map<String, dynamic>),
+      ],
     );
   }
 }

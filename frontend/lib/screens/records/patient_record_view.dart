@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/patient.dart';
+import '../../models/report.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
 import 'entry_form_screen.dart';
 import 'profile_form_screen.dart';
+import 'report_upload_screen.dart';
 
 /// A patient's whole record on one screen: personal details, medical
 /// history, allergies and medications (US-02, FR-05).
@@ -37,7 +40,14 @@ class _PatientRecordViewState extends State<PatientRecordView> {
     return id == null ? api.getMyRecord() : api.getRecord(id);
   }
 
-  void _reload() => setState(() => _future = _load());
+  /// Loads the record again and redraws the screen.
+  /// The braces matter: `setState(() => _future = _load())` would *return*
+  /// the Future, which setState rejects, and the screen would not redraw.
+  void _reload() {
+    setState(() {
+      _future = _load();
+    });
+  }
 
   /// Opens a form screen and reloads the record if it saved something.
   Future<void> _open(Widget screen) async {
@@ -81,6 +91,67 @@ class _PatientRecordViewState extends State<PatientRecordView> {
           .read<ApiService>()
           .archiveEntry(record.profile.id, section, entry.id);
       messenger.showSnackBar(SnackBar(content: Text('Removed "$title"')));
+      if (mounted) _reload();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  /// Opens a report in a new browser tab (web) or the phone's browser or
+  /// PDF viewer (Android). The backend gives a link valid for 2 minutes.
+  Future<void> _openReport(PatientRecord record, Report report) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final url = await context
+          .read<ApiService>()
+          .getReportLink(record.profile.id, report.id);
+      final opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        messenger.showSnackBar(const SnackBar(
+          content: Text(
+            'Could not open the report. If your browser blocked a pop-up, '
+            'allow pop-ups for this site and try again.',
+          ),
+        ));
+      }
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _archiveReport(PatientRecord record, Report report) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this report?'),
+        content: Text(
+          '"${report.title}" will no longer appear in the record. '
+          'It is archived, not deleted, so it can be recovered if needed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context
+          .read<ApiService>()
+          .archiveReport(record.profile.id, report.id);
+      messenger.showSnackBar(
+          SnackBar(content: Text('Removed "${report.title}"')));
       if (mounted) _reload();
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -144,6 +215,14 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                       ),
                       onArchive: (entry) => _archive(record, section, entry),
                     ),
+                  _ReportsCard(
+                    reports: record.reports,
+                    onUpload: () => _open(
+                      ReportUploadScreen(patientId: record.profile.id),
+                    ),
+                    onOpen: (report) => _openReport(record, report),
+                    onArchive: (report) => _archiveReport(record, report),
+                  ),
                 ],
               ),
             ),
@@ -325,6 +404,88 @@ class _SectionCard extends StatelessWidget {
         ],
       ),
       onTap: () => onEdit(entry),
+    );
+  }
+}
+
+/// Uploaded reports and old prescriptions (US-03, FR-07).
+class _ReportsCard extends StatelessWidget {
+  final List<Report> reports;
+  final VoidCallback onUpload;
+  final void Function(Report) onOpen;
+  final void Function(Report) onArchive;
+
+  const _ReportsCard({
+    required this.reports,
+    required this.onUpload,
+    required this.onOpen,
+    required this.onArchive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Reports', style: theme.textTheme.titleMedium),
+                  ),
+                  TextButton.icon(
+                    onPressed: onUpload,
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Upload report'),
+                  ),
+                ],
+              ),
+            ),
+            if (reports.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  'No reports uploaded yet.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ),
+            for (final report in reports)
+              ListTile(
+                leading: Icon(
+                  report.isPdf
+                      ? Icons.picture_as_pdf_outlined
+                      : Icons.image_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(report.title),
+                // FR-08: who uploaded it, e.g. a caregiver for the patient.
+                subtitle: Text(
+                  '${report.fileType.toUpperCase()} · ${report.sizeLabel} · '
+                  'Uploaded by ${report.uploadedByName} on '
+                  '${Dates.display(report.uploadedAt.toLocal())}',
+                ),
+                trailing: PopupMenuButton<String>(
+                  tooltip: 'Options',
+                  onSelected: (choice) =>
+                      choice == 'open' ? onOpen(report) : onArchive(report),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'open', child: Text('Open')),
+                    PopupMenuItem(value: 'archive', child: Text('Remove')),
+                  ],
+                ),
+                onTap: () => onOpen(report),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

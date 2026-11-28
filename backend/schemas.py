@@ -141,6 +141,25 @@ class MedicationOut(MedicationIn, EntryAudit):
     pass
 
 
+class ReportOut(BaseModel):
+    """An uploaded report (FR-07). The file itself is fetched through a
+    short-lived link, see routers/reports.py."""
+
+    id: int
+    patient_id: int
+    title: str
+    file_type: Literal["jpg", "png", "pdf"]
+    file_size_bytes: int
+    uploaded_by: int
+    uploaded_by_name: str
+    uploaded_at: datetime
+
+
+class ReportLink(BaseModel):
+    url: str
+    expires_in_seconds: int
+
+
 class PatientRecord(BaseModel):
     """The whole record a doctor or patient sees on one screen."""
 
@@ -148,3 +167,4 @@ class PatientRecord(BaseModel):
     conditions: list[ConditionOut]
     allergies: list[AllergyOut]
     medications: list[MedicationOut]
+    reports: list[ReportOut]

@@ -46,6 +46,7 @@ Map<String, dynamic> sampleRecord() => {
         },
       ],
       'medications': [],
+      'reports': [],
     };
 
 void main() {

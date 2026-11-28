@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from access import log_access, open_patient_record
 from db import DB, DBSession
 from deps import get_current_user, require_roles
+from routers.reports import load_reports
 from schemas import (
     AllergyIn,
     AllergyOut,
@@ -86,6 +87,7 @@ def build_record(conn: DB, patient_id: int) -> dict:
         "conditions": load_entries(conn, "medical_conditions", patient_id),
         "allergies": load_entries(conn, "allergies", patient_id),
         "medications": load_entries(conn, "medications", patient_id),
+        "reports": load_reports(conn, patient_id),
     }
 
 
