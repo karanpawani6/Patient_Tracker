@@ -4,12 +4,14 @@ import 'package:dio/dio.dart';
 
 import '../config.dart';
 import '../models/activity.dart';
+import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
 import '../models/patient.dart';
 import '../models/patient_summary.dart';
 import '../models/report.dart';
 import '../models/user.dart';
 import '../models/visit.dart';
+import '../utils/dates.dart';
 
 /// An error from the API, already turned into a message we can show the user.
 class ApiException implements Exception {
@@ -435,6 +437,64 @@ class ApiService {
           ],
         );
       }
+      throw _toApiException(e);
+    }
+  }
+
+  // ---------------- appointments (Step 7, E4) ----------------
+
+  /// GET /patients/{id}/slots?day=: free slots of the patient's doctor.
+  Future<Slots> getSlots(int patientId, DateTime day) async {
+    try {
+      final response = await _dio.get(
+        '/patients/$patientId/slots',
+        queryParameters: {'day': Dates.toApi(day)},
+      );
+      return Slots.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// GET /patients/{id}/appointments: newest first.
+  Future<List<Appointment>> getAppointments(int patientId) async {
+    final data = await _send('GET', '/patients/$patientId/appointments');
+    return [
+      for (final item in data as List)
+        Appointment.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  /// POST /patients/{id}/appointments (FR-18). [start] is one of the free
+  /// slots, sent with its time zone so the server knows the exact moment.
+  Future<Appointment> bookAppointment(
+    int patientId,
+    DateTime start, {
+    String? reason,
+  }) async {
+    final data = await _send('POST', '/patients/$patientId/appointments', {
+      'start_time': start.toUtc().toIso8601String(),
+      'reason': reason,
+    });
+    return Appointment.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /appointments/{id}/cancel (FR-18).
+  Future<void> cancelAppointment(int appointmentId) =>
+      _send('POST', '/appointments/$appointmentId/cancel');
+
+  /// GET /doctor/appointments?day=: the doctor's day in time order (FR-19).
+  Future<List<Appointment>> getDoctorDay(DateTime day) async {
+    try {
+      final response = await _dio.get(
+        '/doctor/appointments',
+        queryParameters: {'day': Dates.toApi(day)},
+      );
+      return [
+        for (final item in response.data as List)
+          Appointment.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
       throw _toApiException(e);
     }
   }

@@ -333,3 +333,40 @@ class AllergyWarning(BaseModel):
     allergen: str
     severity: str | None
     reaction: str | None
+
+
+# ---------------- appointments (Step 7, E4) ----------------
+
+class AppointmentIn(BaseModel):
+    """FR-18: the doctor is the patient's assigned doctor and the length is
+    one slot, so only the start time and a reason are sent."""
+
+    start_time: datetime
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=500)
+    ] | None = None
+
+
+class AppointmentOut(BaseModel):
+    id: int
+    patient_id: int
+    patient_code: str
+    patient_name: str
+    doctor_id: int
+    doctor_name: str
+    start_time: datetime
+    end_time: datetime
+    status: Literal["booked", "cancelled", "completed", "no_show"]
+    reason: str | None
+    booked_by_name: str
+    created_at: datetime
+
+
+class SlotsOut(BaseModel):
+    """Free slots of the patient's doctor on one day."""
+
+    doctor_id: int
+    doctor_name: str
+    day: date
+    slot_minutes: int
+    free: list[datetime]

@@ -8,13 +8,18 @@ import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
 import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
+import '../appointments/appointments_panel.dart';
 import '../records/profile_form_screen.dart';
 
 /// The receptionist's patient list (US-12, FR-09, FR-10): find patients by
 /// ID, name or phone, and register walk-ins who do not use the app.
 /// Only who the patient is is shown, never medical data (NFR-03).
+///
+/// [forAppointments] true: the receptionist's Appointments tab (US-13).
+/// Tapping a patient opens their appointments instead of their details.
 class ReceptionPatientsPage extends StatefulWidget {
-  const ReceptionPatientsPage({super.key});
+  final bool forAppointments;
+  const ReceptionPatientsPage({super.key, this.forAppointments = false});
 
   @override
   State<ReceptionPatientsPage> createState() => _ReceptionPatientsPageState();
@@ -78,6 +83,15 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
       SnackBar(content: Text('Saved changes for ${updated.fullName}')),
     );
     _reload();
+  }
+
+  void _openAppointments(PatientSummary p) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text('Appointments: ${p.fullName}')),
+        body: AppointmentsPanel(patientId: p.id, patientName: p.fullName),
+      ),
+    ));
   }
 
   /// Details of one patient. After registering, this is where the
@@ -159,11 +173,13 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _registerWalkIn,
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text('Register walk-in'),
-      ),
+      floatingActionButton: widget.forAppointments
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _registerWalkIn,
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Register walk-in'),
+            ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -177,7 +193,9 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                   onChanged: _onSearchChanged,
                   onSubmitted: (_) => _reload(),
                   decoration: InputDecoration(
-                    labelText: 'Search patients',
+                    labelText: widget.forAppointments
+                        ? 'Find the patient to book for'
+                        : 'Search patients',
                     hintText: 'Patient ID, name or phone number',
                     prefixIcon: const Icon(Icons.search),
                     border: const OutlineInputBorder(),
@@ -238,7 +256,9 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                           trailing: p.hasAccount
                               ? null
                               : const Chip(label: Text('Walk-in')),
-                          onTap: () => _showPatient(p),
+                          onTap: () => widget.forAppointments
+                              ? _openAppointments(p)
+                              : _showPatient(p),
                         );
                       },
                     );

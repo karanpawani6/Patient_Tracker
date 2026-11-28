@@ -38,6 +38,8 @@ DESCRIPTIONS = {
     "edit_medications": "edited a medication",
     "archive_medications": "removed a medication",
     "add_visit": "added a visit",
+    "book_appointment": "booked an appointment",
+    "cancel_appointment": "cancelled an appointment",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -59,8 +61,10 @@ def kind(action: str) -> str:
         return "denied"
     if action.startswith("view_"):
         return "view"
-    if action == "register_walk_in":
+    if action in ("register_walk_in", "book_appointment"):
         return "create"
+    if action == "cancel_appointment":
+        return "archive"
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):
             return prefix.rstrip("_")

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import 'appointments/appointment_pages.dart';
+import 'appointments/doctor_today_page.dart';
 import 'caregivers/care_patients_page.dart';
 import 'caregivers/my_caregivers_page.dart';
 import 'reception/reception_patients_page.dart';
@@ -25,46 +27,77 @@ List<_Destination> _destinationsFor(User user) {
   switch (user.role) {
     case 'doctor':
       return const [
-        _Destination('Today', Icons.today_outlined,
-            _ComingSoon('Today\'s appointments', 'Step 7 (FR-19)')),
-        _Destination('Patients', Icons.groups_outlined,
-            DoctorPatientsPage()),
+        _Destination('Today', Icons.today_outlined, DoctorTodayPage()),
+        _Destination('Patients', Icons.groups_outlined, DoctorPatientsPage()),
         profile,
       ];
     case 'receptionist':
       return const [
-        _Destination('Patients', Icons.person_add_alt_outlined,
-            ReceptionPatientsPage()),
-        _Destination('Appointments', Icons.event_outlined,
-            _ComingSoon('Appointments', 'Step 7 (FR-18)')),
+        _Destination(
+          'Patients',
+          Icons.person_add_alt_outlined,
+          ReceptionPatientsPage(),
+        ),
+        _Destination(
+          'Appointments',
+          Icons.event_outlined,
+          ReceptionPatientsPage(
+            key: ValueKey('reception-appointments'),
+            forAppointments: true,
+          ),
+        ),
         profile,
       ];
     case 'admin':
       return const [
-        _Destination('Staff', Icons.badge_outlined,
-            _ComingSoon('Doctor and receptionist accounts', 'Step 8 (FR-23)')),
-        _Destination('Feedback', Icons.star_outline,
-            _ComingSoon('Feedback and ratings', 'Step 7 (FR-22)')),
-        _Destination('Logs', Icons.receipt_long_outlined,
-            _ComingSoon('Access logs', 'Step 8 (FR-26)')),
+        _Destination(
+          'Staff',
+          Icons.badge_outlined,
+          _ComingSoon('Doctor and receptionist accounts', 'Step 8 (FR-23)'),
+        ),
+        _Destination(
+          'Feedback',
+          Icons.star_outline,
+          _ComingSoon('Feedback and ratings', 'Step 7 (FR-22)'),
+        ),
+        _Destination(
+          'Logs',
+          Icons.receipt_long_outlined,
+          _ComingSoon('Access logs', 'Step 8 (FR-26)'),
+        ),
         profile,
       ];
     case 'caregiver':
       return const [
-        _Destination('Patients', Icons.family_restroom_outlined,
-            CarePatientsPage()),
-        _Destination('Appointments', Icons.event_outlined,
-            _ComingSoon('Appointments', 'Step 7 (FR-18)')),
+        _Destination(
+          'Patients',
+          Icons.family_restroom_outlined,
+          CarePatientsPage(),
+        ),
+        _Destination(
+          'Appointments',
+          Icons.event_outlined,
+          CaregiverAppointmentsPage(),
+        ),
         profile,
       ];
     default: // patient
       return const [
-        _Destination('Records', Icons.folder_shared_outlined,
-            PatientRecordView()),
-        _Destination('Caregivers', Icons.family_restroom_outlined,
-            MyCaregiversPage()),
-        _Destination('Appointments', Icons.event_outlined,
-            _ComingSoon('Appointments', 'Step 7 (FR-18)')),
+        _Destination(
+          'Records',
+          Icons.folder_shared_outlined,
+          PatientRecordView(),
+        ),
+        _Destination(
+          'Caregivers',
+          Icons.family_restroom_outlined,
+          MyCaregiversPage(),
+        ),
+        _Destination(
+          'Appointments',
+          Icons.event_outlined,
+          MyAppointmentsPage(),
+        ),
         profile,
       ];
   }
@@ -167,7 +200,11 @@ class _ComingSoon extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.construction, size: 48, color: theme.colorScheme.outline),
+            Icon(
+              Icons.construction,
+              size: 48,
+              color: theme.colorScheme.outline,
+            ),
             const SizedBox(height: 16),
             Text(
               title,

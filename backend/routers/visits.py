@@ -215,14 +215,39 @@ def add_visit(
             },
         )
 
+    # The checkup this visit belongs to: today's booked appointment of this
+    # patient with this doctor, the one nearest to now. It is marked
+    # completed. (Walk-ins without an appointment and corrections have none.)
+    appointment = None
+    if corrected is None:
+        appointment = conn.execute(
+            """
+            SELECT id FROM appointments
+            WHERE patient_id = %s AND doctor_id = %s AND status = 'booked'
+              AND (start_time AT TIME ZONE 'Asia/Karachi')::date
+                  = (now() AT TIME ZONE 'Asia/Karachi')::date
+            ORDER BY abs(extract(epoch FROM start_time - now()))
+            LIMIT 1
+            FOR UPDATE
+            """,
+            (patient_id, user["id"]),
+        ).fetchone()
+
     visit_id = conn.execute(
         """
-        INSERT INTO visits (patient_id, doctor_id, diagnosis, notes, corrects_visit_id)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO visits (patient_id, doctor_id, appointment_id, diagnosis, notes,
+                            corrects_visit_id)
+        VALUES (%s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
-        (patient_id, user["id"], data.diagnosis, data.notes, data.corrects_visit_id),
+        (patient_id, user["id"], appointment["id"] if appointment else None,
+         data.diagnosis, data.notes, data.corrects_visit_id),
     ).fetchone()["id"]
+    if appointment:
+        conn.execute(
+            "UPDATE appointments SET status = 'completed' WHERE id = %s",
+            (appointment["id"],),
+        )
 
     with conn.cursor() as cur:
         cur.executemany(
