@@ -158,6 +158,27 @@ class ApiService {
     }
   }
 
+  /// POST /auth/forgot-password: email a 6-digit code. The reply is the
+  /// same whether or not the email has an account.
+  Future<String> forgotPassword(String email) async {
+    final data = await _send('POST', '/auth/forgot-password', {'email': email});
+    return (data as Map)['message'] as String;
+  }
+
+  /// POST /auth/reset-password: the code from the email and a new password.
+  Future<String> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final data = await _send('POST', '/auth/reset-password', {
+      'email': email,
+      'code': code,
+      'new_password': newPassword,
+    });
+    return (data as Map)['message'] as String;
+  }
+
   // ---------------- patient records (Step 5) ----------------
 
   /// GET /patients/me: the logged-in patient's own record.

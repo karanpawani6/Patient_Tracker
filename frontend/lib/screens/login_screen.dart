@@ -31,6 +31,15 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Opens the reset screen, passing the email along if one was typed.
+  void _forgotPassword() {
+    final typed = _identifier.text.trim();
+    context.go(Uri(
+      path: '/forgot-password',
+      queryParameters: typed.contains('@') ? {'email': typed} : null,
+    ).toString());
+  }
+
   Future<void> _submit() async {
     // Run the validators on every field; stop if any fails.
     if (!_formKey.currentState!.validate()) return;
@@ -115,7 +124,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (v) =>
                     Validators.required(v, 'Enter your password'),
               ),
-              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _submitting ? null : _forgotPassword,
+                  child: const Text('Forgot password?'),
+                ),
+              ),
+              const SizedBox(height: 8),
               FilledButton(
                 onPressed: _submitting ? null : _submit,
                 child: Padding(
