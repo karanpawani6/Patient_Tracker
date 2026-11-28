@@ -12,6 +12,10 @@ Assigning patients, E5 (FR-24):
     GET  /admin/patients?q=&doctor_id=&unassigned=   patients and their doctor
     PUT  /admin/patients/{id}/doctor                 assign or reassign (US-20)
 
+Access logs, E6 (FR-26):
+
+    GET  /admin/logs?user_id=&patient_id=&user_q=&patient_q=&only_denied=&before_id=
+
 Only admins use these. They only touch accounts whose role is doctor or
 receptionist, so they can never change an admin, patient or caregiver.
 
@@ -30,11 +34,13 @@ from psycopg import errors
 from access import describe_changes, log_access
 from db import DB, DBSession
 from deps import require_roles
+from routers.activity import describe_log, kind
 from routers.reception import SUMMARY_COLUMNS
 from schemas import (
     AdminPatientOut,
     AssignDoctorIn,
     AssignDoctorOut,
+    LogEntryOut,
     NewPassword,
     StaffCreate,
     StaffOut,
@@ -342,3 +348,62 @@ def assign_doctor(
 
 def load_admin_patient(conn: DB, patient_id: int) -> dict:
     return conn.execute(ADMIN_PATIENT_SELECT + " AND p.id = %s", (patient_id,)).fetchone()
+
+
+# ---------------- access log viewer (FR-26) ----------------
+
+def like_pattern(text: str) -> str:
+    """'%text%' for ILIKE, with % and _ in the text matched literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+@router.get("/logs", response_model=list[LogEntryOut])
+def view_logs(
+    conn: DBSession,
+    user_id: int | None = Query(None, description="Only this user"),
+    patient_id: int | None = Query(None, description="Only this patient"),
+    user_q: str = Query("", max_length=100, description="User name or email contains"),
+    patient_q: str = Query("", max_length=100, description="Patient ID or name contains"),
+    only_denied: bool = Query(False, description="Only refused attempts"),
+    before_id: int | None = Query(None, description="Older than this row (Load more)"),
+    limit: int = Query(100, ge=1, le=500),
+    admin: dict = Depends(require_roles("admin")),
+):
+    """FR-26, US-21: who opened or changed which record, and when, newest
+    first. Includes views and refused attempts, which the patient's own
+    activity page leaves out. Paging: the app sends the id of the last row
+    it has as before_id to get the next, older rows.
+
+    Looking at the log is not itself logged: it is read-only and only
+    admins can do it."""
+    user_q, patient_q = user_q.strip(), patient_q.strip()
+    rows = conn.execute(
+        """
+        SELECT l.id, l.created_at, l.user_id, u.full_name AS user_name,
+               u.role AS user_role, l.patient_id, p.patient_code,
+               p.full_name AS patient_name, l.action, l.details, l.ip_address
+        FROM access_logs l
+        JOIN users u ON u.id = l.user_id
+        LEFT JOIN patients p ON p.id = l.patient_id
+        WHERE (%(user_id)s::bigint IS NULL OR l.user_id = %(user_id)s)
+          AND (%(patient_id)s::bigint IS NULL OR l.patient_id = %(patient_id)s)
+          AND (%(user_q)s = '' OR u.full_name ILIKE %(user_like)s
+               OR u.email ILIKE %(user_like)s)
+          AND (%(patient_q)s = '' OR p.patient_code ILIKE %(patient_like)s
+               OR p.full_name ILIKE %(patient_like)s)
+          AND (NOT %(only_denied)s OR l.action LIKE %(denied)s)
+          AND (%(before_id)s::bigint IS NULL OR l.id < %(before_id)s)
+        ORDER BY l.id DESC
+        LIMIT %(limit)s
+        """,
+        {"user_id": user_id, "patient_id": patient_id,
+         "user_q": user_q, "user_like": like_pattern(user_q),
+         "patient_q": patient_q, "patient_like": like_pattern(patient_q),
+         "only_denied": only_denied, "denied": "denied:%",
+         "before_id": before_id, "limit": limit},
+    ).fetchall()
+    return [
+        {**row, "description": describe_log(row["action"]), "kind": kind(row["action"])}
+        for row in rows
+    ]

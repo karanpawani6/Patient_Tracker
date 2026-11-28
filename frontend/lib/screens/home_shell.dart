@@ -6,6 +6,7 @@ import '../state/auth_provider.dart';
 import '../widgets/reminder_banner.dart';
 import 'admin/admin_patients_page.dart';
 import 'admin/feedback_page.dart';
+import 'admin/logs_page.dart';
 import 'admin/staff_page.dart';
 import 'appointments/appointment_pages.dart';
 import 'appointments/doctor_today_page.dart';
@@ -23,8 +24,7 @@ class _Destination {
   const _Destination(this.label, this.icon, this.page);
 }
 
-/// The sections each role sees after login. The pages are placeholders for
-/// now; each later step replaces one with the real screen.
+/// The sections each role sees after login.
 List<_Destination> _destinationsFor(User user) {
   const profile = _Destination('Profile', Icons.person_outline, _ProfilePage());
 
@@ -57,11 +57,7 @@ List<_Destination> _destinationsFor(User user) {
         _Destination('Staff', Icons.badge_outlined, StaffPage()),
         _Destination('Patients', Icons.groups_outlined, AdminPatientsPage()),
         _Destination('Feedback', Icons.star_outline, FeedbackPage()),
-        _Destination(
-          'Logs',
-          Icons.receipt_long_outlined,
-          _ComingSoon('Access logs', 'Step 8 (FR-26)'),
-        ),
+        _Destination('Logs', Icons.receipt_long_outlined, LogsPage()),
         profile,
       ];
     case 'caregiver':
@@ -183,41 +179,6 @@ class _HomeShellState extends State<HomeShell> {
                   NavigationDestination(icon: Icon(d.icon), label: d.label),
               ],
             ),
-    );
-  }
-}
-
-/// Placeholder for a feature that a later step will build.
-class _ComingSoon extends StatelessWidget {
-  final String title;
-  final String plannedIn;
-  const _ComingSoon(this.title, this.plannedIn);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.construction,
-              size: 48,
-              color: theme.colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text('Coming in $plannedIn', textAlign: TextAlign.center),
-          ],
-        ),
-      ),
     );
   }
 }

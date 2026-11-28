@@ -237,7 +237,7 @@ class ActivityOut(BaseModel):
     id: int
     action: str  # the code, e.g. "edit_allergies"
     kind: Literal["add", "edit", "archive", "upload", "create", "update",
-                  "access", "view", "denied", "other"]
+                  "access", "view", "denied", "admin", "other"]
     description: str  # e.g. "edited an allergy"
     details: str | None  # e.g. "Peanuts: severity: mild → severe"
     user_name: str
@@ -501,3 +501,23 @@ class AssignDoctorIn(BaseModel):
 class AssignDoctorOut(BaseModel):
     patient: AdminPatientOut
     cancelled_appointments: int
+
+
+# ---------------- access log viewer (Step 8, FR-26) ----------------
+
+class LogEntryOut(BaseModel):
+    """One row of access_logs, for the admin (FR-25, FR-26)."""
+
+    id: int
+    created_at: datetime
+    user_id: int
+    user_name: str
+    user_role: str
+    patient_id: int | None  # None for actions on accounts, searches, ...
+    patient_code: str | None
+    patient_name: str | None
+    action: str
+    kind: str
+    description: str  # e.g. "opened the record", "was refused: opened the record"
+    details: str | None
+    ip_address: str | None

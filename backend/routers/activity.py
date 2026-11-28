@@ -42,6 +42,20 @@ DESCRIPTIONS = {
     "cancel_appointment": "cancelled an appointment",
     "rate_visit": "rated a visit",
     "assign_doctor": "assigned the patient to a doctor",
+    # Not shown on the patient's activity page, but in the admin's log
+    # viewer (FR-26, routers/admin.py):
+    "view_record": "opened the record",
+    "view_visits": "viewed the visit history",
+    "view_activity": "viewed the activity history",
+    "view_report": "opened a report",
+    "view_appointments": "viewed the appointments",
+    "search_patients": "searched for patients",
+    "password_reset": "reset their password with an email code",
+    "create_staff": "created a staff account",
+    "edit_staff": "edited a staff account",
+    "deactivate_staff": "deactivated a staff account",
+    "activate_staff": "activated a staff account",
+    "set_staff_password": "set a new password for a staff account",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -57,12 +71,23 @@ def describe(action: str) -> str:
     return DESCRIPTIONS.get(action, action.replace("_", " "))
 
 
+def describe_log(action: str) -> str:
+    """For the admin's log viewer: like describe(), but a refused attempt
+    also says what was tried, e.g. "was refused: opened the record"."""
+    if action.startswith("denied:"):
+        return "was refused: " + describe(action.removeprefix("denied:"))
+    return describe(action)
+
+
 def kind(action: str) -> str:
     """A coarse type, so the app can pick an icon and colour."""
     if action.startswith("denied:"):
         return "denied"
-    if action.startswith("view_"):
+    if action.startswith(("view_", "search_")):
         return "view"
+    # Before the prefix loop: "create_staff" is an admin action, not "create".
+    if action.endswith("_staff") or action == "set_staff_password":
+        return "admin"
     if action in ("register_walk_in", "book_appointment", "rate_visit"):
         return "create"
     if action == "cancel_appointment":

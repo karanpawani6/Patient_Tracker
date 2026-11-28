@@ -7,6 +7,7 @@ import '../models/activity.dart';
 import '../models/admin_patient.dart';
 import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
+import '../models/log_entry.dart';
 import '../models/feedback.dart';
 import '../models/patient.dart';
 import '../models/patient_summary.dart';
@@ -614,6 +615,33 @@ class ApiService {
       'doctor_id': doctorId,
     });
     return (data as Map<String, dynamic>)['cancelled_appointments'] as int;
+  }
+
+  // ---------------- access log viewer (Step 8, FR-26) ----------------
+
+  /// GET /admin/logs: newest first, [limit] rows. [beforeId] is the id of
+  /// the last row already shown, to load the next (older) rows.
+  Future<List<LogEntry>> getLogs(
+    LogFilter filter, {
+    int? beforeId,
+    int limit = 100,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/admin/logs',
+        queryParameters: {
+          ...filter.toQuery(),
+          'before_id': ?beforeId,
+          'limit': limit,
+        },
+      );
+      return [
+        for (final item in response.data as List)
+          LogEntry.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
   }
 
   /// One request with the usual error handling. Returns the response body.
