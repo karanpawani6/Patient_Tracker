@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import DBSession, pool
-from routers import activity, auth, caregivers, patients, reception, reports
+from routers import activity, auth, caregivers, patients, reception, reports, visits
 
 
 @asynccontextmanager
@@ -30,6 +30,7 @@ app.include_router(reports.router)
 app.include_router(caregivers.router)
 app.include_router(activity.router)
 app.include_router(reception.router)
+app.include_router(visits.router)
 
 
 @app.get("/")

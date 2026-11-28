@@ -9,6 +9,7 @@ import '../models/patient.dart';
 import '../models/patient_summary.dart';
 import '../models/report.dart';
 import '../models/user.dart';
+import '../models/visit.dart';
 
 /// An error from the API, already turned into a message we can show the user.
 class ApiException implements Exception {
@@ -28,6 +29,14 @@ class DuplicatePatientException implements Exception {
   final String message;
   final List<PatientSummary> matches;
   const DuplicatePatientException(this.message, this.matches);
+}
+
+/// POST /patients/{id}/visits answered "a medicine matches an allergy"
+/// (FR-16). Nothing was saved; send again with the warning acknowledged.
+class AllergyWarningException implements Exception {
+  final String message;
+  final List<AllergyWarning> warnings;
+  const AllergyWarningException(this.message, this.warnings);
 }
 
 /// What a successful login gives back: the token and the user.
@@ -349,6 +358,66 @@ class ApiService {
     }
   }
 
+  // ---------------- doctor and visits (Step 6, E3) ----------------
+
+  /// GET /doctor/patients?q=: the doctor's assigned patients (FR-12).
+  Future<List<PatientSummary>> searchMyPatients(String query) async {
+    try {
+      final response = await _dio.get(
+        '/doctor/patients',
+        queryParameters: {'q': query},
+      );
+      return [
+        for (final item in response.data as List)
+          PatientSummary.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// GET /patients/{id}/visits: every visit, newest first (FR-13, FR-17).
+  Future<List<Visit>> getVisits(int patientId) async {
+    final data = await _send('GET', '/patients/$patientId/visits');
+    return [
+      for (final item in data as List)
+        Visit.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  /// POST /patients/{id}/visits: the doctor adds a visit (FR-14). Throws
+  /// [AllergyWarningException] if a medicine matches an allergy (FR-16);
+  /// call again with [acknowledgeAllergyWarning] true to save anyway.
+  Future<Visit> addVisit(
+    int patientId,
+    Map<String, dynamic> visit, {
+    bool acknowledgeAllergyWarning = false,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/patients/$patientId/visits',
+        data: {
+          ...visit,
+          'acknowledge_allergy_warning': acknowledgeAllergyWarning,
+        },
+      );
+      return Visit.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final detail =
+          e.response?.data is Map ? e.response!.data['detail'] : null;
+      if (e.response?.statusCode == 409 && detail is Map) {
+        throw AllergyWarningException(
+          detail['message'] as String,
+          [
+            for (final w in detail['warnings'] as List)
+              AllergyWarning.fromJson(w as Map<String, dynamic>),
+          ],
+        );
+      }
+      throw _toApiException(e);
+    }
+  }
+
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {
     try {
@@ -400,6 +469,9 @@ class ApiService {
         'gender' => 'Choose a gender.',
         'blood_group' => 'Choose a blood group.',
         'patient_code' => 'Enter a patient ID like PT-000005.',
+        'diagnosis' => 'Enter the diagnosis.',
+        'medicine_name' || 'dosage' || 'frequency' =>
+          'Fill in medicine, dosage and frequency for every prescription.',
         _ => msg,
       };
       return ApiException(text, statusCode: status);

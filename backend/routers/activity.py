@@ -37,6 +37,7 @@ DESCRIPTIONS = {
     "add_medications": "added a medication",
     "edit_medications": "edited a medication",
     "archive_medications": "removed a medication",
+    "add_visit": "added a visit",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",

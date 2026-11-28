@@ -7,6 +7,7 @@ import 'caregivers/care_patients_page.dart';
 import 'caregivers/my_caregivers_page.dart';
 import 'reception/reception_patients_page.dart';
 import 'records/patient_record_view.dart';
+import 'visits/doctor_patients_page.dart';
 
 /// One entry in the navigation: a label, an icon, and the page it opens.
 class _Destination {
@@ -27,7 +28,7 @@ List<_Destination> _destinationsFor(User user) {
         _Destination('Today', Icons.today_outlined,
             _ComingSoon('Today\'s appointments', 'Step 7 (FR-19)')),
         _Destination('Patients', Icons.groups_outlined,
-            _ComingSoon('My patients', 'Step 6 (FR-12, FR-13)')),
+            DoctorPatientsPage()),
         profile,
       ];
     case 'receptionist':

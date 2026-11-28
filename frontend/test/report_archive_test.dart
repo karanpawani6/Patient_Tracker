@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patient_tracker/models/patient.dart';
+import 'package:patient_tracker/models/visit.dart';
 import 'package:patient_tracker/screens/records/patient_record_view.dart';
 import 'package:patient_tracker/services/api_service.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +27,9 @@ class FakeApi extends ApiService {
   @override
   Future<PatientRecord?> getMyRecord() async =>
       PatientRecord.fromJson({...sampleRecord(), 'reports': List.of(reports)});
+
+  @override
+  Future<List<Visit>> getVisits(int patientId) async => const [];
 
   @override
   Future<void> archiveReport(int patientId, int reportId) async =>

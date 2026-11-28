@@ -4,8 +4,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/patient.dart';
 import '../../models/report.dart';
+import '../../models/visit.dart';
 import '../../services/api_service.dart';
+import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
+import '../visits/visit_form_screen.dart';
+import '../visits/visits_card.dart';
 import 'activity_screen.dart';
 import 'entry_form_screen.dart';
 import 'profile_form_screen.dart';
@@ -29,17 +33,37 @@ class PatientRecordView extends StatefulWidget {
 class _PatientRecordViewState extends State<PatientRecordView> {
   late Future<PatientRecord?> _future;
 
+  /// The visit history, loaded together with the record (FR-13).
+  List<Visit> _visits = const [];
+
   @override
   void initState() {
     super.initState();
     _future = _load();
   }
 
-  Future<PatientRecord?> _load() {
+  Future<PatientRecord?> _load() async {
     final api = context.read<ApiService>();
     final id = widget.patientId;
-    return id == null ? api.getMyRecord() : api.getRecord(id);
+    final record = id == null ? await api.getMyRecord() : await api.getRecord(id);
+    if (record != null) _visits = await api.getVisits(record.profile.id);
+    return record;
   }
+
+  /// Only doctors add visits (FR-14); for everyone else the history is
+  /// read-only (FR-17). The backend enforces this too. Read as nullable so
+  /// the screen also works where no AuthProvider exists (widget tests).
+  bool get _isDoctor => context.read<AuthProvider?>()?.user?.role == 'doctor';
+
+  void _openVisitForm(PatientRecord record, {Visit? correcting}) => _open(
+        VisitFormScreen(
+          patientId: record.profile.id,
+          patientName: record.profile.fullName,
+          conditions: record.entries[RecordSection.conditions]!,
+          allergies: record.entries[RecordSection.allergies]!,
+          correcting: correcting,
+        ),
+      );
 
   /// Loads the record again and redraws the screen.
   /// The braces matter: `setState(() => _future = _load())` would *return*
@@ -202,6 +226,13 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                         patientName: record.profile.fullName,
                       ),
                     ),
+                  ),
+                  VisitsCard(
+                    visits: _visits,
+                    onAdd: _isDoctor ? () => _openVisitForm(record) : null,
+                    onCorrect: _isDoctor
+                        ? (v) => _openVisitForm(record, correcting: v)
+                        : null,
                   ),
                   for (final section in RecordSection.values)
                     _SectionCard(

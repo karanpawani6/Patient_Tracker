@@ -264,3 +264,62 @@ class PatientSummary(BaseModel):
     created_at: datetime
     # Only in a duplicate warning: why this patient looks like the new one.
     match_reasons: list[str] = []
+
+
+# ---------------- visits and prescriptions (Step 6, E3) ----------------
+
+class PrescriptionIn(BaseModel):
+    medicine_name: ShortText
+    dosage: ShortText  # e.g. "500 mg"
+    frequency: ShortText  # e.g. "twice a day"
+    duration_days: int | None = Field(default=None, gt=0, le=3650)
+    instructions: LongText | None = None  # e.g. "after meals"
+
+
+class VisitIn(BaseModel):
+    """FR-14: what the doctor writes after a checkup. The date and the
+    doctor are not sent; the server records them."""
+
+    diagnosis: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+    notes: LongText | None = None
+    prescriptions: list[PrescriptionIn] = Field(default=[], max_length=30)
+    # The patient's long-term conditions this visit dealt with.
+    condition_ids: list[int] = Field(default=[], max_length=50)
+    # FR-15: set when this visit corrects an earlier one.
+    corrects_visit_id: int | None = None
+    # FR-16: true once the doctor has seen the allergy warning and goes ahead.
+    acknowledge_allergy_warning: bool = False
+
+
+class PrescriptionOut(PrescriptionIn):
+    id: int
+
+
+class LinkedCondition(BaseModel):
+    id: int
+    condition_name: str
+
+
+class VisitOut(BaseModel):
+    id: int
+    patient_id: int
+    visit_date: datetime
+    doctor_id: int
+    doctor_name: str
+    doctor_specialization: str
+    diagnosis: str
+    notes: str | None
+    prescriptions: list[PrescriptionOut]
+    conditions: list[LinkedCondition]
+    corrects_visit_id: int | None
+    # Later visits that correct this one, so the app can say "corrected".
+    corrected_by_visit_ids: list[int]
+
+
+class AllergyWarning(BaseModel):
+    medicine_name: str
+    allergen: str
+    severity: str | None
+    reaction: str | None
