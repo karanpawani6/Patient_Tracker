@@ -55,7 +55,12 @@ VISIT_SELECT = """
            ARRAY(
                SELECT later.id FROM visits later
                WHERE later.corrects_visit_id = v.id ORDER BY later.id
-           ) AS corrected_by_visit_ids
+           ) AS corrected_by_visit_ids,
+           (
+               SELECT json_build_object('rating', f.rating, 'comment', f.comment,
+                                        'created_at', f.created_at)
+               FROM feedback f WHERE f.visit_id = v.id
+           ) AS feedback
     FROM visits v
     JOIN users u ON u.id = v.doctor_id
     JOIN doctors d ON d.user_id = v.doctor_id
@@ -144,10 +149,16 @@ def list_visits(
     """FR-13: every visit, however old, newest first. FR-17: patients and
     caregivers get the same list, and no endpoint lets them change it."""
     open_patient_record(conn, user, patient_id, "view_visits", request)
-    return conn.execute(
+    visits = conn.execute(
         VISIT_SELECT + " WHERE v.patient_id = %s ORDER BY v.visit_date DESC, v.id DESC",
         (patient_id,),
     ).fetchall()
+    # FR-21: doctors do not see how their patients rated them; admins do
+    # (FR-22, /admin/feedback).
+    if user["role"] == "doctor":
+        for v in visits:
+            v["feedback"] = None
+    return visits
 
 
 @router.post(

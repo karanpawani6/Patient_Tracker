@@ -8,6 +8,7 @@ import '../../models/visit.dart';
 import '../../services/api_service.dart';
 import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
+import '../visits/rate_visit_dialog.dart';
 import '../visits/visit_form_screen.dart';
 import '../visits/visits_card.dart';
 import 'activity_screen.dart';
@@ -54,6 +55,19 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   /// read-only (FR-17). The backend enforces this too. Read as nullable so
   /// the screen also works where no AuthProvider exists (widget tests).
   bool get _isDoctor => context.read<AuthProvider?>()?.user?.role == 'doctor';
+
+  /// FR-21: only the patient rates their own visits.
+  bool get _isPatient =>
+      context.read<AuthProvider?>()?.user?.role == 'patient';
+
+  Future<void> _rateVisit(Visit visit) async {
+    final saved = await showRateVisitDialog(context, visit);
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Thank you for your feedback')),
+    );
+    _reload();
+  }
 
   void _openVisitForm(PatientRecord record, {Visit? correcting}) => _open(
         VisitFormScreen(
@@ -233,6 +247,7 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                     onCorrect: _isDoctor
                         ? (v) => _openVisitForm(record, correcting: v)
                         : null,
+                    onRate: _isPatient ? _rateVisit : null,
                   ),
                   for (final section in RecordSection.values)
                     _SectionCard(

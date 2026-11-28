@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from db import DBSession, pool
 from routers import (
-    activity, appointments, auth, caregivers, patients, reception, reports, visits,
+    activity, appointments, auth, caregivers, feedback, patients, reception, reports,
+    visits,
 )
 
 
@@ -34,6 +35,7 @@ app.include_router(activity.router)
 app.include_router(reception.router)
 app.include_router(visits.router)
 app.include_router(appointments.router)
+app.include_router(feedback.router)
 
 
 @app.get("/")

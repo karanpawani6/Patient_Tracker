@@ -326,6 +326,9 @@ class VisitOut(BaseModel):
     corrects_visit_id: int | None
     # Later visits that correct this one, so the app can say "corrected".
     corrected_by_visit_ids: list[int]
+    # FR-21: the patient's rating of this visit. Sent to the patient,
+    # caregivers and admins; None for doctors, so patients can rate freely.
+    feedback: "VisitFeedback | None" = None
 
 
 class AllergyWarning(BaseModel):
@@ -370,3 +373,56 @@ class SlotsOut(BaseModel):
     day: date
     slot_minutes: int
     free: list[datetime]
+
+
+# ---------------- feedback (Step 7, FR-21, FR-22) ----------------
+
+class FeedbackIn(BaseModel):
+    """FR-21: 1 to 5 stars and an optional comment."""
+
+    rating: int = Field(ge=1, le=5)
+    comment: LongText | None = None
+
+
+class VisitFeedback(BaseModel):
+    """The patient's own rating, shown on their visit history."""
+
+    rating: int
+    comment: str | None
+    created_at: datetime
+
+
+class FeedbackOut(BaseModel):
+    """One rating, as the admin sees it (FR-22)."""
+
+    id: int
+    rating: int
+    comment: str | None
+    created_at: datetime
+    visit_id: int
+    visit_date: datetime
+    doctor_id: int
+    doctor_name: str
+    patient_id: int
+    patient_code: str
+    patient_name: str
+
+
+class DoctorRating(BaseModel):
+    """FR-22: the average rating of one doctor. average is None when the
+    doctor has no ratings yet."""
+
+    doctor_id: int
+    doctor_name: str
+    specialization: str
+    is_active: bool
+    ratings: int
+    average: float | None
+
+
+class FeedbackOverview(BaseModel):
+    doctors: list[DoctorRating]
+    feedback: list[FeedbackOut]
+
+
+VisitOut.model_rebuild()

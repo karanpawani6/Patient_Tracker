@@ -6,6 +6,7 @@ import '../config.dart';
 import '../models/activity.dart';
 import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
+import '../models/feedback.dart';
 import '../models/patient.dart';
 import '../models/patient_summary.dart';
 import '../models/report.dart';
@@ -494,6 +495,34 @@ class ApiService {
         for (final item in response.data as List)
           Appointment.fromJson(item as Map<String, dynamic>),
       ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  // ---------------- feedback (Step 7, FR-21, FR-22) ----------------
+
+  /// POST /visits/{id}/feedback: the patient rates a visit once (FR-21).
+  Future<VisitFeedback> rateVisit(
+    int visitId,
+    int rating, {
+    String? comment,
+  }) async {
+    final data = await _send('POST', '/visits/$visitId/feedback', {
+      'rating': rating,
+      'comment': comment,
+    });
+    return VisitFeedback.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// GET /admin/feedback: averages per doctor and the ratings (FR-22).
+  Future<FeedbackOverview> getFeedbackOverview({int? doctorId}) async {
+    try {
+      final response = await _dio.get(
+        '/admin/feedback',
+        queryParameters: {'doctor_id': ?doctorId},
+      );
+      return FeedbackOverview.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _toApiException(e);
     }

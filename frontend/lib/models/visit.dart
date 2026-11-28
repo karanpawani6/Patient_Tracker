@@ -20,6 +20,10 @@ class Visit {
   /// Later visits that correct this one.
   final List<int> correctedByVisitIds;
 
+  /// The patient's rating of this visit (FR-21). Always null for doctors:
+  /// the server does not send it to them.
+  final VisitFeedback? feedback;
+
   const Visit({
     required this.id,
     required this.visitDate,
@@ -32,6 +36,7 @@ class Visit {
     required this.conditions,
     this.correctsVisitId,
     required this.correctedByVisitIds,
+    this.feedback,
   });
 
   factory Visit.fromJson(Map<String, dynamic> json) {
@@ -55,10 +60,31 @@ class Visit {
       correctedByVisitIds: [
         for (final id in json['corrected_by_visit_ids'] as List) id as int,
       ],
+      feedback: json['feedback'] == null
+          ? null
+          : VisitFeedback.fromJson(json['feedback'] as Map<String, dynamic>),
     );
   }
 
   bool get isCorrected => correctedByVisitIds.isNotEmpty;
+
+  /// FR-21: an original visit (not a correction) that has no rating yet.
+  bool get canBeRated => correctsVisitId == null && feedback == null;
+}
+
+/// A 1 to 5 star rating of a visit, with an optional comment (FR-21).
+class VisitFeedback {
+  final int rating;
+  final String? comment;
+  final DateTime createdAt;
+
+  const VisitFeedback(this.rating, this.comment, this.createdAt);
+
+  factory VisitFeedback.fromJson(Map<String, dynamic> json) => VisitFeedback(
+        json['rating'] as int,
+        json['comment'] as String?,
+        DateTime.parse(json['created_at'] as String),
+      );
 }
 
 class Prescription {

@@ -2,22 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../../models/visit.dart';
 import '../../utils/dates.dart';
+import 'rate_visit_dialog.dart';
 
 /// The visit history on a patient's record, newest first (FR-13, US-15).
 ///
 /// Everyone who may open the record sees it; only the doctor gets the add
 /// and correct buttons ([onAdd] and [onCorrect] are null for everyone
 /// else), so patients and caregivers can read but not change it (FR-17).
+///
+/// [onRate] is set only for the patient: visits they have not rated yet get
+/// a "Rate this visit" button (FR-21). A rating already given is shown to
+/// whoever receives it from the server (never the doctor).
 class VisitsCard extends StatelessWidget {
   final List<Visit> visits;
   final VoidCallback? onAdd;
   final void Function(Visit)? onCorrect;
+  final void Function(Visit)? onRate;
 
   const VisitsCard({
     super.key,
     required this.visits,
     this.onAdd,
     this.onCorrect,
+    this.onRate,
   });
 
   @override
@@ -65,6 +72,9 @@ class VisitsCard extends StatelessWidget {
                   for (final id in v.correctedByVisitIds) ?byId[id],
                 ],
                 onCorrect: onCorrect == null ? null : () => onCorrect!(v),
+                onRate: onRate == null || !v.canBeRated
+                    ? null
+                    : () => onRate!(v),
               ),
           ],
         ),
@@ -78,12 +88,14 @@ class _VisitTile extends StatelessWidget {
   final Visit? corrects;
   final List<Visit> correctedBy;
   final VoidCallback? onCorrect;
+  final VoidCallback? onRate;
 
   const _VisitTile({
     required this.visit,
     this.corrects,
     required this.correctedBy,
     this.onCorrect,
+    this.onRate,
   });
 
   @override
@@ -186,6 +198,29 @@ class _VisitTile extends StatelessWidget {
                   ],
                 ),
               ),
+          ],
+
+          // FR-21: the patient's rating, or the button to give one.
+          if (v.feedback != null) ...[
+            const SizedBox(height: 8),
+            Text('Rating', style: muted),
+            const SizedBox(height: 2),
+            StarRow(v.feedback!.rating),
+            if (v.feedback!.comment != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('"${v.feedback!.comment!}"'),
+              ),
+          ] else if (onRate != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onRate,
+                icon: const Icon(Icons.star_outline),
+                label: const Text('Rate this visit'),
+              ),
+            ),
           ],
         ],
       ),

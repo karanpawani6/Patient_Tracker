@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import 'admin/feedback_page.dart';
 import 'appointments/appointment_pages.dart';
 import 'appointments/doctor_today_page.dart';
 import 'caregivers/care_patients_page.dart';
@@ -55,11 +56,7 @@ List<_Destination> _destinationsFor(User user) {
           Icons.badge_outlined,
           _ComingSoon('Doctor and receptionist accounts', 'Step 8 (FR-23)'),
         ),
-        _Destination(
-          'Feedback',
-          Icons.star_outline,
-          _ComingSoon('Feedback and ratings', 'Step 7 (FR-22)'),
-        ),
+        _Destination('Feedback', Icons.star_outline, FeedbackPage()),
         _Destination(
           'Logs',
           Icons.receipt_long_outlined,

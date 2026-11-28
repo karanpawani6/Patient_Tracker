@@ -40,6 +40,7 @@ DESCRIPTIONS = {
     "add_visit": "added a visit",
     "book_appointment": "booked an appointment",
     "cancel_appointment": "cancelled an appointment",
+    "rate_visit": "rated a visit",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -61,7 +62,7 @@ def kind(action: str) -> str:
         return "denied"
     if action.startswith("view_"):
         return "view"
-    if action in ("register_walk_in", "book_appointment"):
+    if action in ("register_walk_in", "book_appointment", "rate_visit"):
         return "create"
     if action == "cancel_appointment":
         return "archive"
