@@ -5,6 +5,7 @@ import '../models/user.dart';
 import '../state/auth_provider.dart';
 import '../widgets/reminder_banner.dart';
 import 'admin/feedback_page.dart';
+import 'admin/staff_page.dart';
 import 'appointments/appointment_pages.dart';
 import 'appointments/doctor_today_page.dart';
 import 'caregivers/care_patients_page.dart';
@@ -52,11 +53,7 @@ List<_Destination> _destinationsFor(User user) {
       ];
     case 'admin':
       return const [
-        _Destination(
-          'Staff',
-          Icons.badge_outlined,
-          _ComingSoon('Doctor and receptionist accounts', 'Step 8 (FR-23)'),
-        ),
+        _Destination('Staff', Icons.badge_outlined, StaffPage()),
         _Destination('Feedback', Icons.star_outline, FeedbackPage()),
         _Destination(
           'Logs',

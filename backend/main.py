@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from db import DBSession, pool
 from reminders import ReminderThread
 from routers import (
-    activity, appointments, auth, caregivers, feedback, patients, reception, reports,
-    visits,
+    activity, admin, appointments, auth, caregivers, feedback, patients, reception,
+    reports, visits,
 )
 
 
@@ -41,6 +41,7 @@ app.include_router(reception.router)
 app.include_router(visits.router)
 app.include_router(appointments.router)
 app.include_router(feedback.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

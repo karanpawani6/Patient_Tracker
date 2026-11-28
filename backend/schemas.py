@@ -426,3 +426,57 @@ class FeedbackOverview(BaseModel):
 
 
 VisitOut.model_rebuild()
+
+
+# ---------------- administration (Step 8, FR-23) ----------------
+
+class StaffBase(BaseModel):
+    full_name: Name
+    email: EmailStr | None = None
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    # Doctors only (the doctors table); ignored for receptionists.
+    specialization: ShortText | None = None
+    license_number: ShortText | None = None
+
+    @model_validator(mode="after")
+    def require_email_or_phone(self):
+        if not self.email and not self.phone:
+            raise ValueError("Provide an email or a phone number")
+        return self
+
+
+class StaffCreate(StaffBase):
+    """FR-23: only doctors and receptionists are created here. Admins are
+    created with create_admin.py, patients and caregivers register."""
+
+    role: Literal["doctor", "receptionist"]
+    password: str = Field(min_length=8, max_length=128)  # same rule as FR-01
+
+    @model_validator(mode="after")
+    def doctor_details(self):
+        if self.role == "doctor" and not (self.specialization and self.license_number):
+            raise ValueError("A doctor needs a specialization and a licence number")
+        return self
+
+
+class StaffUpdate(StaffBase):
+    """The role and the password are not changed here (the password has its
+    own endpoint)."""
+
+
+class NewPassword(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class StaffOut(BaseModel):
+    id: int
+    full_name: str
+    email: str | None
+    phone: str | None
+    role: Literal["doctor", "receptionist"]
+    is_active: bool
+    created_at: datetime
+    specialization: str | None
+    license_number: str | None
+    # Doctors: how many (not archived) patients are assigned to them.
+    patient_count: int

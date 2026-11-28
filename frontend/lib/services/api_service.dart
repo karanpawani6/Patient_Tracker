@@ -10,6 +10,7 @@ import '../models/feedback.dart';
 import '../models/patient.dart';
 import '../models/patient_summary.dart';
 import '../models/report.dart';
+import '../models/staff.dart';
 import '../models/user.dart';
 import '../models/visit.dart';
 import '../utils/dates.dart';
@@ -537,6 +538,51 @@ class ApiService {
       throw _toApiException(e);
     }
   }
+
+  // ---------------- administration (Step 8, FR-23) ----------------
+
+  /// GET /admin/staff: doctors and receptionists. [role] is 'doctor',
+  /// 'receptionist' or null for both; [query] searches name, email, phone.
+  Future<List<Staff>> getStaff({String? role, String query = ''}) async {
+    try {
+      final response = await _dio.get(
+        '/admin/staff',
+        queryParameters: {'role': ?role, 'q': query},
+      );
+      return [
+        for (final item in response.data as List)
+          Staff.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// POST /admin/staff: [values] holds full_name, email, phone, role,
+  /// password and, for a doctor, specialization and license_number.
+  Future<Staff> createStaff(Map<String, dynamic> values) async {
+    final data = await _send('POST', '/admin/staff', values);
+    return Staff.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// PUT /admin/staff/{id}: name, contact and doctor details.
+  Future<Staff> updateStaff(int id, Map<String, dynamic> values) async {
+    final data = await _send('PUT', '/admin/staff/$id', values);
+    return Staff.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /admin/staff/{id}/activate or /deactivate.
+  Future<Staff> setStaffActive(int id, bool active) async {
+    final data = await _send(
+      'POST',
+      '/admin/staff/$id/${active ? 'activate' : 'deactivate'}',
+    );
+    return Staff.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /admin/staff/{id}/password: a new password; also unlocks.
+  Future<void> setStaffPassword(int id, String newPassword) =>
+      _send('POST', '/admin/staff/$id/password', {'new_password': newPassword});
 
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {
