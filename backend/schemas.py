@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 PHONE_PATTERN = r"^\+?[0-9]{11,13}$"
 
@@ -168,3 +168,47 @@ class PatientRecord(BaseModel):
     allergies: list[AllergyOut]
     medications: list[MedicationOut]
     reports: list[ReportOut]
+
+
+# ---------------- caregiver links (FR-04) ----------------
+
+# "pt-000005 " is accepted as "PT-000005". BeforeValidator runs first;
+# StringConstraints(to_upper=True) would run after the pattern check.
+PatientCode = Annotated[
+    str,
+    BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v),
+    StringConstraints(pattern=r"^PT-[0-9]{6,}$"),
+]
+
+
+class CaregiverLinkRequest(BaseModel):
+    """A caregiver asks to manage a patient, identified by the patient ID
+    the patient gave them, e.g. "PT-000005"."""
+
+    patient_code: PatientCode
+    relationship: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+    ] | None = None
+
+
+class CaregiverLinkUpdate(BaseModel):
+    """The new status. Which changes are allowed depends on who asks; see
+    ALLOWED_CHANGES in routers/caregivers.py."""
+
+    status: Literal["approved", "rejected", "removed"]
+
+
+class CaregiverLinkOut(BaseModel):
+    id: int
+    status: Literal["pending", "approved", "rejected", "removed"]
+    relationship: str | None
+    requested_at: datetime
+    responded_at: datetime | None
+    patient_id: int
+    patient_code: str
+    # Hidden from the caregiver until the patient approves (privacy).
+    patient_name: str | None
+    caregiver_id: int
+    caregiver_name: str
+    caregiver_email: str | None
+    caregiver_phone: str | None

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../config.dart';
+import '../models/caregiver_link.dart';
 import '../models/patient.dart';
 import '../models/report.dart';
 import '../models/user.dart';
@@ -239,6 +240,36 @@ class ApiService {
   Future<void> archiveReport(int patientId, int reportId) =>
       _send('DELETE', '/patients/$patientId/reports/$reportId');
 
+  // ---------------- caregiver links (Step 5C, FR-04) ----------------
+
+  /// POST /caregiver-links: a caregiver asks to manage a patient, by the
+  /// patient ID the patient gave them (e.g. "PT-000005").
+  Future<CaregiverLink> requestCaregiverLink(
+    String patientCode, {
+    String? relationship,
+  }) async {
+    final data = await _send('POST', '/caregiver-links', {
+      'patient_code': patientCode,
+      'relationship': relationship,
+    });
+    return CaregiverLink.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// GET /caregiver-links: for a patient, requests and caregivers with
+  /// access; for a caregiver, the latest link to each patient.
+  Future<List<CaregiverLink>> getCaregiverLinks() async {
+    final data = await _send('GET', '/caregiver-links');
+    return [
+      for (final item in data as List)
+        CaregiverLink.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  /// PATCH /caregiver-links/{id}: 'approved', 'rejected' or 'removed'.
+  /// The backend decides which changes each role may make.
+  Future<void> changeCaregiverLink(int linkId, String status) =>
+      _send('PATCH', '/caregiver-links/$linkId', {'status': status});
+
   /// One request with the usual error handling. Returns the response body.
   Future<dynamic> _send(String method, String path, [Object? body]) async {
     try {
@@ -289,6 +320,7 @@ class ApiService {
         'date_of_birth' => 'Enter a valid date of birth.',
         'gender' => 'Choose a gender.',
         'blood_group' => 'Choose a blood group.',
+        'patient_code' => 'Enter a patient ID like PT-000005.',
         _ => msg,
       };
       return ApiException(text, statusCode: status);

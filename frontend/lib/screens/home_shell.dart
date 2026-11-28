@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import 'caregivers/care_patients_page.dart';
+import 'caregivers/my_caregivers_page.dart';
 import 'records/patient_record_view.dart';
 
 /// One entry in the navigation: a label, an icon, and the page it opens.
@@ -48,7 +50,7 @@ List<_Destination> _destinationsFor(User user) {
     case 'caregiver':
       return const [
         _Destination('Patients', Icons.family_restroom_outlined,
-            _ComingSoon('Patients I care for', 'Step 5 (FR-04)')),
+            CarePatientsPage()),
         _Destination('Appointments', Icons.event_outlined,
             _ComingSoon('Appointments', 'Step 7 (FR-18)')),
         profile,
@@ -57,6 +59,8 @@ List<_Destination> _destinationsFor(User user) {
       return const [
         _Destination('Records', Icons.folder_shared_outlined,
             PatientRecordView()),
+        _Destination('Caregivers', Icons.family_restroom_outlined,
+            MyCaregiversPage()),
         _Destination('Appointments', Icons.event_outlined,
             _ComingSoon('Appointments', 'Step 7 (FR-18)')),
         profile,
