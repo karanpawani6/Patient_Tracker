@@ -187,7 +187,7 @@ class _LogsPageState extends State<LogsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 4,

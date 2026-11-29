@@ -231,7 +231,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsetsDirectional.only(end: 8),
               // Wrap puts the boxes side by side on wide screens and under
               // each other on phones.
               child: Wrap(
@@ -426,7 +426,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 for (var i = 0; i < _prescriptions.length; i++)
                   _prescriptionCard(i, _prescriptions[i]),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: OutlinedButton.icon(
                     onPressed: () =>
                         setState(() => _prescriptions.add(_PrescriptionRow())),

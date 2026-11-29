@@ -38,7 +38,7 @@ SUMMARY_COLUMNS = """
 
 def load_summary(conn: DB, patient_id: int) -> dict | None:
     return conn.execute(
-        "SELECT " + SUMMARY_COLUMNS + """
+        "SELECT " + SUMMARY_COLUMNS + """, p.is_archived
         FROM patients p JOIN users reg ON reg.id = p.registered_by
         WHERE p.id = %s
         """,
@@ -181,6 +181,10 @@ def update_walk_in_details(
     (no app account: patients with the app keep their own details) that
     this receptionist registered. Medical data is never touched here."""
     old = load_summary(conn, patient_id)
+    # FR-27: an archived record cannot be changed, and non-admins do not see
+    # it at all (same answer as open_patient_record gives).
+    if old is not None and old["is_archived"]:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     allowed = (
         old is not None
         and not old["has_account"]
