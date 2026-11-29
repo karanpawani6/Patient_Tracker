@@ -30,16 +30,34 @@ def log_access(
     )
 
 
+def has_booked(conn: DB, patient_id: int, doctor_id: int) -> bool:
+    """True if the patient has a non-cancelled appointment with the doctor."""
+    return conn.execute(
+        """
+        SELECT 1 FROM appointments
+        WHERE patient_id = %s AND doctor_id = %s AND status <> 'cancelled'
+        LIMIT 1
+        """,
+        (patient_id, doctor_id),
+    ).fetchone() is not None
+
+
 def can_access_patient(conn: DB, user: dict, patient: dict) -> bool:
-    """NFR-03: only the patient, their assigned doctor, an approved
-    caregiver and admins can see a record."""
+    """NFR-03: only the patient, a doctor the patient has booked, an
+    approved caregiver and admins can see a record.
+
+    A doctor gets access when the patient has an appointment with them
+    that is not cancelled (booked, completed or missed). Until the patient
+    books a doctor, that doctor cannot open the record at all; if the only
+    booking is cancelled, the access goes again. (Step 8D: patients choose
+    their doctor, there is no assignment by the admin.)"""
     role = user["role"]
     if role == "admin":
         return True
     if role == "patient":
         return patient["user_id"] == user["id"]
     if role == "doctor":
-        return patient["assigned_doctor_id"] == user["id"]
+        return has_booked(conn, patient["id"], user["id"])
     if role == "caregiver":
         link = conn.execute(
             """
@@ -99,7 +117,7 @@ def refuse_doctor(
     request: Request | None,
     message: str,
 ) -> None:
-    """Things the assigned doctor may not do on a record they can open:
+    """Things a doctor may not do on a record they can open:
     edit the personal details (they belong to the patient, FR-05) and
     remove health entries or reports. Doctors may still add and edit
     conditions, allergies and medications, and upload reports.

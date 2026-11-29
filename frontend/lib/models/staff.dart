@@ -13,8 +13,8 @@ class Staff {
   final String? specialization;
   final String? licenseNumber;
 
-  /// Doctors: how many patients are assigned to them.
-  final int patientCount;
+  /// Doctors: booked appointments still to come.
+  final int upcomingAppointments;
 
   const Staff({
     required this.id,
@@ -26,7 +26,7 @@ class Staff {
     required this.createdAt,
     this.specialization,
     this.licenseNumber,
-    required this.patientCount,
+    required this.upcomingAppointments,
   });
 
   factory Staff.fromJson(Map<String, dynamic> json) => Staff(
@@ -39,7 +39,7 @@ class Staff {
         createdAt: DateTime.parse(json['created_at'] as String),
         specialization: json['specialization'] as String?,
         licenseNumber: json['license_number'] as String?,
-        patientCount: json['patient_count'] as int,
+        upcomingAppointments: json['upcoming_appointments'] as int,
       );
 
   bool get isDoctor => role == 'doctor';

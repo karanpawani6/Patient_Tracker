@@ -4,9 +4,9 @@ import 'package:dio/dio.dart';
 
 import '../config.dart';
 import '../models/activity.dart';
-import '../models/admin_patient.dart';
 import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
+import '../models/doctor.dart';
 import '../models/log_entry.dart';
 import '../models/feedback.dart';
 import '../models/patient.dart';
@@ -447,11 +447,20 @@ class ApiService {
 
   // ---------------- appointments (Step 7, E4) ----------------
 
-  /// GET /patients/{id}/slots?day=: free slots of the patient's doctor.
-  Future<Slots> getSlots(int patientId, DateTime day) async {
+  /// GET /doctors: every active doctor with hours and coming leave (8D).
+  Future<List<DoctorProfile>> getDoctors() async {
+    final data = await _send('GET', '/doctors');
+    return [
+      for (final item in data as List)
+        DoctorProfile.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  /// GET /doctors/{id}/slots?day=: one doctor's free slots that day.
+  Future<Slots> getDoctorSlots(int doctorId, DateTime day) async {
     try {
       final response = await _dio.get(
-        '/patients/$patientId/slots',
+        '/doctors/$doctorId/slots',
         queryParameters: {'day': Dates.toApi(day)},
       );
       return Slots.fromJson(response.data as Map<String, dynamic>);
@@ -469,14 +478,17 @@ class ApiService {
     ];
   }
 
-  /// POST /patients/{id}/appointments (FR-18). [start] is one of the free
-  /// slots, sent with its time zone so the server knows the exact moment.
+  /// POST /patients/{id}/appointments (FR-18) with the chosen doctor.
+  /// [start] is one of the free slots, sent with its time zone so the
+  /// server knows the exact moment.
   Future<Appointment> bookAppointment(
     int patientId,
+    int doctorId,
     DateTime start, {
     String? reason,
   }) async {
     final data = await _send('POST', '/patients/$patientId/appointments', {
+      'doctor_id': doctorId,
       'start_time': start.toUtc().toIso8601String(),
       'reason': reason,
     });
@@ -586,36 +598,72 @@ class ApiService {
   Future<void> setStaffPassword(int id, String newPassword) =>
       _send('POST', '/admin/staff/$id/password', {'new_password': newPassword});
 
-  // ---------------- assigning patients (Step 8, FR-24) ----------------
+  // ---------------- doctors' hours and leave (Step 8D) ----------------
 
-  /// GET /admin/patients: patients and their doctor. [unassigned] true
-  /// shows only patients without a doctor.
-  Future<List<AdminPatient>> getAdminPatients({
-    String query = '',
-    bool unassigned = false,
-  }) async {
-    try {
-      final response = await _dio.get(
-        '/admin/patients',
-        queryParameters: {'q': query, 'unassigned': unassigned},
-      );
-      return [
-        for (final item in response.data as List)
-          AdminPatient.fromJson(item as Map<String, dynamic>),
-      ];
-    } on DioException catch (e) {
-      throw _toApiException(e);
-    }
+  /// GET /admin/staff/{id}/hours.
+  Future<List<WorkingHours>> getDoctorHours(int doctorId) async {
+    final data = await _send('GET', '/admin/staff/$doctorId/hours');
+    return [
+      for (final h in data as List)
+        WorkingHours.fromJson(h as Map<String, dynamic>),
+    ];
   }
 
-  /// PUT /admin/patients/{id}/doctor (FR-24). Returns how many upcoming
-  /// appointments with the previous doctor were cancelled.
-  Future<int> assignDoctor(int patientId, int doctorId) async {
-    final data = await _send('PUT', '/admin/patients/$patientId/doctor', {
-      'doctor_id': doctorId,
-    });
-    return (data as Map<String, dynamic>)['cancelled_appointments'] as int;
+  /// PUT /admin/staff/{id}/hours: the whole week; a missing day is a day off.
+  Future<void> setDoctorHours(int doctorId, List<WorkingHours> hours) =>
+      _send('PUT', '/admin/staff/$doctorId/hours',
+          [for (final h in hours) h.toJson()]);
+
+  /// GET /admin/staff/{id}/leaves: leave that has not ended yet.
+  Future<List<Leave>> getLeaves(int doctorId) async {
+    final data = await _send('GET', '/admin/staff/$doctorId/leaves');
+    return [
+      for (final l in data as List) Leave.fromJson(l as Map<String, dynamic>),
+    ];
   }
+
+  /// POST /admin/staff/{id}/leaves.
+  Future<void> addLeave(
+    int doctorId,
+    DateTime start,
+    DateTime end, {
+    String? reason,
+  }) =>
+      _send('POST', '/admin/staff/$doctorId/leaves', {
+        'start_date': Dates.toApi(start),
+        'end_date': Dates.toApi(end),
+        'reason': reason,
+      });
+
+  /// POST /admin/leaves/{id}/remove (archived, not deleted).
+  Future<void> removeLeave(int leaveId) =>
+      _send('POST', '/admin/leaves/$leaveId/remove');
+
+  // ---------------- affected appointments (Step 8D) ----------------
+
+  /// GET /admin/appointments/affected: bookings the doctor cannot keep.
+  Future<List<AffectedAppointment>> getAffectedAppointments() async {
+    final data = await _send('GET', '/admin/appointments/affected');
+    return [
+      for (final a in data as List)
+        AffectedAppointment.fromJson(a as Map<String, dynamic>),
+    ];
+  }
+
+  /// GET /admin/appointments/{id}/alternatives: doctors free at that time.
+  Future<List<DoctorChoice>> getAlternativeDoctors(int appointmentId) async {
+    final data =
+        await _send('GET', '/admin/appointments/$appointmentId/alternatives');
+    return [
+      for (final d in data as List)
+        DoctorChoice.fromJson(d as Map<String, dynamic>),
+    ];
+  }
+
+  /// POST /admin/appointments/{id}/move: same time, another doctor.
+  Future<void> moveAppointment(int appointmentId, int doctorId) =>
+      _send('POST', '/admin/appointments/$appointmentId/move',
+          {'doctor_id': doctorId});
 
   // ---------------- access log viewer (Step 8, FR-26) ----------------
 

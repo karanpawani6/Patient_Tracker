@@ -1,0 +1,117 @@
+"""When a doctor can be booked (Step 8D): working hours, leave and slots.
+
+Used by booking (routers/appointments.py) and by the admin moving an
+affected appointment to another doctor (routers/admin.py), so both follow
+exactly the same rules.
+
+- Each doctor has working hours per day of the week (doctor_schedules,
+  set by the admin). No row for a day = not working that day.
+- A doctor on leave (doctor_leaves, not archived) works on none of those days.
+- A deactivated doctor cannot be booked at all.
+- The working hours are cut into SLOT_MINUTES pieces in the clinic's time
+  zone. An appointment always starts on a slot, so two bookings of the same
+  slot have the same (doctor_id, start_time) and the unique index
+  appointments_no_double_booking (001_schema.sql) rejects the second one.
+"""
+
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from db import DB
+
+CLINIC_TZ = ZoneInfo("Asia/Karachi")
+SLOT_MINUTES = 30
+BOOK_AHEAD_DAYS = 60
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def clinic_today() -> date:
+    return datetime.now(CLINIC_TZ).date()
+
+
+def show_time(moment: datetime) -> str:
+    """'Mon 1 Dec 2026, 10:30' in clinic time, for the activity history."""
+    local = moment.astimezone(CLINIC_TZ)
+    return f"{local:%a} {local.day} {local:%b %Y}, {local:%H:%M}"
+
+
+def working_hours(conn: DB, doctor_id: int, day: date) -> tuple[time, time] | None:
+    row = conn.execute(
+        """
+        SELECT start_time, end_time FROM doctor_schedules
+        WHERE doctor_id = %s AND weekday = %s
+        """,
+        (doctor_id, day.weekday()),
+    ).fetchone()
+    return (row["start_time"], row["end_time"]) if row else None
+
+
+def on_leave(conn: DB, doctor_id: int, day: date) -> bool:
+    return conn.execute(
+        """
+        SELECT 1 FROM doctor_leaves
+        WHERE doctor_id = %s AND NOT is_archived
+          AND start_date <= %s AND end_date >= %s
+        """,
+        (doctor_id, day, day),
+    ).fetchone() is not None
+
+
+def day_slots(conn: DB, doctor_id: int, day: date) -> list[datetime]:
+    """Every slot start of the doctor's working hours that day, free or not.
+    Empty on a day off or a leave day."""
+    hours = working_hours(conn, doctor_id, day)
+    if hours is None or on_leave(conn, doctor_id, day):
+        return []
+    current = datetime.combine(day, hours[0], CLINIC_TZ)
+    end = datetime.combine(day, hours[1], CLINIC_TZ)
+    slots = []
+    while current + timedelta(minutes=SLOT_MINUTES) <= end:
+        slots.append(current)
+        current += timedelta(minutes=SLOT_MINUTES)
+    return slots
+
+
+def taken_starts(conn: DB, doctor_id: int, day: date) -> set[datetime]:
+    """Slot starts the doctor already has a (not cancelled) appointment at."""
+    start = datetime.combine(day, time(0, 0), CLINIC_TZ)
+    rows = conn.execute(
+        """
+        SELECT start_time FROM appointments
+        WHERE doctor_id = %s AND status <> 'cancelled'
+          AND start_time >= %s AND start_time < %s
+        """,
+        (doctor_id, start, start + timedelta(days=1)),
+    ).fetchall()
+    return {row["start_time"] for row in rows}
+
+
+def free_slots(conn: DB, doctor_id: int, day: date) -> list[datetime]:
+    """Slots of that day still free and not in the past."""
+    taken = taken_starts(conn, doctor_id, day)
+    now = datetime.now(CLINIC_TZ)
+    return [s for s in day_slots(conn, doctor_id, day) if s > now and s not in taken]
+
+
+def load_doctor(conn: DB, doctor_id: int) -> dict | None:
+    """An active doctor with a complete doctor profile, or None."""
+    return conn.execute(
+        """
+        SELECT u.id, u.full_name, d.specialization
+        FROM users u JOIN doctors d ON d.user_id = u.id
+        WHERE u.id = %s AND u.role = 'doctor' AND u.is_active
+        """,
+        (doctor_id,),
+    ).fetchone()
+
+
+def is_bookable_slot(conn: DB, doctor_id: int, start: datetime) -> bool:
+    """A slot start inside the doctor's working hours, not on leave, in the
+    future and at most BOOK_AHEAD_DAYS ahead. (Whether it is free is left
+    to the unique index, so two people booking at once cannot both win.)"""
+    start = start.astimezone(CLINIC_TZ)
+    return (
+        start > datetime.now(CLINIC_TZ)
+        and start.date() <= clinic_today() + timedelta(days=BOOK_AHEAD_DAYS)
+        and start in day_slots(conn, doctor_id, start.date())
+    )

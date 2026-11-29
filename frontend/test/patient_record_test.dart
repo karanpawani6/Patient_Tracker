@@ -16,7 +16,6 @@ Map<String, dynamic> sampleRecord() => {
         'phone': '03001234567',
         'email': null,
         'address': null,
-        'assigned_doctor_id': null,
         'is_archived': false,
         'created_at': '2026-11-20T10:00:00+05:00',
         'updated_at': '2026-11-20T10:00:00+05:00',

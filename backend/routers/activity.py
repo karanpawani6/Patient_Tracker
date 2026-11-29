@@ -56,6 +56,10 @@ DESCRIPTIONS = {
     "deactivate_staff": "deactivated a staff account",
     "activate_staff": "activated a staff account",
     "set_staff_password": "set a new password for a staff account",
+    "set_doctor_hours": "changed a doctor's working hours",
+    "add_doctor_leave": "added leave for a doctor",
+    "remove_doctor_leave": "removed a doctor's leave",
+    "move_appointment": "moved an appointment to another doctor",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -86,12 +90,14 @@ def kind(action: str) -> str:
     if action.startswith(("view_", "search_")):
         return "view"
     # Before the prefix loop: "create_staff" is an admin action, not "create".
-    if action.endswith("_staff") or action == "set_staff_password":
+    if action.endswith(("_staff", "_doctor_hours", "_doctor_leave")) or action == "set_staff_password":
         return "admin"
     if action in ("register_walk_in", "book_appointment", "rate_visit"):
         return "create"
     if action == "cancel_appointment":
         return "archive"
+    if action == "move_appointment":
+        return "edit"
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):
             return prefix.rstrip("_")

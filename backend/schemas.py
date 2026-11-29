@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field, StringConstraints, field_validator, model_validator
@@ -97,7 +97,6 @@ class PatientOut(BaseModel):
     phone: str | None
     email: str | None
     address: str | None
-    assigned_doctor_id: int | None
     is_archived: bool
     created_at: datetime
     updated_at: datetime
@@ -341,9 +340,10 @@ class AllergyWarning(BaseModel):
 # ---------------- appointments (Step 7, E4) ----------------
 
 class AppointmentIn(BaseModel):
-    """FR-18: the doctor is the patient's assigned doctor and the length is
-    one slot, so only the start time and a reason are sent."""
+    """FR-18: the patient (or whoever books for them) chooses the doctor
+    (Step 8D). The length is one slot, so only the start time is sent."""
 
+    doctor_id: int
     start_time: datetime
     reason: Annotated[
         str, StringConstraints(strip_whitespace=True, max_length=500)
@@ -366,13 +366,69 @@ class AppointmentOut(BaseModel):
 
 
 class SlotsOut(BaseModel):
-    """Free slots of the patient's doctor on one day."""
+    """Free slots of one doctor on one day."""
 
     doctor_id: int
     doctor_name: str
     day: date
     slot_minutes: int
+    # The doctor's hours that day; None on a day off.
+    start_time: time | None
+    end_time: time | None
+    on_leave: bool
     free: list[datetime]
+
+
+class WorkingHours(BaseModel):
+    """A doctor's hours on one day of the week (0 = Monday ... 6 = Sunday)."""
+
+    weekday: int = Field(ge=0, le=6)
+    start_time: time
+    end_time: time
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.end_time <= self.start_time:
+            raise ValueError("The end time must be after the start time")
+        return self
+
+
+class LeaveOut(BaseModel):
+    id: int
+    start_date: date
+    end_date: date
+    reason: str | None
+
+
+class LeaveIn(BaseModel):
+    start_date: date
+    end_date: date
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=200)
+    ] | None = None
+
+    @model_validator(mode="after")
+    def end_not_before_start(self):
+        if self.end_date < self.start_date:
+            raise ValueError("The last day cannot be before the first day")
+        return self
+
+
+class LeaveDates(BaseModel):
+    start_date: date
+    end_date: date
+
+
+class DoctorPublic(BaseModel):
+    """A doctor as patients see them (Step 8D): no email or phone."""
+
+    id: int
+    full_name: str
+    specialization: str
+    license_number: str
+    hours: list[WorkingHours]
+    # Leave that has not ended yet (dates only, the reason is private).
+    upcoming_leaves: list[LeaveDates] = []
 
 
 # ---------------- feedback (Step 7, FR-21, FR-22) ----------------
@@ -478,29 +534,30 @@ class StaffOut(BaseModel):
     created_at: datetime
     specialization: str | None
     license_number: str | None
-    # Doctors: how many (not archived) patients are assigned to them.
-    patient_count: int
-
-
-# ---------------- assigning patients (Step 8, FR-24) ----------------
-
-class AdminPatientOut(PatientSummary):
-    """A patient in the admin's list: who they are and who their doctor is."""
-
-    assigned_doctor_id: int | None
-    assigned_doctor_name: str | None
-    # Booked appointments still to come (with the current doctor): these
-    # are cancelled if the patient is moved to another doctor.
+    # Doctors: booked appointments still to come.
     upcoming_appointments: int
 
 
-class AssignDoctorIn(BaseModel):
+# ---------------- affected appointments (Step 8D) ----------------
+
+class AffectedAppointmentOut(AppointmentOut):
+    """An upcoming booking its doctor can no longer keep, and why, e.g.
+    "The doctor is on leave that day"."""
+
+    problem: str
+
+
+class DoctorChoice(BaseModel):
+    """A doctor the admin can move an affected appointment to."""
+
+    id: int
+    full_name: str
+    specialization: str
+    same_specialization: bool
+
+
+class MoveAppointmentIn(BaseModel):
     doctor_id: int
-
-
-class AssignDoctorOut(BaseModel):
-    patient: AdminPatientOut
-    cancelled_appointments: int
 
 
 # ---------------- access log viewer (Step 8, FR-26) ----------------

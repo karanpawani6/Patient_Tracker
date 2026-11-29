@@ -2,22 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/appointment.dart';
+import '../../models/doctor.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
 import '../../widgets/auth_form_layout.dart' show MessageBox;
 
-/// Book an appointment with the patient's doctor (US-05, US-13, FR-18).
-/// The user picks a day, then one of the free slots the server lists. The
-/// server checks the slot again when booking, so if someone else took it a
-/// moment earlier the user is told and the list is refreshed.
-/// Pops `true` when booked.
+/// Book an appointment with any doctor (US-05, US-13, FR-18, Step 8D).
+///
+/// The user picks a doctor (or comes here from a doctor's profile with
+/// [initialDoctorId]), then a day the doctor works, then one of the free
+/// slots the server lists. The server checks the slot again when booking,
+/// so if someone else took it a moment earlier the user is told and the
+/// list is refreshed. Pops `true` when booked.
 class BookAppointmentScreen extends StatefulWidget {
   final int patientId;
   final String patientName;
+  final int? initialDoctorId;
+
   const BookAppointmentScreen({
     super.key,
     required this.patientId,
     required this.patientName,
+    this.initialDoctorId,
   });
 
   @override
@@ -27,8 +33,11 @@ class BookAppointmentScreen extends StatefulWidget {
 class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   static const _bookAheadDays = 60; // same as BOOK_AHEAD_DAYS in the backend
 
-  late DateTime _day;
-  late Future<Slots> _slots;
+  late final Future<List<DoctorProfile>> _doctors =
+      context.read<ApiService>().getDoctors();
+  DoctorProfile? _doctor;
+  DateTime? _day;
+  Future<Slots>? _slots;
   DateTime? _chosen;
   final _reason = TextEditingController();
   bool _booking = false;
@@ -37,8 +46,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   @override
   void initState() {
     super.initState();
-    _day = _nextWorkingDay(DateUtils.dateOnly(DateTime.now()));
-    _slots = _loadSlots();
+    // Coming from a doctor's profile: start with that doctor.
+    _doctors.then((doctors) {
+      final initial =
+          doctors.where((d) => d.id == widget.initialDoctorId).firstOrNull;
+      if (initial != null && mounted) _chooseDoctor(initial);
+    }, onError: (_) {}); // the FutureBuilder shows the error
   }
 
   @override
@@ -47,21 +60,35 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     super.dispose();
   }
 
-  /// The clinic is closed on Sundays (WORK_DAYS in the backend).
-  static bool _isWorkingDay(DateTime d) => d.weekday != DateTime.sunday;
+  DateTime get _today => DateUtils.dateOnly(DateTime.now());
+  DateTime get _lastDay => _today.add(const Duration(days: _bookAheadDays));
 
-  static DateTime _nextWorkingDay(DateTime d) {
-    var day = d;
-    while (!_isWorkingDay(day)) {
-      day = day.add(const Duration(days: 1));
+  /// The first day from [from] (going [step] days at a time) that the
+  /// doctor works, within the booking window; null if there is none.
+  DateTime? _workingDayFrom(DoctorProfile doctor, DateTime from, int step) {
+    var day = from;
+    while (!day.isBefore(_today) && !day.isAfter(_lastDay)) {
+      if (doctor.worksOn(day)) return day;
+      day = day.add(Duration(days: step));
     }
-    return day;
+    return null;
+  }
+
+  void _chooseDoctor(DoctorProfile doctor) {
+    setState(() {
+      _doctor = doctor;
+      _chosen = null;
+      _error = null;
+      _day = _workingDayFrom(doctor, _today, 1);
+      _slots = _day == null ? null : _loadSlots();
+    });
   }
 
   Future<Slots> _loadSlots() =>
-      context.read<ApiService>().getSlots(widget.patientId, _day);
+      context.read<ApiService>().getDoctorSlots(_doctor!.id, _day!);
 
-  void _changeDay(DateTime day) {
+  void _changeDay(DateTime? day) {
+    if (day == null) return;
     setState(() {
       _day = day;
       _chosen = null;
@@ -70,21 +97,22 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   }
 
   Future<void> _pickDay() async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final doctor = _doctor!;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _day,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: _bookAheadDays)),
-      selectableDayPredicate: _isWorkingDay,
-      helpText: 'Choose a day (closed on Sundays)',
+      initialDate: _day ?? _today,
+      firstDate: _today,
+      lastDate: _lastDay,
+      selectableDayPredicate: doctor.worksOn,
+      helpText: 'Days ${doctor.displayName} works',
     );
-    if (picked != null) _changeDay(picked);
+    _changeDay(picked);
   }
 
   Future<void> _book() async {
     final chosen = _chosen;
-    if (chosen == null) return;
+    final doctor = _doctor;
+    if (chosen == null || doctor == null) return;
     setState(() {
       _booking = true;
       _error = null;
@@ -93,6 +121,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       final reason = _reason.text.trim();
       await context.read<ApiService>().bookAppointment(
             widget.patientId,
+            doctor.id,
             chosen,
             reason: reason.isEmpty ? null : reason,
           );
@@ -104,7 +133,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         _error = e.message;
         _booking = false;
         // The slot may have just been taken: show the current free slots.
-        if (e.statusCode == 409) {
+        if (e.statusCode == 409 || e.statusCode == 422) {
           _chosen = null;
           _slots = _loadSlots();
         }
@@ -117,128 +146,183 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Book appointment')),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(widget.patientName, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (_error != null) MessageBox(message: _error!),
+      body: FutureBuilder<List<DoctorProfile>>(
+        future: _doctors,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text(snapshot.error.toString()));
+          }
+          final doctors = snapshot.data!;
+          if (doctors.isEmpty) {
+            return const Center(child: Text('No doctors are available.'));
+          }
+          final doctor = _doctor;
 
-              // Day: arrows for the next/previous working day, or a calendar.
-              Row(
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  IconButton(
-                    tooltip: 'Previous day',
-                    onPressed: _day.isAfter(DateUtils.dateOnly(DateTime.now()))
-                        ? () {
-                            var d = _day.subtract(const Duration(days: 1));
-                            while (!_isWorkingDay(d)) {
-                              d = d.subtract(const Duration(days: 1));
-                            }
-                            if (!d.isBefore(DateUtils.dateOnly(DateTime.now()))) {
-                              _changeDay(d);
-                            }
-                          }
-                        : null,
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDay,
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      label: Text(Dates.displayWithWeekday(_day)),
+                  Text(widget.patientName, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 12),
+                  if (_error != null) MessageBox(message: _error!),
+                  DropdownButtonFormField<int>(
+                    initialValue: doctor?.id,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Doctor',
+                      border: OutlineInputBorder(),
                     ),
+                    items: [
+                      for (final d in doctors)
+                        DropdownMenuItem(
+                          value: d.id,
+                          child: Text('${d.displayName} · ${d.specialization}',
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: _booking
+                        ? null
+                        : (id) => _chooseDoctor(
+                            doctors.firstWhere((d) => d.id == id)),
                   ),
-                  IconButton(
-                    tooltip: 'Next day',
-                    onPressed: () => _changeDay(
-                        _nextWorkingDay(_day.add(const Duration(days: 1)))),
-                    icon: const Icon(Icons.chevron_right),
+                  const SizedBox(height: 16),
+                  if (doctor != null) ..._dayAndSlots(theme, doctor),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _reason,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason (optional)',
+                      hintText: 'e.g. Follow-up, fever for 3 days',
+                      border: OutlineInputBorder(),
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                    maxLength: 500,
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _chosen == null || _booking ? null : _book,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: _booking
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_chosen == null
+                              ? (doctor == null
+                                  ? 'Choose a doctor'
+                                  : 'Choose a time')
+                              : 'Book ${Dates.displayWithWeekday(_chosen!)}, '
+                                  '${Dates.time(_chosen!)}'),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-
-              FutureBuilder<Slots>(
-                future: _slots,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return MessageBox(message: snapshot.error.toString());
-                  }
-                  final slots = snapshot.data!;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Dr. ${slots.doctorName} · '
-                          '${slots.slotMinutes} minutes',
-                          style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      if (slots.free.isEmpty)
-                        Text(
-                          'No free times on this day. Try another day.',
-                          style: TextStyle(color: theme.colorScheme.outline),
-                        )
-                      else
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final s in slots.free)
-                              ChoiceChip(
-                                label: Text(Dates.time(s)),
-                                selected: _chosen == s,
-                                onSelected: (_) => setState(() => _chosen = s),
-                              ),
-                          ],
-                        ),
-                    ],
-                  );
-                },
-              ),
-
-              const SizedBox(height: 20),
-              TextField(
-                controller: _reason,
-                decoration: const InputDecoration(
-                  labelText: 'Reason (optional)',
-                  hintText: 'e.g. Follow-up, fever for 3 days',
-                  border: OutlineInputBorder(),
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 500,
-                maxLines: 2,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _chosen == null || _booking ? null : _book,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: _booking
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(_chosen == null
-                          ? 'Choose a time'
-                          : 'Book ${Dates.displayWithWeekday(_chosen!)}, '
-                              '${Dates.time(_chosen!)}'),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
+  }
+
+  List<Widget> _dayAndSlots(ThemeData theme, DoctorProfile doctor) {
+    final day = _day;
+    if (day == null) {
+      return [
+        Text(
+          '${doctor.displayName} has no working days in the next '
+          '$_bookAheadDays days. Choose another doctor.',
+          style: TextStyle(color: theme.colorScheme.outline),
+        ),
+      ];
+    }
+    final previous =
+        _workingDayFrom(doctor, day.subtract(const Duration(days: 1)), -1);
+    final next = _workingDayFrom(doctor, day.add(const Duration(days: 1)), 1);
+    return [
+      // Day: arrows jump to the doctor's previous/next working day.
+      Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous working day',
+            onPressed: previous == null ? null : () => _changeDay(previous),
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _pickDay,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(Dates.displayWithWeekday(day)),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next working day',
+            onPressed: next == null ? null : () => _changeDay(next),
+            icon: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      FutureBuilder<Slots>(
+        future: _slots,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return MessageBox(message: snapshot.error.toString());
+          }
+          final slots = snapshot.data!;
+          final hours = doctor.hoursOn(day);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hours == null
+                    ? 'Not working this day'
+                    : 'Working ${hours.timeRange} · ${slots.slotMinutes} minutes '
+                        'per appointment',
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              if (slots.onLeave)
+                Text('${doctor.displayName} is on leave this day.',
+                    style: TextStyle(color: theme.colorScheme.error))
+              else if (slots.free.isEmpty)
+                Text('No free times on this day. Try another day.',
+                    style: TextStyle(color: theme.colorScheme.outline))
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in slots.free)
+                      ChoiceChip(
+                        label: Text(Dates.time(s)),
+                        selected: _chosen == s,
+                        onSelected: (_) {
+                          setState(() {
+                            _chosen = s;
+                          });
+                        },
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    ];
   }
 }

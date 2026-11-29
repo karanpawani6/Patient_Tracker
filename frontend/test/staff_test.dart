@@ -15,7 +15,7 @@ Map<String, dynamic> staffJson(String role, Map<String, dynamic> values) => {
       'created_at': '2026-11-29T10:00:00+05:00',
       'specialization': values['specialization'],
       'license_number': values['license_number'],
-      'patient_count': 0,
+      'upcoming_appointments': 0,
     };
 
 /// Records what the form sends instead of calling the server.

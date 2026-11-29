@@ -1,27 +1,24 @@
-"""Appointments, E4 (FR-18, FR-19).
+"""Appointments, E4 (FR-18, FR-19, FR-20).
 
-    GET  /patients/{id}/slots?day=YYYY-MM-DD   free slots of the patient's doctor
+    GET  /doctors                              every active doctor, with hours (Step 8D)
+    GET  /doctors/{id}/slots?day=YYYY-MM-DD    a doctor's free slots that day
     GET  /patients/{id}/appointments           the patient's appointments
-    POST /patients/{id}/appointments           book a slot (FR-18)
+    POST /patients/{id}/appointments           book a slot with any doctor (FR-18)
     POST /appointments/{id}/cancel             cancel a booked appointment (FR-18)
     GET  /doctor/appointments?day=...          a doctor's day in time order (FR-19)
     GET  /reminders                            appointments in the next 24 hours (FR-20)
 
-Slots: the day is cut into SLOT_MINUTES pieces between DAY_START and
-DAY_END on WORK_DAYS, in the clinic's time zone. An appointment always
-starts on a slot, so two bookings of the same slot have the same
-(doctor_id, start_time), and the unique index appointments_no_double_booking
-(001_schema.sql) rejects the second one, even if both arrive at the same
-moment. Cancelled appointments are left out of that index, so a cancelled
-slot can be booked again.
+Step 8D: the patient chooses the doctor. Patients see every doctor's
+profile and working hours, pick one, and book a free slot. Booking a doctor
+is also what lets that doctor open the patient's record (access.has_booked).
+The rules for when a doctor can be booked (working hours, leave, slots) are
+in schedule.py, shared with the admin's "move appointment".
 
-Who: the patient, an approved caregiver, a receptionist (US-13) or an admin
-books with the patient's assigned doctor: only that doctor may open the
-record (NFR-03). Doctors see their own day.
+Who books: the patient, an approved caregiver, a receptionist (US-13) or an
+admin. Doctors see their own day.
 """
 
 from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from psycopg import errors
@@ -29,16 +26,21 @@ from psycopg import errors
 from access import log_access, open_patient_record
 from db import DB, DBSession
 from deps import get_current_user, require_roles
-from schemas import AppointmentIn, AppointmentOut, SlotsOut
+from schedule import (
+    BOOK_AHEAD_DAYS,
+    CLINIC_TZ,
+    SLOT_MINUTES,
+    clinic_today,
+    free_slots,
+    is_bookable_slot,
+    load_doctor,
+    on_leave,
+    show_time,
+    working_hours,
+)
+from schemas import AppointmentIn, AppointmentOut, DoctorPublic, SlotsOut
 
 router = APIRouter(tags=["Appointments"])
-
-CLINIC_TZ = ZoneInfo("Asia/Karachi")
-SLOT_MINUTES = 30
-DAY_START = time(9, 0)
-DAY_END = time(17, 0)
-WORK_DAYS = {0, 1, 2, 3, 4, 5}  # Monday = 0 ... Saturday = 5
-BOOK_AHEAD_DAYS = 60
 
 APPOINTMENT_SELECT = """
     SELECT a.id, a.patient_id, p.patient_code, p.full_name AS patient_name,
@@ -53,29 +55,6 @@ APPOINTMENT_SELECT = """
 
 
 # ---------------- helpers ----------------
-
-def clinic_today() -> date:
-    return datetime.now(CLINIC_TZ).date()
-
-
-def day_slots(day: date) -> list[datetime]:
-    """All slot start times of one day, free or not."""
-    if day.weekday() not in WORK_DAYS:
-        return []
-    slots = []
-    current = datetime.combine(day, DAY_START, CLINIC_TZ)
-    end = datetime.combine(day, DAY_END, CLINIC_TZ)
-    while current + timedelta(minutes=SLOT_MINUTES) <= end:
-        slots.append(current)
-        current += timedelta(minutes=SLOT_MINUTES)
-    return slots
-
-
-def show_time(moment: datetime) -> str:
-    """'Mon 1 Dec 2026, 10:30' in clinic time, for the activity history."""
-    local = moment.astimezone(CLINIC_TZ)
-    return local.strftime("%a %d %b %Y, %H:%M").replace(" 0", " ")
-
 
 def open_for_booking(
     conn: DB, user: dict, patient_id: int, action: str, request: Request, log: bool = True
@@ -97,63 +76,69 @@ def open_for_booking(
     return open_patient_record(conn, user, patient_id, action, request, log=log)
 
 
-def assigned_doctor(conn: DB, patient: dict) -> dict:
-    if patient["assigned_doctor_id"] is None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "No doctor is assigned to this patient yet. An admin assigns doctors.",
-        )
-    doctor = conn.execute(
-        "SELECT id, full_name, is_active FROM users WHERE id = %s",
-        (patient["assigned_doctor_id"],),
-    ).fetchone()
-    if not doctor["is_active"]:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "The patient's doctor is not available. Ask an admin to assign another.",
-        )
-    return doctor
+# ---------------- doctors and their free slots (Step 8D) ----------------
 
-
-def taken_starts(conn: DB, doctor_id: int, day: date) -> set[datetime]:
-    start = datetime.combine(day, time(0, 0), CLINIC_TZ)
-    rows = conn.execute(
-        """
-        SELECT start_time FROM appointments
-        WHERE doctor_id = %s AND status <> 'cancelled'
-          AND start_time >= %s AND start_time < %s
-        """,
-        (doctor_id, start, start + timedelta(days=1)),
-    ).fetchall()
-    return {row["start_time"] for row in rows}
-
-
-# ---------------- endpoints ----------------
-
-@router.get("/patients/{patient_id}/slots", response_model=SlotsOut)
-def free_slots(
+@router.get("/doctors", response_model=list[DoctorPublic])
+def list_doctors(
     conn: DBSession,
-    patient_id: int,
-    request: Request,
+    user: dict = Depends(get_current_user),
+):
+    """Every active doctor with a complete profile: name, specialization,
+    licence, weekly working hours and leave that has not ended yet. No
+    email or phone. Any logged-in user may see it."""
+    doctors = conn.execute(
+        """
+        SELECT u.id, u.full_name, d.specialization, d.license_number,
+               COALESCE((
+                   SELECT json_agg(json_build_object(
+                              'weekday', s.weekday, 'start_time', s.start_time,
+                              'end_time', s.end_time) ORDER BY s.weekday)
+                   FROM doctor_schedules s WHERE s.doctor_id = u.id
+               ), '[]') AS hours,
+               COALESCE((
+                   SELECT json_agg(json_build_object(
+                              'start_date', l.start_date, 'end_date', l.end_date)
+                              ORDER BY l.start_date)
+                   FROM doctor_leaves l
+                   WHERE l.doctor_id = u.id AND NOT l.is_archived
+                     AND l.end_date >= %s
+               ), '[]') AS upcoming_leaves
+        FROM users u JOIN doctors d ON d.user_id = u.id
+        WHERE u.role = 'doctor' AND u.is_active
+        ORDER BY d.specialization, u.full_name
+        """,
+        (clinic_today(),),
+    ).fetchall()
+    return doctors
+
+
+@router.get("/doctors/{doctor_id}/slots", response_model=SlotsOut)
+def doctor_slots(
+    conn: DBSession,
+    doctor_id: int,
     day: date,
     user: dict = Depends(get_current_user),
 ):
-    patient = open_for_booking(conn, user, patient_id, "view_slots", request, log=False)
-    doctor = assigned_doctor(conn, patient)
+    """The doctor's hours that day and the slots still free."""
+    doctor = load_doctor(conn, doctor_id)
+    if doctor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Doctor not found")
     today = clinic_today()
     if not today <= day <= today + timedelta(days=BOOK_AHEAD_DAYS):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Choose a day between today and {BOOK_AHEAD_DAYS} days ahead",
         )
-    taken = taken_starts(conn, doctor["id"], day)
-    now = datetime.now(CLINIC_TZ)
+    hours = working_hours(conn, doctor_id, day)
     return {
-        "doctor_id": doctor["id"],
+        "doctor_id": doctor_id,
         "doctor_name": doctor["full_name"],
         "day": day,
         "slot_minutes": SLOT_MINUTES,
-        "free": [s for s in day_slots(day) if s > now and s not in taken],
+        "start_time": hours[0] if hours else None,
+        "end_time": hours[1] if hours else None,
+        "on_leave": on_leave(conn, doctor_id, day),
+        "free": free_slots(conn, doctor_id, day),
     }
 
 
@@ -183,21 +168,19 @@ def book_appointment(
     request: Request,
     user: dict = Depends(get_current_user),
 ):
-    """FR-18, US-05, US-13."""
-    patient = open_for_booking(conn, user, patient_id, "book_appointment", request, log=False)
-    doctor = assigned_doctor(conn, patient)
+    """FR-18, US-05, US-13: with any doctor the booker chooses (Step 8D)."""
+    open_for_booking(conn, user, patient_id, "book_appointment", request, log=False)
+    doctor = load_doctor(conn, data.doctor_id)
+    if doctor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Doctor not found")
 
     if data.start_time.tzinfo is None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "The start time must include a time zone"
         )
     start = data.start_time.astimezone(CLINIC_TZ)
-    today = clinic_today()
-    if (
-        start not in day_slots(start.date())
-        or start <= datetime.now(CLINIC_TZ)
-        or start.date() > today + timedelta(days=BOOK_AHEAD_DAYS)
-    ):
+    # Inside the doctor's working hours, not on leave, not past (schedule.py).
+    if not is_bookable_slot(conn, doctor["id"], start):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "This is not a bookable time slot"
         )

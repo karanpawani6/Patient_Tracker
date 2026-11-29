@@ -15,7 +15,6 @@ class PatientProfile {
   final String? phone;
   final String? email;
   final String? address;
-  final int? assignedDoctorId;
 
   /// Who created the profile and when (the patient, or a receptionist).
   final String registeredByName;
@@ -36,7 +35,6 @@ class PatientProfile {
     this.phone,
     this.email,
     this.address,
-    this.assignedDoctorId,
     required this.registeredByName,
     required this.createdAt,
     this.updatedByName,
@@ -55,7 +53,6 @@ class PatientProfile {
       phone: json['phone'] as String?,
       email: json['email'] as String?,
       address: json['address'] as String?,
-      assignedDoctorId: json['assigned_doctor_id'] as int?,
       registeredByName: json['registered_by_name'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedByName: json['updated_by_name'] as String?,

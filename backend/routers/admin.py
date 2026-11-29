@@ -1,4 +1,6 @@
-"""Administration, E5 (FR-23): doctor and receptionist accounts.
+"""Administration, E5 and E6.
+
+Staff accounts (FR-23):
 
     GET  /admin/staff?role=&q=             doctors and receptionists
     POST /admin/staff                      create one (FR-23, US-19)
@@ -7,25 +9,38 @@
     POST /admin/staff/{id}/activate        turn it on again
     POST /admin/staff/{id}/password        set a new password (also unlocks)
 
-Assigning patients, E5 (FR-24):
+Doctors' working hours and leave (Step 8D):
 
-    GET  /admin/patients?q=&doctor_id=&unassigned=   patients and their doctor
-    PUT  /admin/patients/{id}/doctor                 assign or reassign (US-20)
+    GET  /admin/staff/{id}/hours           a doctor's weekly working hours
+    PUT  /admin/staff/{id}/hours           replace them
+    GET  /admin/staff/{id}/leaves          leave not ended yet
+    POST /admin/staff/{id}/leaves          add leave (sick, holiday)
+    POST /admin/leaves/{id}/remove         take it back (archived, FR-27)
+
+Affected appointments (FR-24 as the developer means it, Step 8D): patients
+choose their doctor themselves; the admin only steps in when a booked
+doctor becomes unavailable.
+
+    GET  /admin/appointments/affected               upcoming bookings the doctor
+                                                    can no longer keep
+    GET  /admin/appointments/{id}/alternatives      doctors free at that time
+    POST /admin/appointments/{id}/move              give it to another doctor
+    (cancelling uses POST /appointments/{id}/cancel, which admins may call)
 
 Access logs, E6 (FR-26):
 
     GET  /admin/logs?user_id=&patient_id=&user_q=&patient_q=&only_denied=&before_id=
 
-Only admins use these. They only touch accounts whose role is doctor or
-receptionist, so they can never change an admin, patient or caregiver.
+Only admins use these. Staff endpoints only touch accounts whose role is
+doctor or receptionist, so they can never change an admin, patient or
+caregiver.
 
 A deactivated user cannot log in (403), and get_current_user rejects their
-token on the very next request, so they are logged out at once.
-Deactivating a doctor does not move their patients: the admin reassigns
-them (FR-24), and booking with an inactive doctor is refused meanwhile.
+token on the very next request, so they are logged out at once. A
+deactivated doctor's upcoming appointments appear in the affected list.
 
-Every change is written to access_logs with patient_id NULL, so the admin
-log viewer (FR-26) shows who changed which account.
+Every change is written to access_logs, so the admin log viewer (FR-26)
+shows who changed what.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -35,16 +50,21 @@ from access import describe_changes, log_access
 from db import DB, DBSession
 from deps import require_roles
 from routers.activity import describe_log, kind
-from routers.reception import SUMMARY_COLUMNS
+from routers.appointments import APPOINTMENT_SELECT
+from schedule import WEEKDAYS, clinic_today, is_bookable_slot, show_time
 from schemas import (
-    AdminPatientOut,
-    AssignDoctorIn,
-    AssignDoctorOut,
+    AffectedAppointmentOut,
+    AppointmentOut,
+    DoctorChoice,
+    LeaveIn,
+    LeaveOut,
     LogEntryOut,
+    MoveAppointmentIn,
     NewPassword,
     StaffCreate,
     StaffOut,
     StaffUpdate,
+    WorkingHours,
 )
 from security import hash_password
 
@@ -53,8 +73,9 @@ router = APIRouter(prefix="/admin", tags=["Administration"])
 STAFF_SELECT = """
     SELECT u.id, u.full_name, u.email, u.phone, u.role, u.is_active, u.created_at,
            d.specialization, d.license_number,
-           (SELECT count(*) FROM patients p
-            WHERE p.assigned_doctor_id = u.id AND NOT p.is_archived)::int AS patient_count
+           (SELECT count(*) FROM appointments a
+            WHERE a.doctor_id = u.id AND a.status = 'booked'
+              AND a.start_time > now())::int AS upcoming_appointments
     FROM users u
     LEFT JOIN doctors d ON d.user_id = u.id
     WHERE u.role IN ('doctor', 'receptionist')
@@ -124,6 +145,15 @@ def create_staff(
                 VALUES (%s, %s, %s)
                 """,
                 (new_id, data.specialization, data.license_number),
+            )
+            # Usual hours to start with (Monday to Saturday, 09:00 to 17:00);
+            # the admin changes them in "Working hours".
+            conn.execute(
+                """
+                INSERT INTO doctor_schedules (doctor_id, weekday, start_time, end_time)
+                SELECT %s, day, '09:00', '17:00' FROM generate_series(0, 5) AS day
+                """,
+                (new_id,),
             )
     except errors.UniqueViolation as e:
         raise HTTPException(status.HTTP_409_CONFLICT, duplicate_message(e))
@@ -230,124 +260,282 @@ def set_staff_password(
                f"{staff['role']} {staff['full_name']}")
 
 
-# ---------------- assigning patients to doctors (FR-24) ----------------
+# ---------------- doctors' working hours and leave (Step 8D) ----------------
 
-ADMIN_PATIENT_SELECT = "SELECT " + SUMMARY_COLUMNS + """,
-           p.assigned_doctor_id, du.full_name AS assigned_doctor_name,
-           (SELECT count(*) FROM appointments a
-            WHERE a.patient_id = p.id AND a.doctor_id = p.assigned_doctor_id
-              AND a.status = 'booked' AND a.start_time > now())::int
-               AS upcoming_appointments
-    FROM patients p
-    JOIN users reg ON reg.id = p.registered_by
-    LEFT JOIN users du ON du.id = p.assigned_doctor_id
-    WHERE NOT p.is_archived
-"""
+def load_doctor_account(conn: DB, user_id: int) -> dict:
+    staff = load_staff(conn, user_id)
+    if staff["role"] != "doctor":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Doctor not found")
+    if staff["specialization"] is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Complete this doctor's specialization and licence first (Edit).",
+        )
+    return staff
 
 
-@router.get("/patients", response_model=list[AdminPatientOut])
-def list_patients(
+def hours_text(hours: list[dict]) -> str:
+    """'Mon 09:00-17:00, Wed 10:00-14:00' for the access log."""
+    return ", ".join(
+        f"{WEEKDAYS[h['weekday']][:3]} {h['start_time']:%H:%M}-{h['end_time']:%H:%M}"
+        for h in sorted(hours, key=lambda h: h["weekday"])
+    ) or "no working days"
+
+
+@router.get("/staff/{user_id}/hours", response_model=list[WorkingHours])
+def get_hours(
     conn: DBSession,
-    q: str = Query("", max_length=100),
-    doctor_id: int | None = Query(None, description="Only this doctor's patients"),
-    unassigned: bool = Query(False, description="Only patients without a doctor"),
+    user_id: int,
     admin: dict = Depends(require_roles("admin")),
 ):
-    """Search by Patient ID, name or phone, like the doctor and the
-    receptionist do. Patients without a doctor come first: they cannot
-    book appointments until one is assigned."""
-    q = q.strip()
-    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    digits = "".join(ch for ch in q if ch.isdigit())
+    load_doctor_account(conn, user_id)
     return conn.execute(
-        ADMIN_PATIENT_SELECT
-        + """
-          AND (%(q)s = ''
-               OR p.patient_code ILIKE %(like)s
-               OR p.full_name ILIKE %(like)s
-               OR (%(digits)s <> '' AND
-                   regexp_replace(p.phone, '[^0-9]', '', 'g') LIKE %(digits_like)s))
-          AND (%(doctor)s::bigint IS NULL OR p.assigned_doctor_id = %(doctor)s)
-          AND (NOT %(unassigned)s OR p.assigned_doctor_id IS NULL)
-        ORDER BY p.assigned_doctor_id IS NOT NULL, p.full_name
-        LIMIT 200
+        """
+        SELECT weekday, start_time, end_time FROM doctor_schedules
+        WHERE doctor_id = %s ORDER BY weekday
         """,
-        {"q": q, "like": f"%{escaped}%", "digits": digits, "digits_like": f"%{digits}%",
-         "doctor": doctor_id, "unassigned": unassigned},
+        (user_id,),
     ).fetchall()
 
 
-@router.put("/patients/{patient_id}/doctor", response_model=AssignDoctorOut)
-def assign_doctor(
+@router.put("/staff/{user_id}/hours", response_model=list[WorkingHours])
+def set_hours(
     conn: DBSession,
-    patient_id: int,
-    data: AssignDoctorIn,
+    user_id: int,
+    hours: list[WorkingHours],
     request: Request,
     admin: dict = Depends(require_roles("admin")),
 ):
-    """FR-24, US-20. The previous doctor loses access at once, because
-    access is checked against assigned_doctor_id on every request (NFR-03,
-    access.can_access_patient). The patient's upcoming booked appointments
-    with the previous doctor are cancelled (kept, not deleted), so that
-    doctor's list does not show a patient they can no longer open; the
-    patient books again with the new doctor. All in one transaction."""
-    patient = conn.execute(
-        """
-        SELECT p.id, p.full_name, p.assigned_doctor_id, du.full_name AS old_doctor
-        FROM patients p LEFT JOIN users du ON du.id = p.assigned_doctor_id
-        WHERE p.id = %s AND NOT p.is_archived
-        FOR UPDATE OF p
-        """,
-        (patient_id,),
-    ).fetchone()
-    if patient is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+    """Replaces the doctor's whole week: a day not sent is a day off.
+    Appointments already booked are not changed; any that now fall outside
+    the hours appear in the affected list, for the admin to cancel or move."""
+    doctor = load_doctor_account(conn, user_id)
+    if len({h.weekday for h in hours}) != len(hours):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Each day can appear only once"
+        )
+    old = conn.execute(
+        "SELECT weekday, start_time, end_time FROM doctor_schedules WHERE doctor_id = %s",
+        (user_id,),
+    ).fetchall()
+    conn.execute("DELETE FROM doctor_schedules WHERE doctor_id = %s", (user_id,))
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO doctor_schedules (doctor_id, weekday, start_time, end_time)
+            VALUES (%s, %s, %s, %s)
+            """,
+            [(user_id, h.weekday, h.start_time, h.end_time) for h in hours],
+        )
+    new = [h.model_dump() for h in hours]
+    log_access(conn, admin["id"], None, "set_doctor_hours", request,
+               f"Dr. {doctor['full_name']}: {hours_text(old)} → {hours_text(new)}")
+    return sorted(new, key=lambda h: h["weekday"])
 
-    doctor = conn.execute(
+
+@router.get("/staff/{user_id}/leaves", response_model=list[LeaveOut])
+def list_leaves(
+    conn: DBSession,
+    user_id: int,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Leave that has not ended yet, soonest first."""
+    load_doctor_account(conn, user_id)
+    return conn.execute(
         """
-        SELECT u.id, u.full_name, u.is_active
+        SELECT id, start_date, end_date, reason FROM doctor_leaves
+        WHERE doctor_id = %s AND NOT is_archived AND end_date >= %s
+        ORDER BY start_date
+        """,
+        (user_id, clinic_today()),
+    ).fetchall()
+
+
+@router.post(
+    "/staff/{user_id}/leaves", response_model=LeaveOut, status_code=status.HTTP_201_CREATED
+)
+def add_leave(
+    conn: DBSession,
+    user_id: int,
+    data: LeaveIn,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """No new bookings on these days. Appointments already booked on them
+    appear in the affected list."""
+    doctor = load_doctor_account(conn, user_id)
+    if data.end_date < clinic_today():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "This leave is already over"
+        )
+    leave = conn.execute(
+        """
+        INSERT INTO doctor_leaves (doctor_id, start_date, end_date, reason, created_by)
+        VALUES (%s, %s, %s, %s, %s)
+        RETURNING id, start_date, end_date, reason
+        """,
+        (user_id, data.start_date, data.end_date, data.reason or None, admin["id"]),
+    ).fetchone()
+    log_access(conn, admin["id"], None, "add_doctor_leave", request,
+               f"Dr. {doctor['full_name']}: {data.start_date} to {data.end_date}"
+               + (f" ({data.reason})" if data.reason else ""))
+    return leave
+
+
+@router.post("/leaves/{leave_id}/remove", status_code=status.HTTP_204_NO_CONTENT)
+def remove_leave(
+    conn: DBSession,
+    leave_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """The doctor is available on those days again. The row is archived,
+    not deleted (FR-27)."""
+    leave = conn.execute(
+        """
+        UPDATE doctor_leaves l SET is_archived = TRUE
+        FROM users u
+        WHERE l.id = %s AND NOT l.is_archived AND u.id = l.doctor_id
+        RETURNING l.start_date, l.end_date, u.full_name
+        """,
+        (leave_id,),
+    ).fetchone()
+    if leave is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Leave not found")
+    log_access(conn, admin["id"], None, "remove_doctor_leave", request,
+               f"Dr. {leave['full_name']}: {leave['start_date']} to {leave['end_date']}")
+
+
+# ---------------- affected appointments (Step 8D) ----------------
+
+# Why a booked, upcoming appointment can no longer go ahead as booked, or
+# NULL if it can. Dates and times are compared in the clinic's time zone.
+# isodow: Monday = 1 ... Sunday = 7, so minus 1 gives our weekday numbers.
+AFFECTED_REASON = """
+    CASE
+        WHEN NOT du.is_active THEN 'The doctor''s account is deactivated'
+        WHEN EXISTS (
+            SELECT 1 FROM doctor_leaves l
+            WHERE l.doctor_id = a.doctor_id AND NOT l.is_archived
+              AND (a.start_time AT TIME ZONE 'Asia/Karachi')::date
+                  BETWEEN l.start_date AND l.end_date
+        ) THEN 'The doctor is on leave that day'
+        WHEN NOT EXISTS (
+            SELECT 1 FROM doctor_schedules s
+            WHERE s.doctor_id = a.doctor_id
+              AND s.weekday = extract(isodow FROM a.start_time AT TIME ZONE 'Asia/Karachi') - 1
+              AND (a.start_time AT TIME ZONE 'Asia/Karachi')::time >= s.start_time
+              AND (a.end_time AT TIME ZONE 'Asia/Karachi')::time <= s.end_time
+        ) THEN 'Outside the doctor''s working hours'
+    END
+"""
+
+
+@router.get("/appointments/affected", response_model=list[AffectedAppointmentOut])
+def affected_appointments(
+    conn: DBSession,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Upcoming booked appointments whose doctor is deactivated, on leave
+    that day, or no longer works at that time. Soonest first."""
+    query = APPOINTMENT_SELECT.replace(
+        "SELECT a.id,", "SELECT " + AFFECTED_REASON + " AS problem, a.id,", 1
+    )
+    return conn.execute(
+        "SELECT * FROM (" + query + """
+            WHERE a.status = 'booked' AND a.start_time > now()
+        ) booked
+        WHERE problem IS NOT NULL
+        ORDER BY start_time
+        """
+    ).fetchall()
+
+
+def load_upcoming_booking(conn: DB, appointment_id: int) -> dict:
+    appt = conn.execute(
+        APPOINTMENT_SELECT
+        + " WHERE a.id = %s AND a.status = 'booked' AND a.start_time > now()",
+        (appointment_id,),
+    ).fetchone()
+    if appt is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "No upcoming booked appointment with this id"
+        )
+    return appt
+
+
+@router.get(
+    "/appointments/{appointment_id}/alternatives", response_model=list[DoctorChoice]
+)
+def alternative_doctors(
+    conn: DBSession,
+    appointment_id: int,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Other active doctors who work at exactly that time, are not on leave
+    and have that slot free. Same specialization first."""
+    appt = load_upcoming_booking(conn, appointment_id)
+    candidates = conn.execute(
+        """
+        SELECT u.id, u.full_name, d.specialization,
+               d.specialization = (SELECT specialization FROM doctors
+                                   WHERE user_id = %(old)s) AS same_specialization
         FROM users u JOIN doctors d ON d.user_id = u.id
-        WHERE u.id = %s AND u.role = 'doctor'
+        WHERE u.role = 'doctor' AND u.is_active AND u.id <> %(old)s
+          AND NOT EXISTS (SELECT 1 FROM appointments a
+                          WHERE a.doctor_id = u.id AND a.start_time = %(start)s
+                            AND a.status <> 'cancelled')
+        ORDER BY same_specialization DESC, u.full_name
+        """,
+        {"old": appt["doctor_id"], "start": appt["start_time"]},
+    ).fetchall()
+    return [c for c in candidates if is_bookable_slot(conn, c["id"], appt["start_time"])]
+
+
+@router.post("/appointments/{appointment_id}/move", response_model=AppointmentOut)
+def move_appointment(
+    conn: DBSession,
+    appointment_id: int,
+    data: MoveAppointmentIn,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Gives the appointment, at the same time, to another doctor who is
+    free then. The reminder flags are reset, so the patient is reminded
+    again with the new doctor's name (reminders.py)."""
+    appt = load_upcoming_booking(conn, appointment_id)
+    new = conn.execute(
+        """
+        SELECT u.id, u.full_name FROM users u JOIN doctors d ON d.user_id = u.id
+        WHERE u.id = %s AND u.role = 'doctor' AND u.is_active
         """,
         (data.doctor_id,),
     ).fetchone()
-    if doctor is None:
+    if new is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Doctor not found")
-    if not doctor["is_active"]:
+    if new["id"] == appt["doctor_id"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This is already the doctor")
+    if not is_bookable_slot(conn, new["id"], appt["start_time"]):
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "This doctor's account is deactivated"
+            status.HTTP_409_CONFLICT, "This doctor does not work at that time"
         )
-
-    old_id = patient["assigned_doctor_id"]
-    if old_id == doctor["id"]:  # nothing to change
-        return {"patient": load_admin_patient(conn, patient_id), "cancelled_appointments": 0}
-
-    cancelled = 0
-    if old_id is not None:
-        cancelled = conn.execute(
+    try:
+        conn.execute(
             """
-            UPDATE appointments SET status = 'cancelled'
-            WHERE patient_id = %s AND doctor_id = %s
-              AND status = 'booked' AND start_time > now()
+            UPDATE appointments
+            SET doctor_id = %s, reminder_sent = FALSE, reminder_2h_sent = FALSE
+            WHERE id = %s
             """,
-            (patient_id, old_id),
-        ).rowcount
-    conn.execute(
-        "UPDATE patients SET assigned_doctor_id = %s WHERE id = %s",
-        (doctor["id"], patient_id),
-    )
-
-    details = (f"Dr. {patient['old_doctor']} → Dr. {doctor['full_name']}"
-               if old_id else f"Dr. {doctor['full_name']}")
-    if cancelled:
-        details += (f"; {cancelled} upcoming appointment"
-                    f"{'s' if cancelled != 1 else ''} with the previous doctor cancelled")
-    log_access(conn, admin["id"], patient_id, "assign_doctor", request, details)
-    return {"patient": load_admin_patient(conn, patient_id), "cancelled_appointments": cancelled}
-
-
-def load_admin_patient(conn: DB, patient_id: int) -> dict:
-    return conn.execute(ADMIN_PATIENT_SELECT + " AND p.id = %s", (patient_id,)).fetchone()
+            (new["id"], appointment_id),
+        )
+    except errors.UniqueViolation:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This doctor already has an appointment at that time"
+        )
+    log_access(conn, admin["id"], appt["patient_id"], "move_appointment", request,
+               f"{show_time(appt['start_time'])}: Dr. {appt['doctor_name']} "
+               f"→ Dr. {new['full_name']}")
+    return conn.execute(APPOINTMENT_SELECT + " WHERE a.id = %s", (appointment_id,)).fetchone()
 
 
 # ---------------- access log viewer (FR-26) ----------------

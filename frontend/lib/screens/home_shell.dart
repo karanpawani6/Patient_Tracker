@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/user.dart';
 import '../state/auth_provider.dart';
 import '../widgets/reminder_banner.dart';
-import 'admin/admin_patients_page.dart';
+import 'admin/affected_appointments_page.dart';
 import 'admin/feedback_page.dart';
 import 'admin/logs_page.dart';
 import 'admin/staff_page.dart';
@@ -12,6 +12,7 @@ import 'appointments/appointment_pages.dart';
 import 'appointments/doctor_today_page.dart';
 import 'caregivers/care_patients_page.dart';
 import 'caregivers/my_caregivers_page.dart';
+import 'doctors/doctors_page.dart';
 import 'reception/reception_patients_page.dart';
 import 'records/patient_record_view.dart';
 import 'visits/doctor_patients_page.dart';
@@ -55,7 +56,11 @@ List<_Destination> _destinationsFor(User user) {
     case 'admin':
       return const [
         _Destination('Staff', Icons.badge_outlined, StaffPage()),
-        _Destination('Patients', Icons.groups_outlined, AdminPatientsPage()),
+        _Destination(
+          'Appointments',
+          Icons.event_note_outlined,
+          AffectedAppointmentsPage(),
+        ),
         _Destination('Feedback', Icons.star_outline, FeedbackPage()),
         _Destination('Logs', Icons.receipt_long_outlined, LogsPage()),
         profile,
@@ -81,6 +86,7 @@ List<_Destination> _destinationsFor(User user) {
           Icons.folder_shared_outlined,
           PatientRecordView(),
         ),
+        _Destination('Doctors', Icons.medical_services_outlined, DoctorsPage()),
         _Destination(
           'Caregivers',
           Icons.family_restroom_outlined,

@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
 import '../../utils/validators.dart';
+import 'leaves_screen.dart';
 import 'staff_form_screen.dart';
+import 'working_hours_screen.dart';
 
 /// The admin's Staff tab (FR-23, US-19): doctor and receptionist accounts.
 /// Add, edit, deactivate or activate, and set a new password.
@@ -82,10 +84,11 @@ class _StaffPageState extends State<StaffPage> {
                 '${s.fullName} will be logged out and cannot log in. Nothing '
                     'they entered is deleted, and you can activate the '
                     'account again later.',
-                if (s.isDoctor && s.patientCount > 0)
-                  '\n\n${s.patientCount} patient${s.patientCount == 1 ? ' is' : 's are'} '
-                      'assigned to this doctor. Reassign them to another '
-                      'doctor, or they cannot book appointments.',
+                if (s.isDoctor && s.upcomingAppointments > 0)
+                  '\n\nThis doctor has ${s.upcomingAppointments} upcoming '
+                      'appointment${s.upcomingAppointments == 1 ? '' : 's'}. '
+                      'They will appear under Appointments, where you can '
+                      'cancel them or move them to another doctor.',
               ].join()
             : '${s.fullName} will be able to log in again.'),
         actions: [
@@ -110,6 +113,22 @@ class _StaffPageState extends State<StaffPage> {
       _showMessage(e.message);
     }
     if (mounted) _reload();
+  }
+
+  Future<void> _openHours(Staff s) async {
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => WorkingHoursScreen(doctor: s),
+    ));
+    if (saved == true && mounted) {
+      _showMessage('Working hours saved for ${s.displayName}. Any bookings '
+          'outside them appear under Appointments.');
+    }
+  }
+
+  void _openLeaves(Staff s) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => LeavesScreen(doctor: s),
+    ));
   }
 
   Future<void> _setPassword(Staff s) async {
@@ -208,7 +227,7 @@ class _StaffPageState extends State<StaffPage> {
                               s.roleLabel,
                               ?s.specialization,
                               if (s.isDoctor)
-                                '${s.patientCount} patient${s.patientCount == 1 ? '' : 's'}',
+                                '${s.upcomingAppointments} upcoming',
                               if (!s.isActive) 'DEACTIVATED',
                             ].join(' · '),
                             s.contact,
@@ -219,12 +238,21 @@ class _StaffPageState extends State<StaffPage> {
                             tooltip: 'Options',
                             onSelected: (choice) => switch (choice) {
                               'edit' => _openForm(existing: s),
+                              'hours' => _openHours(s),
+                              'leave' => _openLeaves(s),
                               'password' => _setPassword(s),
                               _ => _toggleActive(s),
                             },
                             itemBuilder: (_) => [
                               const PopupMenuItem(
                                   value: 'edit', child: Text('Edit')),
+                              if (s.isDoctor) ...const [
+                                PopupMenuItem(
+                                    value: 'hours',
+                                    child: Text('Working hours')),
+                                PopupMenuItem(
+                                    value: 'leave', child: Text('Leave')),
+                              ],
                               const PopupMenuItem(
                                   value: 'password',
                                   child: Text('Set new password')),

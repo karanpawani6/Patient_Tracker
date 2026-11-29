@@ -55,19 +55,50 @@ class Appointment {
       };
 }
 
-/// The free slots of the patient's doctor on one day (`SlotsOut`).
+/// One doctor's free slots on one day (`SlotsOut`).
 class Slots {
   final int doctorId;
   final String doctorName;
   final int slotMinutes;
+
+  /// The doctor's hours that day, "10:00:00"; null on a day off.
+  final String? startTime;
+  final String? endTime;
+  final bool onLeave;
   final List<DateTime> free;
 
-  const Slots(this.doctorId, this.doctorName, this.slotMinutes, this.free);
+  const Slots({
+    required this.doctorId,
+    required this.doctorName,
+    required this.slotMinutes,
+    this.startTime,
+    this.endTime,
+    required this.onLeave,
+    required this.free,
+  });
 
   factory Slots.fromJson(Map<String, dynamic> json) => Slots(
-        json['doctor_id'] as int,
-        json['doctor_name'] as String,
-        json['slot_minutes'] as int,
-        [for (final s in json['free'] as List) DateTime.parse(s as String)],
+        doctorId: json['doctor_id'] as int,
+        doctorName: json['doctor_name'] as String,
+        slotMinutes: json['slot_minutes'] as int,
+        startTime: json['start_time'] as String?,
+        endTime: json['end_time'] as String?,
+        onLeave: json['on_leave'] as bool,
+        free: [for (final s in json['free'] as List) DateTime.parse(s as String)],
       );
+
+  bool get isDayOff => startTime == null;
+}
+
+/// An upcoming booking its doctor can no longer keep (Step 8D), with why.
+class AffectedAppointment {
+  final Appointment appointment;
+
+  /// e.g. "The doctor is on leave that day".
+  final String problem;
+
+  const AffectedAppointment(this.appointment, this.problem);
+
+  factory AffectedAppointment.fromJson(Map<String, dynamic> json) =>
+      AffectedAppointment(Appointment.fromJson(json), json['problem'] as String);
 }

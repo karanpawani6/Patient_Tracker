@@ -1,6 +1,6 @@
 """Doctor features and visit history, E3 (FR-12 to FR-17).
 
-    GET  /doctor/patients?q=...    a doctor's assigned patients (FR-12)
+    GET  /doctor/patients?q=...    patients who booked this doctor (FR-12)
     GET  /patients/{id}/visits     visit history, newest first (FR-13, FR-17)
     POST /patients/{id}/visits     a doctor adds a visit (FR-14, FR-15, FR-16)
 
@@ -12,8 +12,9 @@ A visit, its prescriptions and its linked conditions are saved in one
 transaction (get_db commits only if the whole request succeeds), so a
 dropped connection never leaves half a visit behind (NFR-14).
 
-Who can see visits: whoever may open the record (patient, assigned doctor,
-approved caregiver, admin; NFR-03). Only the assigned doctor adds them;
+Who can see visits: whoever may open the record (patient, a doctor the
+patient has booked, approved caregiver, admin; NFR-03). Only a doctor the
+patient has booked adds them;
 patients and caregivers can only read them (FR-17).
 """
 
@@ -112,8 +113,8 @@ def search_my_patients(
     q: str = Query("", max_length=100),
     user: dict = Depends(require_roles("doctor")),
 ):
-    """FR-12, US-14: only patients assigned to this doctor. Empty q lists
-    all of them, by name."""
+    """FR-12, US-14: only patients who have booked this doctor (a
+    non-cancelled appointment, Step 8D). Empty q lists all of them, by name."""
     q = q.strip()
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     digits = "".join(ch for ch in q if ch.isdigit())
@@ -121,7 +122,9 @@ def search_my_patients(
         "SELECT " + SUMMARY_COLUMNS + """
         FROM patients p
         JOIN users reg ON reg.id = p.registered_by
-        WHERE p.assigned_doctor_id = %(doctor)s
+        WHERE EXISTS (SELECT 1 FROM appointments a
+                      WHERE a.patient_id = p.id AND a.doctor_id = %(doctor)s
+                        AND a.status <> 'cancelled')
           AND NOT p.is_archived
           AND (%(q)s = ''
                OR p.patient_code ILIKE %(like)s
@@ -175,7 +178,7 @@ def add_visit(
 ):
     """FR-14: the date (now) and the doctor (the caller) are recorded by
     the server, not sent by the app. open_patient_record makes sure the
-    doctor is assigned to this patient."""
+    patient has booked this doctor (access.has_booked)."""
     open_patient_record(conn, user, patient_id, "add_visit", request, log=False)
 
     if conn.execute("SELECT 1 FROM doctors WHERE user_id = %s", (user["id"],)).fetchone() is None:
