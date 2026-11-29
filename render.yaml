@@ -9,6 +9,8 @@ services:
     name: patient-tracker-api
     runtime: python
     plan: free
+    # Closest Render region to Pakistan, so the app answers faster.
+    region: singapore
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # `fastapi run` is the production server (no auto-reload). Render gives
