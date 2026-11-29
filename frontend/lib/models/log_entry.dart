@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// One row of the access log, as the admin sees it (`LogEntryOut` in
 /// backend/schemas.py). FR-25, FR-26.
 class LogEntry {
@@ -57,7 +59,21 @@ class LogEntry {
   /// "Sana Ali (PT-000007)", or null when no patient is involved.
   String? get patientLabel => patientId == null
       ? null
-      : '${patientName ?? 'Patient'} (${patientCode ?? '#$patientId'})';
+      : '${L10n.iso(patientName ?? L10n.current.roleName('patient'))} '
+            '(${L10n.iso(patientCode ?? '#$patientId')})';
+
+  /// "Sara Khan (Caregiver)", the role in the language in use.
+  String get who =>
+      '${L10n.iso(userName)} (${L10n.current.roleName(userRole)})';
+
+  /// What they did, e.g. "opened the record". The server sends it in
+  /// English; in Urdu the app words it itself from the action code, like
+  /// the patient's activity page (models/activity.dart).
+  String get sentence {
+    if (!L10n.isUrdu) return description;
+    if (isDenied) return L10n.current.deniedAccess;
+    return L10n.current.actionText(action);
+  }
 }
 
 /// What the admin filters the log by (FR-26). Ids come from tapping a row

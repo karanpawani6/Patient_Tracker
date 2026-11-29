@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/feedback.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -58,7 +59,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: _reload,
-                  child: const Text('Try again'),
+                  child: Text(context.t.tryAgain),
                 ),
               ],
             ),
@@ -82,13 +83,13 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(
-                    'Average rating per doctor',
+                    context.t.avgPerDoctor,
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   if (data.doctors.isEmpty)
                     Text(
-                      'No doctors yet.',
+                      context.t.noDoctorsYet,
                       style: TextStyle(color: theme.colorScheme.outline),
                     ),
                   Card(
@@ -110,22 +111,24 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       Expanded(
                         child: Text(
                           selected == null
-                              ? 'All ratings'
-                              : 'Ratings for Dr. ${selected.doctorName}',
+                              ? context.t.allRatings
+                              : context.t.ratingsFor(
+                                  L10n.iso(selected.doctorName),
+                                ),
                           style: theme.textTheme.titleMedium,
                         ),
                       ),
                       if (selected != null)
                         TextButton(
                           onPressed: () => _toggleDoctor(selected.doctorId),
-                          child: const Text('Show all'),
+                          child: Text(context.t.showAll),
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (data.feedback.isEmpty)
                     Text(
-                      'No ratings yet.',
+                      context.t.noRatingsYet,
                       style: TextStyle(color: theme.colorScheme.outline),
                     ),
                   for (final f in data.feedback) _FeedbackCard(f),
@@ -152,13 +155,16 @@ class _DoctorRow extends StatelessWidget {
     return ListTile(
       selected: selected,
       onTap: onTap,
-      title: Text('Dr. ${d.doctorName}'),
+      title: Text(context.t.doctorName(L10n.iso(d.doctorName))),
       subtitle: Text(
-        [d.specialization, if (!d.isActive) 'deactivated'].join(' · '),
+        [
+          d.specialization,
+          if (!d.isActive) context.t.deactivatedTag.toLowerCase(),
+        ].join(' · '),
       ),
       trailing: average == null
           ? Text(
-              'No ratings',
+              context.t.noRatings,
               style: TextStyle(color: theme.colorScheme.outline),
             )
           : Column(
@@ -177,7 +183,7 @@ class _DoctorRow extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '${d.ratings} rating${d.ratings == 1 ? '' : 's'}',
+                  context.t.ratingsCount(d.ratings),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -216,8 +222,12 @@ class _FeedbackCard extends StatelessWidget {
             ],
             const SizedBox(height: 6),
             Text(
-              '${f.patientName} (${f.patientCode}) · visit on '
-              '${Dates.display(f.visitDate)} with Dr. ${f.doctorName}',
+              context.t.feedbackVisitLine(
+                L10n.iso(f.patientName),
+                L10n.iso(f.patientCode),
+                Dates.display(f.visitDate),
+                L10n.iso(f.doctorName),
+              ),
               style: muted,
             ),
           ],

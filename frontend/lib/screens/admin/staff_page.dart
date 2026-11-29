@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
 import 'leaves_screen.dart';
@@ -68,8 +69,8 @@ class _StaffPageState extends State<StaffPage> {
     if (saved == null || !mounted) return;
     _showMessage(
       existing == null
-          ? '${saved.roleLabel} account created for ${saved.fullName}'
-          : 'Changes saved',
+          ? context.t.staffCreated(saved.roleLabel, L10n.iso(saved.fullName))
+          : context.t.changesSaved,
     );
     _reload();
   }
@@ -81,43 +82,39 @@ class _StaffPageState extends State<StaffPage> {
       builder: (context) => AlertDialog(
         title: Text(
           deactivate
-              ? 'Deactivate ${s.displayName}?'
-              : 'Activate ${s.displayName}?',
+              ? context.t.deactivateTitle(s.displayName)
+              : context.t.activateTitle(s.displayName),
         ),
         content: Text(
           deactivate
               ? [
-                  '${s.fullName} will be logged out and cannot log in. Nothing '
-                      'they entered is deleted, and you can activate the '
-                      'account again later.',
+                  context.t.deactivateBody(L10n.iso(s.fullName)),
                   if (s.isDoctor && s.upcomingAppointments > 0)
-                    '\n\nThis doctor has ${s.upcomingAppointments} upcoming '
-                        'appointment${s.upcomingAppointments == 1 ? '' : 's'}. '
-                        'They will appear under Appointments, where you can '
-                        'cancel them or move them to another doctor.',
-                ].join()
-              : '${s.fullName} will be able to log in again.',
+                    context.t.deactivateDoctorAppointments(
+                      s.upcomingAppointments,
+                    ),
+                ].join('\n\n')
+              : context.t.activateBody(L10n.iso(s.fullName)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.t.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(deactivate ? 'Deactivate' : 'Activate'),
+            child: Text(deactivate ? context.t.deactivate : context.t.activate),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
+    final done = deactivate
+        ? context.t.isDeactivated(L10n.iso(s.fullName))
+        : context.t.isActiveAgain(L10n.iso(s.fullName));
     try {
       await context.read<ApiService>().setStaffActive(s.id, !deactivate);
-      _showMessage(
-        deactivate
-            ? '${s.fullName} is deactivated'
-            : '${s.fullName} is active again',
-      );
+      _showMessage(done);
     } on ApiException catch (e) {
       _showMessage(e.message);
     }
@@ -129,10 +126,7 @@ class _StaffPageState extends State<StaffPage> {
       MaterialPageRoute(builder: (_) => WorkingHoursScreen(doctor: s)),
     );
     if (saved == true && mounted) {
-      _showMessage(
-        'Working hours saved for ${s.displayName}. Any bookings '
-        'outside them appear under Appointments.',
-      );
+      _showMessage(context.t.hoursSaved(s.displayName));
     }
   }
 
@@ -149,10 +143,7 @@ class _StaffPageState extends State<StaffPage> {
       save: (password) => api.setStaffPassword(s.id, password),
     );
     if (saved && mounted) {
-      _showMessage(
-        'New password set for ${s.fullName}. Give it to them in '
-        'person.',
-      );
+      _showMessage(context.t.staffPasswordSet(L10n.iso(s.fullName)));
     }
   }
 
@@ -163,7 +154,7 @@ class _StaffPageState extends State<StaffPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add staff'),
+        label: Text(context.t.addStaff),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -176,11 +167,11 @@ class _StaffPageState extends State<StaffPage> {
                 child: TextField(
                   controller: _search,
                   onChanged: _onSearchChanged,
-                  decoration: const InputDecoration(
-                    labelText: 'Search staff',
-                    hintText: 'Name, email or phone',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t.searchStaff,
+                    hintText: context.t.searchStaffHint,
+                    prefixIcon: const Icon(Icons.search),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),
@@ -189,10 +180,10 @@ class _StaffPageState extends State<StaffPage> {
                 child: Wrap(
                   spacing: 8,
                   children: [
-                    for (final (value, label) in const [
-                      (null, 'All'),
-                      ('doctor', 'Doctors'),
-                      ('receptionist', 'Receptionists'),
+                    for (final (value, label) in [
+                      (null, context.t.filterAll),
+                      ('doctor', context.t.staffDoctors),
+                      ('receptionist', context.t.staffReceptionists),
                     ])
                       ChoiceChip(
                         label: Text(label),
@@ -218,9 +209,7 @@ class _StaffPageState extends State<StaffPage> {
                     }
                     final staff = snapshot.data!;
                     if (staff.isEmpty) {
-                      return const Center(
-                        child: Text('No staff accounts found.'),
-                      );
+                      return Center(child: Text(context.t.noStaffFound));
                     }
                     return ListView.separated(
                       padding: const EdgeInsets.only(bottom: 88),
@@ -248,8 +237,10 @@ class _StaffPageState extends State<StaffPage> {
                                 s.roleLabel,
                                 ?s.specialization,
                                 if (s.isDoctor)
-                                  '${s.upcomingAppointments} upcoming',
-                                if (!s.isActive) 'DEACTIVATED',
+                                  context.t.upcomingCount(
+                                    s.upcomingAppointments,
+                                  ),
+                                if (!s.isActive) context.t.deactivatedTag,
                               ].join(' · '),
                               s.contact,
                             ].join('\n'),
@@ -257,7 +248,7 @@ class _StaffPageState extends State<StaffPage> {
                           isThreeLine: true,
                           onTap: () => _openForm(existing: s),
                           trailing: PopupMenuButton<String>(
-                            tooltip: 'Options',
+                            tooltip: context.t.options,
                             onSelected: (choice) => switch (choice) {
                               'edit' => _openForm(existing: s),
                               'hours' => _openHours(s),
@@ -266,28 +257,30 @@ class _StaffPageState extends State<StaffPage> {
                               _ => _toggleActive(s),
                             },
                             itemBuilder: (_) => [
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'edit',
-                                child: Text('Edit'),
+                                child: Text(context.t.edit),
                               ),
-                              if (s.isDoctor) ...const [
+                              if (s.isDoctor) ...[
                                 PopupMenuItem(
                                   value: 'hours',
-                                  child: Text('Working hours'),
+                                  child: Text(context.t.workingHours),
                                 ),
                                 PopupMenuItem(
                                   value: 'leave',
-                                  child: Text('Leave'),
+                                  child: Text(context.t.leave),
                                 ),
                               ],
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'password',
-                                child: Text('Set new password'),
+                                child: Text(context.t.setNewPassword),
                               ),
                               PopupMenuItem(
                                 value: 'active',
                                 child: Text(
-                                  s.isActive ? 'Deactivate' : 'Activate',
+                                  s.isActive
+                                      ? context.t.deactivate
+                                      : context.t.activate,
                                 ),
                               ),
                             ],

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// A doctor or receptionist account, as the admin sees it (`StaffOut` in
 /// backend/schemas.py). FR-23.
 class Staff {
@@ -43,10 +45,15 @@ class Staff {
   );
 
   bool get isDoctor => role == 'doctor';
-  String get roleLabel => isDoctor ? 'Doctor' : 'Receptionist';
 
-  /// "Dr. Ahmed Raza" for doctors, the plain name otherwise.
-  String get displayName => isDoctor ? 'Dr. $fullName' : fullName;
+  /// "Doctor" or "Receptionist" in the language in use.
+  String get roleLabel => L10n.current.roleName(role);
+
+  /// "Dr. Ahmed Raza" for doctors, the plain name otherwise. The name keeps
+  /// its own order inside Urdu text (L10n.iso).
+  String get displayName => isDoctor
+      ? L10n.current.doctorName(L10n.iso(fullName))
+      : L10n.iso(fullName);
 
   /// How to reach them: "ahmed@x.com · 03001234567".
   String get contact => [?email, ?phone].join(' · ');

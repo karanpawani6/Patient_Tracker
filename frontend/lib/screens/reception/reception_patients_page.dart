@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
 import '../../state/auth_provider.dart';
@@ -80,7 +81,9 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
     );
     if (updated == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Saved changes for ${updated.fullName}')),
+      SnackBar(
+        content: Text(context.t.savedChangesFor(L10n.iso(updated.fullName))),
+      ),
     );
     _reload();
   }
@@ -89,7 +92,9 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text('Appointments: ${p.fullName}')),
+          appBar: AppBar(
+            title: Text(context.t.appointmentsFor(L10n.iso(p.fullName))),
+          ),
           body: AppointmentsPanel(patientId: p.id, patientName: p.fullName),
         ),
       ),
@@ -106,7 +111,7 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
         icon: justRegistered
             ? Icon(Icons.check_circle_outline, color: theme.colorScheme.primary)
             : null,
-        title: Text(justRegistered ? 'Patient registered' : p.fullName),
+        title: Text(justRegistered ? context.t.patientRegistered : p.fullName),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -118,7 +123,10 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text('Patient ID: ', style: theme.textTheme.titleMedium),
+                  Text(
+                    '${context.t.patientIdField}: ',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   SelectableText(
                     p.patientCode,
                     style: theme.textTheme.titleLarge?.copyWith(
@@ -126,34 +134,32 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Copy',
+                    tooltip: context.t.copy,
                     icon: const Icon(Icons.copy, size: 20),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: p.patientCode));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Patient ID copied')),
+                        SnackBar(content: Text(context.t.patientIdCopied)),
                       );
                     },
                   ),
                 ],
               ),
-              if (justRegistered)
-                const Text('Give this ID to the patient for future visits.'),
+              if (justRegistered) Text(context.t.giveIdToPatient),
               const Divider(height: 24),
               Text(
-                'Date of birth: ${Dates.display(p.dateOfBirth)} '
-                '(${p.shortInfo})',
+                context.t.dobLine(Dates.display(p.dateOfBirth), p.shortInfo),
               ),
-              if (p.email != null) Text('Email: ${p.email}'),
-              if (p.address != null) Text('Address: ${p.address}'),
+              if (p.email != null) Text(context.t.emailLine(L10n.iso(p.email))),
+              if (p.address != null) Text(context.t.addressLine(p.address!)),
               Text(
-                p.hasAccount
-                    ? 'Uses the app'
-                    : 'Walk-in patient (no app account)',
+                p.hasAccount ? context.t.usesApp : context.t.walkInPatientNoApp,
               ),
               Text(
-                'Registered by ${p.registeredByName} on '
-                '${Dates.displayDateTime(p.createdAt)}',
+                context.t.registeredByOn(
+                  L10n.iso(p.registeredByName),
+                  Dates.displayDateTime(p.createdAt),
+                ),
               ),
             ],
           ),
@@ -166,11 +172,11 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                 _editWalkIn(p);
               },
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Edit details'),
+              label: Text(context.t.editDetails),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.t.close),
           ),
         ],
       ),
@@ -186,7 +192,7 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
           : FloatingActionButton.extended(
               onPressed: _registerWalkIn,
               icon: const Icon(Icons.person_add_alt),
-              label: const Text('Register walk-in'),
+              label: Text(context.t.registerWalkIn),
             ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -202,13 +208,13 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                   onSubmitted: (_) => _reload(),
                   decoration: InputDecoration(
                     labelText: widget.forAppointments
-                        ? 'Find the patient to book for'
-                        : 'Search patients',
-                    hintText: 'Patient ID, name or phone number',
+                        ? context.t.findPatientToBook
+                        : context.t.searchPatients,
+                    hintText: context.t.searchPatientHintPhone,
                     prefixIcon: const Icon(Icons.search),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
-                      tooltip: 'Clear',
+                      tooltip: context.t.clear,
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         _search.clear();
@@ -233,9 +239,8 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                       return Center(
                         child: Text(
                           _search.text.trim().isEmpty
-                              ? 'No patients registered yet.'
-                              : 'No patient found. Check the spelling, or '
-                                    'register them as a walk-in.',
+                              ? context.t.noPatientsRegistered
+                              : context.t.noPatientFoundWalkIn,
                         ),
                       );
                     }
@@ -250,8 +255,8 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             child: Text(
                               _search.text.trim().isEmpty
-                                  ? 'Recently registered'
-                                  : '${patients.length} found',
+                                  ? context.t.recentlyRegistered
+                                  : context.t.foundCount(patients.length),
                               style: theme.textTheme.labelLarge,
                             ),
                           );
@@ -262,10 +267,12 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                             child: Text(p.fullName[0].toUpperCase()),
                           ),
                           title: Text(p.fullName),
-                          subtitle: Text('${p.patientCode} · ${p.shortInfo}'),
+                          subtitle: Text(
+                            '${L10n.iso(p.patientCode)} · ${p.shortInfo}',
+                          ),
                           trailing: p.hasAccount
                               ? null
-                              : const Chip(label: Text('Walk-in')),
+                              : Chip(label: Text(context.t.walkIn)),
                           onTap: () => widget.forAppointments
                               ? _openAppointments(p)
                               : _showPatient(p),

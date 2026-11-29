@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/log_entry.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -124,12 +125,7 @@ class _LogsPageState extends State<LogsPage> {
     if (!mounted) return;
     if (choice == 'user') {
       _userText.clear();
-      _setFilter(
-        _withTexts(
-          userId: e.userId,
-          userLabel: '${e.userName} (${_roleLabel(e.userRole)})',
-        ),
-      );
+      _setFilter(_withTexts(userId: e.userId, userLabel: e.who));
     } else if (choice == 'patient' && e.patientId != null) {
       _patientText.clear();
       _setFilter(
@@ -158,11 +154,11 @@ class _LogsPageState extends State<LogsPage> {
                     child: TextField(
                       controller: _userText,
                       onChanged: _onTextChanged,
-                      decoration: const InputDecoration(
-                        labelText: 'User',
-                        hintText: 'Name or email',
-                        prefixIcon: Icon(Icons.person_search_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.t.logUser,
+                        hintText: context.t.logUserHint,
+                        prefixIcon: const Icon(Icons.person_search_outlined),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -172,11 +168,11 @@ class _LogsPageState extends State<LogsPage> {
                     child: TextField(
                       controller: _patientText,
                       onChanged: _onTextChanged,
-                      decoration: const InputDecoration(
-                        labelText: 'Patient',
-                        hintText: 'Patient ID or name',
-                        prefixIcon: Icon(Icons.folder_shared_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.t.logPatient,
+                        hintText: context.t.logPatientHint,
+                        prefixIcon: const Icon(Icons.folder_shared_outlined),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -194,14 +190,16 @@ class _LogsPageState extends State<LogsPage> {
                   children: [
                     FilterChip(
                       avatar: const Icon(Icons.block, size: 18),
-                      label: const Text('Only refused attempts'),
+                      label: Text(context.t.onlyRefused),
                       selected: _filter.onlyDenied,
                       onSelected: (v) => _setFilter(_withTexts(onlyDenied: v)),
                     ),
                     if (_filter.userId != null)
                       InputChip(
                         avatar: const Icon(Icons.person_outline, size: 18),
-                        label: Text('User: ${_filter.userLabel}'),
+                        label: Text(
+                          context.t.userChip(_filter.userLabel ?? ''),
+                        ),
                         onDeleted: () =>
                             _setFilter(_withTexts(clearUser: true)),
                       ),
@@ -211,7 +209,9 @@ class _LogsPageState extends State<LogsPage> {
                           Icons.folder_shared_outlined,
                           size: 18,
                         ),
-                        label: Text('Patient: ${_filter.patientLabel}'),
+                        label: Text(
+                          context.t.patientChip(_filter.patientLabel ?? ''),
+                        ),
                         onDeleted: () =>
                             _setFilter(_withTexts(clearPatient: true)),
                       ),
@@ -226,7 +226,7 @@ class _LogsPageState extends State<LogsPage> {
                   ? Center(
                       child: _loading
                           ? const CircularProgressIndicator()
-                          : Text(_error ?? 'No log entries match.'),
+                          : Text(_error ?? context.t.noLogMatch),
                     )
                   : ListView.separated(
                       itemCount: _entries.length + 1,
@@ -248,10 +248,10 @@ class _LogsPageState extends State<LogsPage> {
                                   : _hasMore
                                   ? OutlinedButton(
                                       onPressed: _loadMore,
-                                      child: const Text('Load more'),
+                                      child: Text(context.t.loadMore),
                                     )
                                   : Text(
-                                      'End of the log',
+                                      context.t.endOfLog,
                                       style: TextStyle(
                                         color: theme.colorScheme.outline,
                                       ),
@@ -270,9 +270,6 @@ class _LogsPageState extends State<LogsPage> {
     );
   }
 }
-
-String _roleLabel(String role) =>
-    role.isEmpty ? role : role[0].toUpperCase() + role.substring(1);
 
 (IconData, Color) _iconFor(String kind, ColorScheme colors) => switch (kind) {
   'add' || 'create' || 'upload' => (Icons.add_circle_outline, colors.primary),
@@ -301,15 +298,15 @@ class _LogTile extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(
-              text: e.userName,
+              text: L10n.iso(e.userName),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             TextSpan(
-              text: ' (${_roleLabel(e.userRole)})',
+              text: ' (${context.t.roleName(e.userRole)})',
               style: TextStyle(color: theme.colorScheme.outline),
             ),
             TextSpan(
-              text: ' ${e.description}',
+              text: ' ${e.sentence}',
               style: e.isDenied
                   ? TextStyle(
                       color: theme.colorScheme.error,
@@ -364,13 +361,13 @@ class _EntrySheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            row('When', Dates.displayDateTime(e.createdAt)),
-            row('Who', '${e.userName} (${_roleLabel(e.userRole)})'),
-            row('What', e.description),
-            row('Patient', e.patientLabel),
-            row('Details', e.details),
-            row('IP address', e.ipAddress),
-            row('Code', e.action),
+            row(context.t.logWhen, Dates.displayDateTime(e.createdAt)),
+            row(context.t.logWho, e.who),
+            row(context.t.logWhat, e.sentence),
+            row(context.t.logPatient, e.patientLabel),
+            row(context.t.logDetails, e.details),
+            row(context.t.logIp, e.ipAddress),
+            row(context.t.logCode, e.action),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -379,13 +376,13 @@ class _EntrySheet extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => Navigator.pop(context, 'user'),
                   icon: const Icon(Icons.person_outline),
-                  label: const Text('Only this user'),
+                  label: Text(context.t.onlyThisUser),
                 ),
                 if (e.patientId != null)
                   OutlinedButton.icon(
                     onPressed: () => Navigator.pop(context, 'patient'),
                     icon: const Icon(Icons.folder_shared_outlined),
-                    label: const Text('Only this patient'),
+                    label: Text(context.t.onlyThisPatient),
                   ),
               ],
             ),

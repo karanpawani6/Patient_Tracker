@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient.dart';
 import '../../models/visit.dart';
 import '../../services/api_service.dart';
@@ -156,7 +157,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(Icons.warning_amber_rounded, color: colors.error, size: 40),
-        title: const Text('Allergy warning'),
+        title: Text(context.t.allergyWarning),
         content: SizedBox(
           width: 460,
           child: Column(
@@ -168,41 +169,46 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.medication_outlined, color: colors.error),
                   title: Text(
-                    '${a.medicineName} matches allergy '
-                    '"${a.allergen}"',
+                    context.t.matchesAllergy(
+                      L10n.iso(a.medicineName),
+                      L10n.iso(a.allergen),
+                    ),
                   ),
                   subtitle: Text(
                     [
-                      if (a.severity != null) 'Severity: ${a.severity}',
-                      if (a.reaction != null) 'Reaction: ${a.reaction}',
+                      if (a.severity != null)
+                        context.t.severityLine(
+                          context.t.severityName(a.severity!),
+                        ),
+                      if (a.reaction != null)
+                        context.t.reactionLine(a.reaction!),
                     ].join(' · '),
                   ),
                 ),
               const SizedBox(height: 8),
-              const Text(
-                'Go back to change the prescription, or save anyway if you '
-                'are sure. Saving anyway is recorded in the activity history.',
-              ),
+              Text(context.t.allergyWarningHelp),
             ],
           ),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Go back'),
+            child: Text(context.t.goBack),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: colors.error),
-            child: const Text('Save anyway'),
+            child: Text(context.t.saveAnyway),
           ),
         ],
       ),
     );
   }
 
-  String? _required(String? v, String what) =>
-      (v ?? '').trim().isEmpty ? 'Enter the $what' : null;
+  /// [field]: medicine, dosage, frequency or diagnosis (visitField).
+  String? _required(String? v, String field) => (v ?? '').trim().isEmpty
+      ? context.t.enterField(context.t.visitField(field))
+      : null;
 
   Widget _prescriptionCard(int index, _PrescriptionRow row) {
     InputDecoration box(String label, {String? hint}) => InputDecoration(
@@ -215,14 +221,14 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 12),
         child: Column(
           children: [
             Row(
               children: [
-                Expanded(child: Text('Medicine ${index + 1}')),
+                Expanded(child: Text(context.t.medicineNumber(index + 1))),
                 IconButton(
-                  tooltip: 'Remove medicine',
+                  tooltip: context.t.removeMedicine,
                   icon: const Icon(Icons.close),
                   onPressed: () => setState(() {
                     _prescriptions.removeAt(index).dispose();
@@ -242,15 +248,21 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     width: 260,
                     child: TextFormField(
                       controller: row.medicine,
-                      decoration: box('Medicine *', hint: 'Paracetamol'),
-                      validator: (v) => _required(v, 'medicine name'),
+                      decoration: box(
+                        '${context.t.fieldLabel('name')} *',
+                        hint: 'Paracetamol',
+                      ),
+                      validator: (v) => _required(v, 'medicine'),
                     ),
                   ),
                   SizedBox(
                     width: 140,
                     child: TextFormField(
                       controller: row.dosage,
-                      decoration: box('Dosage *', hint: '500 mg'),
+                      decoration: box(
+                        '${context.t.fieldLabel('dosage')} *',
+                        hint: '500 mg',
+                      ),
                       validator: (v) => _required(v, 'dosage'),
                     ),
                   ),
@@ -258,7 +270,10 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     width: 180,
                     child: TextFormField(
                       controller: row.frequency,
-                      decoration: box('How often *', hint: 'Twice a day'),
+                      decoration: box(
+                        '${context.t.fieldLabel('frequency')} *',
+                        hint: context.t.howOftenHint,
+                      ),
                       validator: (v) => _required(v, 'frequency'),
                     ),
                   ),
@@ -266,14 +281,14 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     width: 110,
                     child: TextFormField(
                       controller: row.days,
-                      decoration: box('Days'),
+                      decoration: box(context.t.daysLabel),
                       keyboardType: TextInputType.number,
                       validator: (v) {
                         final t = (v ?? '').trim();
                         if (t.isEmpty) return null;
                         final n = int.tryParse(t);
                         return n == null || n < 1 || n > 3650
-                            ? '1 to 3650'
+                            ? context.t.daysRange
                             : null;
                       },
                     ),
@@ -282,7 +297,10 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     width: 400,
                     child: TextFormField(
                       controller: row.instructions,
-                      decoration: box('Instructions', hint: 'After meals'),
+                      decoration: box(
+                        context.t.instructionsLabel,
+                        hint: context.t.instructionsHint,
+                      ),
                     ),
                   ),
                 ],
@@ -301,7 +319,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
     final old = widget.correcting;
 
     return Scaffold(
-      appBar: AppBar(title: Text(old == null ? 'New visit' : 'Correct visit')),
+      appBar: AppBar(
+        title: Text(old == null ? context.t.newVisit : context.t.correctVisit),
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -330,8 +350,8 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     ),
                     title: Text(
                       widget.allergies.isEmpty
-                          ? 'No recorded allergies'
-                          : 'Allergies',
+                          ? context.t.noRecordedAllergies
+                          : context.t.secAllergies,
                     ),
                     subtitle: widget.allergies.isEmpty
                         ? null
@@ -341,7 +361,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                                 [
                                   a.values['allergen'],
                                   if (a.values['severity'] != null)
-                                    '(${a.values['severity']})',
+                                    '(${context.t.severityName(a.values['severity'].toString())})',
                                   if (a.values['reaction'] != null)
                                     ': ${a.values['reaction']}',
                                 ].join(' '),
@@ -356,14 +376,11 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     child: ListTile(
                       leading: const Icon(Icons.history_edu_outlined),
                       title: Text(
-                        'Correcting the visit on '
-                        '${Dates.displayDateTime(old.visitDate)}',
+                        context.t.correctingVisitOn(
+                          Dates.displayDateTime(old.visitDate),
+                        ),
                       ),
-                      subtitle: const Text(
-                        'The original visit is kept as it is. This new '
-                        'entry is saved next to it and marked as its '
-                        'correction.',
-                      ),
+                      subtitle: Text(context.t.correctingHelp),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -371,9 +388,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
 
                 TextFormField(
                   controller: _diagnosis,
-                  decoration: const InputDecoration(
-                    labelText: 'Diagnosis *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${context.t.diagnosis} *',
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
@@ -384,9 +401,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notes,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t.notes,
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.sentences,
                   minLines: 2,
@@ -395,11 +412,14 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 ),
 
                 const SizedBox(height: 8),
-                Text('Related conditions', style: theme.textTheme.titleMedium),
+                Text(
+                  context.t.relatedConditions,
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 if (widget.conditions.isEmpty)
                   Text(
-                    'The patient has no recorded long-term conditions.',
+                    context.t.noLongTermConditions,
                     style: TextStyle(color: colors.outline),
                   )
                 else
@@ -421,7 +441,10 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ),
 
                 const SizedBox(height: 20),
-                Text('Prescription', style: theme.textTheme.titleMedium),
+                Text(
+                  context.t.prescription,
+                  style: theme.textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 for (var i = 0; i < _prescriptions.length; i++)
                   _prescriptionCard(i, _prescriptions[i]),
@@ -431,7 +454,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     onPressed: () =>
                         setState(() => _prescriptions.add(_PrescriptionRow())),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add medicine'),
+                    label: Text(context.t.addMedicine),
                   ),
                 ),
 
@@ -446,13 +469,12 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Save visit'),
+                        : Text(context.t.saveVisit),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Saved visits cannot be edited or deleted. Mistakes are '
-                  'fixed by adding a correction.',
+                  context.t.visitsPermanent,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.outline,

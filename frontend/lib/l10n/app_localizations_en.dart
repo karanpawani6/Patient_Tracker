@@ -1186,4 +1186,745 @@ class AppLocalizationsEn extends AppLocalizations {
   String srvChooseDayAhead(int days) {
     return 'Choose a day between today and $days days ahead';
   }
+
+  @override
+  String staffCreated(String role, String name) {
+    return '$role account created for $name';
+  }
+
+  @override
+  String get changesSaved => 'Changes saved';
+
+  @override
+  String deactivateTitle(String name) {
+    return 'Deactivate $name?';
+  }
+
+  @override
+  String activateTitle(String name) {
+    return 'Activate $name?';
+  }
+
+  @override
+  String deactivateBody(String name) {
+    return '$name will be logged out and cannot log in. Nothing they entered is deleted, and you can activate the account again later.';
+  }
+
+  @override
+  String deactivateDoctorAppointments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count upcoming appointments',
+      one: '1 upcoming appointment',
+    );
+    return 'This doctor has $_temp0. They will appear under Appointments, where you can cancel them or move them to another doctor.';
+  }
+
+  @override
+  String activateBody(String name) {
+    return '$name will be able to log in again.';
+  }
+
+  @override
+  String get deactivate => 'Deactivate';
+
+  @override
+  String get activate => 'Activate';
+
+  @override
+  String isDeactivated(String name) {
+    return '$name is deactivated';
+  }
+
+  @override
+  String isActiveAgain(String name) {
+    return '$name is active again';
+  }
+
+  @override
+  String hoursSaved(String name) {
+    return 'Working hours saved for $name. Any bookings outside them appear under Appointments.';
+  }
+
+  @override
+  String staffPasswordSet(String name) {
+    return 'New password set for $name. Give it to them in person.';
+  }
+
+  @override
+  String get addStaff => 'Add staff';
+
+  @override
+  String get searchStaff => 'Search staff';
+
+  @override
+  String get searchStaffHint => 'Name, email or phone';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get staffDoctors => 'Doctors';
+
+  @override
+  String get staffReceptionists => 'Receptionists';
+
+  @override
+  String get noStaffFound => 'No staff accounts found.';
+
+  @override
+  String upcomingCount(int count) {
+    return '$count upcoming';
+  }
+
+  @override
+  String get deactivatedTag => 'DEACTIVATED';
+
+  @override
+  String get workingHours => 'Working hours';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get setNewPassword => 'Set new password';
+
+  @override
+  String get addStaffAccount => 'Add staff account';
+
+  @override
+  String get enterEmailOrPhoneStaff => 'Enter an email or a phone number';
+
+  @override
+  String get specialization => 'Specialization';
+
+  @override
+  String get specializationHint => 'e.g. General physician, Cardiology';
+
+  @override
+  String get enterSpecialization => 'Enter the specialization';
+
+  @override
+  String get licenceNumber => 'Licence number (PMDC)';
+
+  @override
+  String get enterLicence => 'Enter the licence number';
+
+  @override
+  String get firstPassword => 'First password';
+
+  @override
+  String get firstPasswordHelp =>
+      'Give this to the person. At least 8 characters.';
+
+  @override
+  String newPasswordFor(String name) {
+    return 'New password for $name';
+  }
+
+  @override
+  String get newPasswordHelp =>
+      'At least 8 characters. Also unlocks the account.';
+
+  @override
+  String get setPassword => 'Set password';
+
+  @override
+  String startsAt(String day) {
+    return '$day: starts at';
+  }
+
+  @override
+  String endsAt(String day) {
+    return '$day: ends at';
+  }
+
+  @override
+  String endAfterStart(String day) {
+    return '$day: the end time must be after the start time.';
+  }
+
+  @override
+  String workingHoursFor(String name) {
+    return 'Working hours: $name';
+  }
+
+  @override
+  String get workingHoursHelp =>
+      'Patients can book 30-minute appointments inside these hours. Bookings already made are not changed; any outside the new hours appear under Appointments.';
+
+  @override
+  String get saveWorkingHours => 'Save working hours';
+
+  @override
+  String daysAway(String name) {
+    return 'Days $name is away';
+  }
+
+  @override
+  String get leaveAdded =>
+      'Leave added. Check Appointments for bookings on these days.';
+
+  @override
+  String get removeLeaveTitle => 'Remove this leave?';
+
+  @override
+  String removeLeaveBody(String name, String dates) {
+    return '$name can be booked again on $dates.';
+  }
+
+  @override
+  String get leaveRemoved => 'Leave removed';
+
+  @override
+  String leaveFor(String name) {
+    return 'Leave: $name';
+  }
+
+  @override
+  String get addLeave => 'Add leave';
+
+  @override
+  String get noLeavePlanned => 'No leave planned.';
+
+  @override
+  String get leaveReasonHint => 'e.g. Sick, conference';
+
+  @override
+  String get leaveReasonHelp => 'Only admins see the reason.';
+
+  @override
+  String adminPasswordSet(String name) {
+    return 'New password set for $name. Give it to them only after checking who they are.';
+  }
+
+  @override
+  String archiveRecordTitle(String name) {
+    return 'Archive $name\'s record?';
+  }
+
+  @override
+  String get archiveNothingDeleted =>
+      'Nothing is deleted. The record is hidden from everyone except admins and can no longer be changed.';
+
+  @override
+  String get archiveNoLogin => 'The patient will not be able to log in.';
+
+  @override
+  String archiveCancelsAppointments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count upcoming appointments',
+      one: '1 upcoming appointment',
+    );
+    return 'Their $_temp0 will be cancelled.';
+  }
+
+  @override
+  String get archiveCanRestore => 'You can restore the record later.';
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String recordArchived(String name) {
+    return '$name\'s record was archived.';
+  }
+
+  @override
+  String recordArchivedCancelled(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count appointments were',
+      one: '1 appointment was',
+    );
+    return '$name\'s record was archived and $_temp0 cancelled.';
+  }
+
+  @override
+  String recordRestored(String name) {
+    return '$name\'s record was restored. Cancelled appointments stay cancelled.';
+  }
+
+  @override
+  String recordRestoredLogin(String name) {
+    return '$name\'s record was restored and they can log in again. Cancelled appointments stay cancelled.';
+  }
+
+  @override
+  String get searchCaregivers => 'Search caregivers';
+
+  @override
+  String get searchPatients => 'Search patients';
+
+  @override
+  String get searchPatientsHintAdmin => 'Patient ID, name, phone or email';
+
+  @override
+  String get viewArchived => 'Archived';
+
+  @override
+  String get noPatientsFound => 'No patients found.';
+
+  @override
+  String get noArchivedRecords => 'No archived records.';
+
+  @override
+  String get noCaregiverAccounts => 'No caregiver accounts found.';
+
+  @override
+  String get walkInNoApp => 'Walk-in, no app account';
+
+  @override
+  String get archivedTag => 'ARCHIVED';
+
+  @override
+  String get openRecord => 'Open record';
+
+  @override
+  String get restoreRecord => 'Restore record';
+
+  @override
+  String get archiveRecord => 'Archive record';
+
+  @override
+  String caregiverOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count patients',
+      one: '1 patient',
+    );
+    return 'Caregiver of $_temp0';
+  }
+
+  @override
+  String adminCancelBody(
+    String patient,
+    String code,
+    String doctor,
+    String when,
+  ) {
+    return '$patient ($code) with Dr. $doctor, $when. The patient sees it as cancelled and can book again.';
+  }
+
+  @override
+  String movedTo(String name) {
+    return 'Moved to Dr. $name. The patient will be reminded with the new doctor.';
+  }
+
+  @override
+  String get needAttention => 'Appointments that need attention';
+
+  @override
+  String get needAttentionHelp =>
+      'Upcoming bookings whose doctor is on leave, deactivated or no longer works at that time.';
+
+  @override
+  String get nothingToDo => 'Nothing to do: every booking can go ahead.';
+
+  @override
+  String patientWithDoctor(String patient, String code, String doctor) {
+    return '$patient ($code) with Dr. $doctor';
+  }
+
+  @override
+  String get moveToAnotherDoctor => 'Move to another doctor';
+
+  @override
+  String moveDialogIntro(String patient, String day, String time) {
+    return '$patient, $day at $time. Same time, new doctor.';
+  }
+
+  @override
+  String get noOtherDoctorFree =>
+      'No other doctor is free at that time. Cancel the appointment instead, so the patient can book another time.';
+
+  @override
+  String sameAsBefore(String specialization) {
+    return '$specialization (same as before)';
+  }
+
+  @override
+  String get move => 'Move';
+
+  @override
+  String get avgPerDoctor => 'Average rating per doctor';
+
+  @override
+  String get noDoctorsYet => 'No doctors yet.';
+
+  @override
+  String get allRatings => 'All ratings';
+
+  @override
+  String ratingsFor(String name) {
+    return 'Ratings for Dr. $name';
+  }
+
+  @override
+  String get showAll => 'Show all';
+
+  @override
+  String get noRatingsYet => 'No ratings yet.';
+
+  @override
+  String get noRatings => 'No ratings';
+
+  @override
+  String ratingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String feedbackVisitLine(
+    String patient,
+    String code,
+    String date,
+    String doctor,
+  ) {
+    return '$patient ($code) · visit on $date with Dr. $doctor';
+  }
+
+  @override
+  String get srvDoctorDeactivated => 'The doctor\'s account is deactivated';
+
+  @override
+  String get srvDoctorOnLeave => 'The doctor is on leave that day';
+
+  @override
+  String get srvOutsideHours => 'Outside the doctor\'s working hours';
+
+  @override
+  String get srvStaffNotFound => 'Staff account not found';
+
+  @override
+  String get srvAlreadyArchived => 'This record is already archived';
+
+  @override
+  String get srvNotArchived => 'This record is not archived';
+
+  @override
+  String get srvDoctorNotWorking => 'This doctor does not work at that time';
+
+  @override
+  String get srvDoctorBusy =>
+      'This doctor already has an appointment at that time';
+
+  @override
+  String get srvAlreadyDoctor => 'This is already the doctor';
+
+  @override
+  String get srvNoUpcomingBooking =>
+      'No upcoming booked appointment with this id';
+
+  @override
+  String get srvLeaveNotFound => 'Leave not found';
+
+  @override
+  String get srvLeaveOver => 'This leave is already over';
+
+  @override
+  String get srvLicenceTaken =>
+      'Another doctor already has this licence number';
+
+  @override
+  String get srvDoctorNeedsDetails =>
+      'A doctor needs a specialization and a licence number';
+
+  @override
+  String get srvCompleteDoctorFirst =>
+      'Complete this doctor\'s specialization and licence first (Edit).';
+
+  @override
+  String get srvDayOnce => 'Each day can appear only once';
+
+  @override
+  String get srvAccountNotFound => 'Patient or caregiver account not found';
+
+  @override
+  String get srvOnlyOwnWalkIns =>
+      'You can only edit walk-in patients you registered';
+
+  @override
+  String get srvDoctorProfileIncomplete =>
+      'Your doctor profile is incomplete. Ask an admin to finish it.';
+
+  @override
+  String get srvCorrectedVisitMissing =>
+      'The visit to correct was not found for this patient';
+
+  @override
+  String get srvConditionsNotPatients =>
+      'Some linked conditions do not belong to this patient';
+
+  @override
+  String get srvMayBeRegistered => 'This patient may already be registered';
+
+  @override
+  String get srvMedicineMatchesAllergy =>
+      'A prescribed medicine matches a recorded allergy';
+
+  @override
+  String get logUser => 'User';
+
+  @override
+  String get logUserHint => 'Name or email';
+
+  @override
+  String get logPatient => 'Patient';
+
+  @override
+  String get logPatientHint => 'Patient ID or name';
+
+  @override
+  String get onlyRefused => 'Only refused attempts';
+
+  @override
+  String userChip(String label) {
+    return 'User: $label';
+  }
+
+  @override
+  String patientChip(String label) {
+    return 'Patient: $label';
+  }
+
+  @override
+  String get noLogMatch => 'No log entries match.';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get endOfLog => 'End of the log';
+
+  @override
+  String get logWhen => 'When';
+
+  @override
+  String get logWho => 'Who';
+
+  @override
+  String get logWhat => 'What';
+
+  @override
+  String get logDetails => 'Details';
+
+  @override
+  String get logIp => 'IP address';
+
+  @override
+  String get logCode => 'Code';
+
+  @override
+  String get onlyThisUser => 'Only this user';
+
+  @override
+  String get onlyThisPatient => 'Only this patient';
+
+  @override
+  String savedChangesFor(String name) {
+    return 'Saved changes for $name';
+  }
+
+  @override
+  String appointmentsFor(String name) {
+    return 'Appointments: $name';
+  }
+
+  @override
+  String get patientRegistered => 'Patient registered';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get patientIdCopied => 'Patient ID copied';
+
+  @override
+  String get giveIdToPatient =>
+      'Give this ID to the patient for future visits.';
+
+  @override
+  String dobLine(String date, String info) {
+    return 'Date of birth: $date ($info)';
+  }
+
+  @override
+  String emailLine(String email) {
+    return 'Email: $email';
+  }
+
+  @override
+  String addressLine(String address) {
+    return 'Address: $address';
+  }
+
+  @override
+  String get usesApp => 'Uses the app';
+
+  @override
+  String get walkInPatientNoApp => 'Walk-in patient (no app account)';
+
+  @override
+  String registeredByOn(String name, String when) {
+    return 'Registered by $name on $when';
+  }
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get registerWalkIn => 'Register walk-in';
+
+  @override
+  String get findPatientToBook => 'Find the patient to book for';
+
+  @override
+  String get searchPatientHintPhone => 'Patient ID, name or phone number';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get noPatientsRegistered => 'No patients registered yet.';
+
+  @override
+  String get noPatientFoundWalkIn =>
+      'No patient found. Check the spelling, or register them as a walk-in.';
+
+  @override
+  String get recentlyRegistered => 'Recently registered';
+
+  @override
+  String foundCount(int count) {
+    return '$count found';
+  }
+
+  @override
+  String get walkIn => 'Walk-in';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get noAppointmentsDay => 'No appointments on this day.';
+
+  @override
+  String get searchMyPatients => 'Search my patients';
+
+  @override
+  String get noPatientsDoctor =>
+      'No patients yet. A patient appears here once they book an appointment with you.';
+
+  @override
+  String get noPatientMatch => 'None of your patients match this search.';
+
+  @override
+  String get allergyWarning => 'Allergy warning';
+
+  @override
+  String matchesAllergy(String medicine, String allergen) {
+    return '$medicine matches allergy \"$allergen\"';
+  }
+
+  @override
+  String severityLine(String severity) {
+    return 'Severity: $severity';
+  }
+
+  @override
+  String reactionLine(String reaction) {
+    return 'Reaction: $reaction';
+  }
+
+  @override
+  String get allergyWarningHelp =>
+      'Go back to change the prescription, or save anyway if you are sure. Saving anyway is recorded in the activity history.';
+
+  @override
+  String get saveAnyway => 'Save anyway';
+
+  @override
+  String visitField(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'medicine': 'medicine name',
+      'dosage': 'dosage',
+      'frequency': 'frequency',
+      'diagnosis': 'diagnosis',
+      'other': 'value',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String medicineNumber(int number) {
+    return 'Medicine $number';
+  }
+
+  @override
+  String get removeMedicine => 'Remove medicine';
+
+  @override
+  String get howOftenHint => 'Twice a day';
+
+  @override
+  String get daysLabel => 'Days';
+
+  @override
+  String get daysRange => '1 to 3650';
+
+  @override
+  String get instructionsLabel => 'Instructions';
+
+  @override
+  String get instructionsHint => 'After meals';
+
+  @override
+  String get newVisit => 'New visit';
+
+  @override
+  String get correctVisit => 'Correct visit';
+
+  @override
+  String get noRecordedAllergies => 'No recorded allergies';
+
+  @override
+  String correctingVisitOn(String when) {
+    return 'Correcting the visit on $when';
+  }
+
+  @override
+  String get correctingHelp =>
+      'The original visit is kept as it is. This new entry is saved next to it and marked as its correction.';
+
+  @override
+  String get relatedConditions => 'Related conditions';
+
+  @override
+  String get noLongTermConditions =>
+      'The patient has no recorded long-term conditions.';
+
+  @override
+  String get addMedicine => 'Add medicine';
+
+  @override
+  String get saveVisit => 'Save visit';
+
+  @override
+  String get visitsPermanent =>
+      'Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction.';
 }

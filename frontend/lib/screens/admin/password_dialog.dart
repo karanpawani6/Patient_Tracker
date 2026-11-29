@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
 import '../../utils/validators.dart';
 
@@ -61,7 +62,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('New password for ${widget.name}'),
+      title: Text(context.t.newPasswordFor(L10n.iso(widget.name))),
       content: Form(
         key: _form,
         child: Column(
@@ -70,10 +71,10 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             TextFormField(
               controller: _password,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'New password',
-                helperText: 'At least 8 characters. Also unlocks the account.',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.t.newPassword,
+                helperText: context.t.newPasswordHelp,
+                border: const OutlineInputBorder(),
               ),
               validator: Validators.password,
             ),
@@ -90,11 +91,11 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(context.t.cancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
-          child: const Text('Set password'),
+          child: Text(context.t.setPassword),
         ),
       ],
     );

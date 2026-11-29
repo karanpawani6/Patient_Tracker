@@ -1185,4 +1185,713 @@ class AppLocalizationsUr extends AppLocalizations {
   String srvChooseDayAhead(int days) {
     return 'آج سے اگلے $days دنوں کے اندر کوئی دن منتخب کریں';
   }
+
+  @override
+  String staffCreated(String role, String name) {
+    return '$name کے لیے $role کا اکاؤنٹ بن گیا';
+  }
+
+  @override
+  String get changesSaved => 'تبدیلیاں محفوظ ہو گئیں';
+
+  @override
+  String deactivateTitle(String name) {
+    return '$name کو غیر فعال کریں؟';
+  }
+
+  @override
+  String activateTitle(String name) {
+    return '$name کو فعال کریں؟';
+  }
+
+  @override
+  String deactivateBody(String name) {
+    return '$name لاگ آؤٹ ہو جائیں گے اور لاگ اِن نہیں کر سکیں گے۔ ان کا درج کیا ہوا کچھ بھی حذف نہیں ہوگا، اور آپ بعد میں اکاؤنٹ دوبارہ فعال کر سکتے ہیں۔';
+  }
+
+  @override
+  String deactivateDoctorAppointments(int count) {
+    return 'اس ڈاکٹر کی $count آنے والی اپائنٹمنٹس ہیں۔ یہ اپائنٹمنٹس کے حصے میں نظر آئیں گی، جہاں آپ انہیں منسوخ کر سکتے ہیں یا کسی اور ڈاکٹر کو دے سکتے ہیں۔';
+  }
+
+  @override
+  String activateBody(String name) {
+    return '$name دوبارہ لاگ اِن کر سکیں گے۔';
+  }
+
+  @override
+  String get deactivate => 'غیر فعال کریں';
+
+  @override
+  String get activate => 'فعال کریں';
+
+  @override
+  String isDeactivated(String name) {
+    return '$name غیر فعال ہو گئے';
+  }
+
+  @override
+  String isActiveAgain(String name) {
+    return '$name دوبارہ فعال ہو گئے';
+  }
+
+  @override
+  String hoursSaved(String name) {
+    return '$name کے کام کے اوقات محفوظ ہو گئے۔ ان سے باہر کی بکنگز اپائنٹمنٹس کے حصے میں نظر آئیں گی۔';
+  }
+
+  @override
+  String staffPasswordSet(String name) {
+    return '$name کے لیے نیا پاس ورڈ سیٹ ہو گیا۔ یہ انہیں خود دیں۔';
+  }
+
+  @override
+  String get addStaff => 'عملہ شامل کریں';
+
+  @override
+  String get searchStaff => 'عملہ تلاش کریں';
+
+  @override
+  String get searchStaffHint => 'نام، ای میل یا فون';
+
+  @override
+  String get filterAll => 'سب';
+
+  @override
+  String get staffDoctors => 'ڈاکٹرز';
+
+  @override
+  String get staffReceptionists => 'ریسپشنسٹ';
+
+  @override
+  String get noStaffFound => 'عملے کا کوئی اکاؤنٹ نہیں ملا۔';
+
+  @override
+  String upcomingCount(int count) {
+    return '$count آنے والی';
+  }
+
+  @override
+  String get deactivatedTag => 'غیر فعال';
+
+  @override
+  String get workingHours => 'کام کے اوقات';
+
+  @override
+  String get leave => 'چھٹی';
+
+  @override
+  String get setNewPassword => 'نیا پاس ورڈ سیٹ کریں';
+
+  @override
+  String get addStaffAccount => 'عملے کا اکاؤنٹ بنائیں';
+
+  @override
+  String get enterEmailOrPhoneStaff => 'ای میل یا فون نمبر درج کریں';
+
+  @override
+  String get specialization => 'شعبہ (اسپیشلائزیشن)';
+
+  @override
+  String get specializationHint => 'مثلاً جنرل فزیشن، امراضِ قلب';
+
+  @override
+  String get enterSpecialization => 'شعبہ درج کریں';
+
+  @override
+  String get licenceNumber => 'لائسنس نمبر (PMDC)';
+
+  @override
+  String get enterLicence => 'لائسنس نمبر درج کریں';
+
+  @override
+  String get firstPassword => 'پہلا پاس ورڈ';
+
+  @override
+  String get firstPasswordHelp => 'یہ متعلقہ شخص کو دیں۔ کم از کم 8 حروف۔';
+
+  @override
+  String newPasswordFor(String name) {
+    return '$name کے لیے نیا پاس ورڈ';
+  }
+
+  @override
+  String get newPasswordHelp =>
+      'کم از کم 8 حروف۔ اس سے اکاؤنٹ کا لاک بھی کھل جاتا ہے۔';
+
+  @override
+  String get setPassword => 'پاس ورڈ سیٹ کریں';
+
+  @override
+  String startsAt(String day) {
+    return '$day: شروع ہونے کا وقت';
+  }
+
+  @override
+  String endsAt(String day) {
+    return '$day: ختم ہونے کا وقت';
+  }
+
+  @override
+  String endAfterStart(String day) {
+    return '$day: ختم ہونے کا وقت شروع ہونے کے وقت کے بعد ہونا چاہیے۔';
+  }
+
+  @override
+  String workingHoursFor(String name) {
+    return 'کام کے اوقات: $name';
+  }
+
+  @override
+  String get workingHoursHelp =>
+      'مریض ان اوقات میں 30 منٹ کی اپائنٹمنٹ بک کر سکتے ہیں۔ پہلے سے کی گئی بکنگز تبدیل نہیں ہوتیں؛ نئے اوقات سے باہر والی بکنگز اپائنٹمنٹس کے حصے میں نظر آئیں گی۔';
+
+  @override
+  String get saveWorkingHours => 'کام کے اوقات محفوظ کریں';
+
+  @override
+  String daysAway(String name) {
+    return '$name کی غیر حاضری کے دن';
+  }
+
+  @override
+  String get leaveAdded =>
+      'چھٹی شامل ہو گئی۔ ان دنوں کی بکنگز کے لیے اپائنٹمنٹس دیکھیں۔';
+
+  @override
+  String get removeLeaveTitle => 'یہ چھٹی ختم کریں؟';
+
+  @override
+  String removeLeaveBody(String name, String dates) {
+    return '$dates کو $name دوبارہ بک کیے جا سکیں گے۔';
+  }
+
+  @override
+  String get leaveRemoved => 'چھٹی ختم کر دی گئی';
+
+  @override
+  String leaveFor(String name) {
+    return 'چھٹی: $name';
+  }
+
+  @override
+  String get addLeave => 'چھٹی شامل کریں';
+
+  @override
+  String get noLeavePlanned => 'کوئی چھٹی طے نہیں۔';
+
+  @override
+  String get leaveReasonHint => 'مثلاً بیماری، کانفرنس';
+
+  @override
+  String get leaveReasonHelp => 'وجہ صرف ایڈمن دیکھ سکتے ہیں۔';
+
+  @override
+  String adminPasswordSet(String name) {
+    return '$name کے لیے نیا پاس ورڈ سیٹ ہو گیا۔ یہ انہیں صرف شناخت کی تصدیق کے بعد دیں۔';
+  }
+
+  @override
+  String archiveRecordTitle(String name) {
+    return '$name کا ریکارڈ آرکائیو کریں؟';
+  }
+
+  @override
+  String get archiveNothingDeleted =>
+      'کچھ بھی حذف نہیں ہوگا۔ ریکارڈ ایڈمن کے سوا سب سے چھپ جائے گا اور اس میں تبدیلی نہیں ہو سکے گی۔';
+
+  @override
+  String get archiveNoLogin => 'مریض لاگ اِن نہیں کر سکے گا۔';
+
+  @override
+  String archiveCancelsAppointments(int count) {
+    return 'ان کی $count آنے والی اپائنٹمنٹس منسوخ ہو جائیں گی۔';
+  }
+
+  @override
+  String get archiveCanRestore => 'آپ بعد میں ریکارڈ بحال کر سکتے ہیں۔';
+
+  @override
+  String get archive => 'آرکائیو کریں';
+
+  @override
+  String recordArchived(String name) {
+    return '$name کا ریکارڈ آرکائیو ہو گیا۔';
+  }
+
+  @override
+  String recordArchivedCancelled(String name, int count) {
+    return '$name کا ریکارڈ آرکائیو ہو گیا اور $count اپائنٹمنٹس منسوخ ہو گئیں۔';
+  }
+
+  @override
+  String recordRestored(String name) {
+    return '$name کا ریکارڈ بحال ہو گیا۔ منسوخ شدہ اپائنٹمنٹس منسوخ ہی رہیں گی۔';
+  }
+
+  @override
+  String recordRestoredLogin(String name) {
+    return '$name کا ریکارڈ بحال ہو گیا اور وہ دوبارہ لاگ اِن کر سکتے ہیں۔ منسوخ شدہ اپائنٹمنٹس منسوخ ہی رہیں گی۔';
+  }
+
+  @override
+  String get searchCaregivers => 'نگہداشت کرنے والے تلاش کریں';
+
+  @override
+  String get searchPatients => 'مریض تلاش کریں';
+
+  @override
+  String get searchPatientsHintAdmin => 'مریض آئی ڈی، نام، فون یا ای میل';
+
+  @override
+  String get viewArchived => 'آرکائیو شدہ';
+
+  @override
+  String get noPatientsFound => 'کوئی مریض نہیں ملا۔';
+
+  @override
+  String get noArchivedRecords => 'کوئی آرکائیو شدہ ریکارڈ نہیں۔';
+
+  @override
+  String get noCaregiverAccounts =>
+      'نگہداشت کرنے والوں کا کوئی اکاؤنٹ نہیں ملا۔';
+
+  @override
+  String get walkInNoApp => 'واک اِن، ایپ اکاؤنٹ نہیں';
+
+  @override
+  String get archivedTag => 'آرکائیو شدہ';
+
+  @override
+  String get openRecord => 'ریکارڈ کھولیں';
+
+  @override
+  String get restoreRecord => 'ریکارڈ بحال کریں';
+
+  @override
+  String get archiveRecord => 'ریکارڈ آرکائیو کریں';
+
+  @override
+  String caregiverOf(int count) {
+    return '$count مریضوں کی نگہداشت';
+  }
+
+  @override
+  String adminCancelBody(
+    String patient,
+    String code,
+    String doctor,
+    String when,
+  ) {
+    return '$patient ($code)، ڈاکٹر $doctor کے ساتھ، $when۔ مریض کو یہ منسوخ نظر آئے گی اور وہ دوبارہ بک کر سکتا ہے۔';
+  }
+
+  @override
+  String movedTo(String name) {
+    return 'ڈاکٹر $name کو منتقل کر دی گئی۔ مریض کو نئے ڈاکٹر کے نام سے یاد دہانی ملے گی۔';
+  }
+
+  @override
+  String get needAttention => 'توجہ طلب اپائنٹمنٹس';
+
+  @override
+  String get needAttentionHelp =>
+      'آنے والی بکنگز جن کا ڈاکٹر چھٹی پر ہے، غیر فعال ہے یا اب اس وقت کام نہیں کرتا۔';
+
+  @override
+  String get nothingToDo =>
+      'کچھ کرنے کی ضرورت نہیں: ہر بکنگ برقرار رہ سکتی ہے۔';
+
+  @override
+  String patientWithDoctor(String patient, String code, String doctor) {
+    return '$patient ($code)، ڈاکٹر $doctor کے ساتھ';
+  }
+
+  @override
+  String get moveToAnotherDoctor => 'دوسرے ڈاکٹر کو منتقل کریں';
+
+  @override
+  String moveDialogIntro(String patient, String day, String time) {
+    return '$patient، $day کو $time بجے۔ وقت وہی، ڈاکٹر نیا۔';
+  }
+
+  @override
+  String get noOtherDoctorFree =>
+      'اس وقت کوئی اور ڈاکٹر فارغ نہیں۔ اس کے بجائے اپائنٹمنٹ منسوخ کریں تاکہ مریض کوئی اور وقت بک کر سکے۔';
+
+  @override
+  String sameAsBefore(String specialization) {
+    return '$specialization (پہلے والا شعبہ)';
+  }
+
+  @override
+  String get move => 'منتقل کریں';
+
+  @override
+  String get avgPerDoctor => 'ہر ڈاکٹر کی اوسط ریٹنگ';
+
+  @override
+  String get noDoctorsYet => 'ابھی کوئی ڈاکٹر نہیں۔';
+
+  @override
+  String get allRatings => 'تمام ریٹنگز';
+
+  @override
+  String ratingsFor(String name) {
+    return 'ڈاکٹر $name کی ریٹنگز';
+  }
+
+  @override
+  String get showAll => 'سب دکھائیں';
+
+  @override
+  String get noRatingsYet => 'ابھی کوئی ریٹنگ نہیں۔';
+
+  @override
+  String get noRatings => 'کوئی ریٹنگ نہیں';
+
+  @override
+  String ratingsCount(int count) {
+    return '$count ریٹنگز';
+  }
+
+  @override
+  String feedbackVisitLine(
+    String patient,
+    String code,
+    String date,
+    String doctor,
+  ) {
+    return '$patient ($code) · $date کو ڈاکٹر $doctor سے معائنہ';
+  }
+
+  @override
+  String get srvDoctorDeactivated => 'ڈاکٹر کا اکاؤنٹ غیر فعال ہے';
+
+  @override
+  String get srvDoctorOnLeave => 'ڈاکٹر اس دن چھٹی پر ہیں';
+
+  @override
+  String get srvOutsideHours => 'ڈاکٹر کے کام کے اوقات سے باہر';
+
+  @override
+  String get srvStaffNotFound => 'عملے کا اکاؤنٹ نہیں ملا';
+
+  @override
+  String get srvAlreadyArchived => 'یہ ریکارڈ پہلے ہی آرکائیو ہو چکا ہے';
+
+  @override
+  String get srvNotArchived => 'یہ ریکارڈ آرکائیو نہیں ہے';
+
+  @override
+  String get srvDoctorNotWorking => 'یہ ڈاکٹر اس وقت کام نہیں کرتے';
+
+  @override
+  String get srvDoctorBusy => 'اس ڈاکٹر کی اس وقت پہلے سے اپائنٹمنٹ ہے';
+
+  @override
+  String get srvAlreadyDoctor => 'یہی پہلے سے ڈاکٹر ہیں';
+
+  @override
+  String get srvNoUpcomingBooking =>
+      'اس آئی ڈی کی کوئی آنے والی اپائنٹمنٹ نہیں';
+
+  @override
+  String get srvLeaveNotFound => 'چھٹی نہیں ملی';
+
+  @override
+  String get srvLeaveOver => 'یہ چھٹی پہلے ہی ختم ہو چکی ہے';
+
+  @override
+  String get srvLicenceTaken => 'یہ لائسنس نمبر پہلے ہی کسی اور ڈاکٹر کا ہے';
+
+  @override
+  String get srvDoctorNeedsDetails =>
+      'ڈاکٹر کے لیے شعبہ اور لائسنس نمبر ضروری ہیں';
+
+  @override
+  String get srvCompleteDoctorFirst =>
+      'پہلے اس ڈاکٹر کا شعبہ اور لائسنس مکمل کریں (ترمیم)۔';
+
+  @override
+  String get srvDayOnce => 'ہر دن صرف ایک بار آ سکتا ہے';
+
+  @override
+  String get srvAccountNotFound =>
+      'مریض یا نگہداشت کرنے والے کا اکاؤنٹ نہیں ملا';
+
+  @override
+  String get srvOnlyOwnWalkIns =>
+      'آپ صرف اپنے رجسٹر کیے ہوئے واک اِن مریضوں میں ترمیم کر سکتے ہیں';
+
+  @override
+  String get srvDoctorProfileIncomplete =>
+      'آپ کی ڈاکٹر پروفائل نامکمل ہے۔ ایڈمن سے مکمل کروائیں۔';
+
+  @override
+  String get srvCorrectedVisitMissing =>
+      'اس مریض کا وہ معائنہ نہیں ملا جس کی درستی کرنی ہے';
+
+  @override
+  String get srvConditionsNotPatients =>
+      'منسلک کی گئی کچھ بیماریاں اس مریض کی نہیں ہیں';
+
+  @override
+  String get srvMayBeRegistered => 'ہو سکتا ہے یہ مریض پہلے سے رجسٹرڈ ہو';
+
+  @override
+  String get srvMedicineMatchesAllergy =>
+      'تجویز کردہ دوا ایک درج شدہ الرجی سے ملتی ہے';
+
+  @override
+  String get logUser => 'صارف';
+
+  @override
+  String get logUserHint => 'نام یا ای میل';
+
+  @override
+  String get logPatient => 'مریض';
+
+  @override
+  String get logPatientHint => 'مریض آئی ڈی یا نام';
+
+  @override
+  String get onlyRefused => 'صرف رد شدہ کوششیں';
+
+  @override
+  String userChip(String label) {
+    return 'صارف: $label';
+  }
+
+  @override
+  String patientChip(String label) {
+    return 'مریض: $label';
+  }
+
+  @override
+  String get noLogMatch => 'کوئی لاگ اندراج نہیں ملا۔';
+
+  @override
+  String get loadMore => 'مزید دکھائیں';
+
+  @override
+  String get endOfLog => 'لاگ ختم';
+
+  @override
+  String get logWhen => 'کب';
+
+  @override
+  String get logWho => 'کون';
+
+  @override
+  String get logWhat => 'کیا';
+
+  @override
+  String get logDetails => 'تفصیل';
+
+  @override
+  String get logIp => 'آئی پی ایڈریس';
+
+  @override
+  String get logCode => 'کوڈ';
+
+  @override
+  String get onlyThisUser => 'صرف یہ صارف';
+
+  @override
+  String get onlyThisPatient => 'صرف یہ مریض';
+
+  @override
+  String savedChangesFor(String name) {
+    return '$name کی تبدیلیاں محفوظ ہو گئیں';
+  }
+
+  @override
+  String appointmentsFor(String name) {
+    return 'اپائنٹمنٹس: $name';
+  }
+
+  @override
+  String get patientRegistered => 'مریض رجسٹر ہو گیا';
+
+  @override
+  String get copy => 'کاپی کریں';
+
+  @override
+  String get patientIdCopied => 'مریض آئی ڈی کاپی ہو گئی';
+
+  @override
+  String get giveIdToPatient => 'یہ آئی ڈی مریض کو آئندہ آنے کے لیے دیں۔';
+
+  @override
+  String dobLine(String date, String info) {
+    return 'تاریخِ پیدائش: $date ($info)';
+  }
+
+  @override
+  String emailLine(String email) {
+    return 'ای میل: $email';
+  }
+
+  @override
+  String addressLine(String address) {
+    return 'پتہ: $address';
+  }
+
+  @override
+  String get usesApp => 'ایپ استعمال کرتے ہیں';
+
+  @override
+  String get walkInPatientNoApp => 'واک اِن مریض (ایپ اکاؤنٹ نہیں)';
+
+  @override
+  String registeredByOn(String name, String when) {
+    return '$when کو $name نے رجسٹر کیا';
+  }
+
+  @override
+  String get close => 'بند کریں';
+
+  @override
+  String get registerWalkIn => 'واک اِن رجسٹر کریں';
+
+  @override
+  String get findPatientToBook => 'جس مریض کے لیے بک کرنا ہے اسے تلاش کریں';
+
+  @override
+  String get searchPatientHintPhone => 'مریض آئی ڈی، نام یا فون نمبر';
+
+  @override
+  String get clear => 'صاف کریں';
+
+  @override
+  String get noPatientsRegistered => 'ابھی کوئی مریض رجسٹر نہیں۔';
+
+  @override
+  String get noPatientFoundWalkIn =>
+      'کوئی مریض نہیں ملا۔ ہجے چیک کریں، یا انہیں واک اِن کے طور پر رجسٹر کریں۔';
+
+  @override
+  String get recentlyRegistered => 'حال ہی میں رجسٹر ہوئے';
+
+  @override
+  String foundCount(int count) {
+    return '$count ملے';
+  }
+
+  @override
+  String get walkIn => 'واک اِن';
+
+  @override
+  String get previousDay => 'پچھلا دن';
+
+  @override
+  String get nextDay => 'اگلا دن';
+
+  @override
+  String get noAppointmentsDay => 'اس دن کوئی اپائنٹمنٹ نہیں۔';
+
+  @override
+  String get searchMyPatients => 'اپنے مریض تلاش کریں';
+
+  @override
+  String get noPatientsDoctor =>
+      'ابھی کوئی مریض نہیں۔ مریض یہاں اس وقت نظر آئے گا جب وہ آپ کے ساتھ اپائنٹمنٹ بک کرے گا۔';
+
+  @override
+  String get noPatientMatch => 'آپ کا کوئی مریض اس تلاش سے نہیں ملتا۔';
+
+  @override
+  String get allergyWarning => 'الرجی کی وارننگ';
+
+  @override
+  String matchesAllergy(String medicine, String allergen) {
+    return '$medicine درج شدہ الرجی \"$allergen\" سے ملتی ہے';
+  }
+
+  @override
+  String severityLine(String severity) {
+    return 'شدت: $severity';
+  }
+
+  @override
+  String reactionLine(String reaction) {
+    return 'ردِعمل: $reaction';
+  }
+
+  @override
+  String get allergyWarningHelp =>
+      'نسخہ بدلنے کے لیے واپس جائیں، یا اگر آپ کو یقین ہے تو پھر بھی محفوظ کریں۔ اس طرح محفوظ کرنا سرگرمی کی تاریخ میں درج ہوتا ہے۔';
+
+  @override
+  String get saveAnyway => 'پھر بھی محفوظ کریں';
+
+  @override
+  String visitField(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'medicine': 'دوا کا نام',
+      'dosage': 'خوراک',
+      'frequency': 'کتنی بار',
+      'diagnosis': 'تشخیص',
+      'other': 'قدر',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String medicineNumber(int number) {
+    return 'دوا $number';
+  }
+
+  @override
+  String get removeMedicine => 'دوا ہٹائیں';
+
+  @override
+  String get howOftenHint => 'دن میں دو بار';
+
+  @override
+  String get daysLabel => 'دن';
+
+  @override
+  String get daysRange => '1 سے 3650';
+
+  @override
+  String get instructionsLabel => 'ہدایات';
+
+  @override
+  String get instructionsHint => 'کھانے کے بعد';
+
+  @override
+  String get newVisit => 'نیا معائنہ';
+
+  @override
+  String get correctVisit => 'معائنے کی درستی';
+
+  @override
+  String get noRecordedAllergies => 'کوئی الرجی درج نہیں';
+
+  @override
+  String correctingVisitOn(String when) {
+    return '$when کے معائنے کی درستی';
+  }
+
+  @override
+  String get correctingHelp =>
+      'اصل معائنہ جوں کا توں رہتا ہے۔ یہ نیا اندراج اس کے ساتھ محفوظ ہوتا ہے اور اس کی درستی کے طور پر نشان زد ہوتا ہے۔';
+
+  @override
+  String get relatedConditions => 'متعلقہ بیماریاں';
+
+  @override
+  String get noLongTermConditions => 'مریض کی کوئی طویل مدتی بیماری درج نہیں۔';
+
+  @override
+  String get addMedicine => 'دوا شامل کریں';
+
+  @override
+  String get saveVisit => 'معائنہ محفوظ کریں';
+
+  @override
+  String get visitsPermanent =>
+      'محفوظ شدہ معائنوں میں نہ ترمیم ہو سکتی ہے نہ انہیں حذف کیا جا سکتا ہے۔ غلطیاں درستی شامل کر کے ٹھیک کی جاتی ہیں۔';
 }

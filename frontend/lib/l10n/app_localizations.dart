@@ -1993,6 +1993,1156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a day between today and {days} days ahead'**
   String srvChooseDayAhead(int days);
+
+  /// No description provided for @staffCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} account created for {name}'**
+  String staffCreated(String role, String name);
+
+  /// No description provided for @changesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get changesSaved;
+
+  /// No description provided for @deactivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate {name}?'**
+  String deactivateTitle(String name);
+
+  /// No description provided for @activateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate {name}?'**
+  String activateTitle(String name);
+
+  /// No description provided for @deactivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be logged out and cannot log in. Nothing they entered is deleted, and you can activate the account again later.'**
+  String deactivateBody(String name);
+
+  /// No description provided for @deactivateDoctorAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'This doctor has {count, plural, =1{1 upcoming appointment} other{{count} upcoming appointments}}. They will appear under Appointments, where you can cancel them or move them to another doctor.'**
+  String deactivateDoctorAppointments(int count);
+
+  /// No description provided for @activateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be able to log in again.'**
+  String activateBody(String name);
+
+  /// No description provided for @deactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get deactivate;
+
+  /// No description provided for @activate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get activate;
+
+  /// No description provided for @isDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is deactivated'**
+  String isDeactivated(String name);
+
+  /// No description provided for @isActiveAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is active again'**
+  String isActiveAgain(String name);
+
+  /// No description provided for @hoursSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Working hours saved for {name}. Any bookings outside them appear under Appointments.'**
+  String hoursSaved(String name);
+
+  /// No description provided for @staffPasswordSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New password set for {name}. Give it to them in person.'**
+  String staffPasswordSet(String name);
+
+  /// No description provided for @addStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Add staff'**
+  String get addStaff;
+
+  /// No description provided for @searchStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Search staff'**
+  String get searchStaff;
+
+  /// No description provided for @searchStaffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, email or phone'**
+  String get searchStaffHint;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @staffDoctors.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctors'**
+  String get staffDoctors;
+
+  /// No description provided for @staffReceptionists.
+  ///
+  /// In en, this message translates to:
+  /// **'Receptionists'**
+  String get staffReceptionists;
+
+  /// No description provided for @noStaffFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No staff accounts found.'**
+  String get noStaffFound;
+
+  /// No description provided for @upcomingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} upcoming'**
+  String upcomingCount(int count);
+
+  /// No description provided for @deactivatedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'DEACTIVATED'**
+  String get deactivatedTag;
+
+  /// No description provided for @workingHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Working hours'**
+  String get workingHours;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @setNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new password'**
+  String get setNewPassword;
+
+  /// No description provided for @addStaffAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add staff account'**
+  String get addStaffAccount;
+
+  /// No description provided for @enterEmailOrPhoneStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an email or a phone number'**
+  String get enterEmailOrPhoneStaff;
+
+  /// No description provided for @specialization.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialization'**
+  String get specialization;
+
+  /// No description provided for @specializationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. General physician, Cardiology'**
+  String get specializationHint;
+
+  /// No description provided for @enterSpecialization.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the specialization'**
+  String get enterSpecialization;
+
+  /// No description provided for @licenceNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence number (PMDC)'**
+  String get licenceNumber;
+
+  /// No description provided for @enterLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the licence number'**
+  String get enterLicence;
+
+  /// No description provided for @firstPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'First password'**
+  String get firstPassword;
+
+  /// No description provided for @firstPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this to the person. At least 8 characters.'**
+  String get firstPasswordHelp;
+
+  /// No description provided for @newPasswordFor.
+  ///
+  /// In en, this message translates to:
+  /// **'New password for {name}'**
+  String newPasswordFor(String name);
+
+  /// No description provided for @newPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters. Also unlocks the account.'**
+  String get newPasswordHelp;
+
+  /// No description provided for @setPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set password'**
+  String get setPassword;
+
+  /// No description provided for @startsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: starts at'**
+  String startsAt(String day);
+
+  /// No description provided for @endsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: ends at'**
+  String endsAt(String day);
+
+  /// No description provided for @endAfterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: the end time must be after the start time.'**
+  String endAfterStart(String day);
+
+  /// No description provided for @workingHoursFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Working hours: {name}'**
+  String workingHoursFor(String name);
+
+  /// No description provided for @workingHoursHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients can book 30-minute appointments inside these hours. Bookings already made are not changed; any outside the new hours appear under Appointments.'**
+  String get workingHoursHelp;
+
+  /// No description provided for @saveWorkingHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Save working hours'**
+  String get saveWorkingHours;
+
+  /// No description provided for @daysAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Days {name} is away'**
+  String daysAway(String name);
+
+  /// No description provided for @leaveAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave added. Check Appointments for bookings on these days.'**
+  String get leaveAdded;
+
+  /// No description provided for @removeLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this leave?'**
+  String get removeLeaveTitle;
+
+  /// No description provided for @removeLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can be booked again on {dates}.'**
+  String removeLeaveBody(String name, String dates);
+
+  /// No description provided for @leaveRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave removed'**
+  String get leaveRemoved;
+
+  /// No description provided for @leaveFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave: {name}'**
+  String leaveFor(String name);
+
+  /// No description provided for @addLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add leave'**
+  String get addLeave;
+
+  /// No description provided for @noLeavePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'No leave planned.'**
+  String get noLeavePlanned;
+
+  /// No description provided for @leaveReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sick, conference'**
+  String get leaveReasonHint;
+
+  /// No description provided for @leaveReasonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins see the reason.'**
+  String get leaveReasonHelp;
+
+  /// No description provided for @adminPasswordSet.
+  ///
+  /// In en, this message translates to:
+  /// **'New password set for {name}. Give it to them only after checking who they are.'**
+  String adminPasswordSet(String name);
+
+  /// No description provided for @archiveRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}\'s record?'**
+  String archiveRecordTitle(String name);
+
+  /// No description provided for @archiveNothingDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deleted. The record is hidden from everyone except admins and can no longer be changed.'**
+  String get archiveNothingDeleted;
+
+  /// No description provided for @archiveNoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient will not be able to log in.'**
+  String get archiveNoLogin;
+
+  /// No description provided for @archiveCancelsAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Their {count, plural, =1{1 upcoming appointment} other{{count} upcoming appointments}} will be cancelled.'**
+  String archiveCancelsAppointments(int count);
+
+  /// No description provided for @archiveCanRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'You can restore the record later.'**
+  String get archiveCanRestore;
+
+  /// No description provided for @archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// No description provided for @recordArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s record was archived.'**
+  String recordArchived(String name);
+
+  /// No description provided for @recordArchivedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s record was archived and {count, plural, =1{1 appointment was} other{{count} appointments were}} cancelled.'**
+  String recordArchivedCancelled(String name, int count);
+
+  /// No description provided for @recordRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s record was restored. Cancelled appointments stay cancelled.'**
+  String recordRestored(String name);
+
+  /// No description provided for @recordRestoredLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s record was restored and they can log in again. Cancelled appointments stay cancelled.'**
+  String recordRestoredLogin(String name);
+
+  /// No description provided for @searchCaregivers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search caregivers'**
+  String get searchCaregivers;
+
+  /// No description provided for @searchPatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Search patients'**
+  String get searchPatients;
+
+  /// No description provided for @searchPatientsHintAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient ID, name, phone or email'**
+  String get searchPatientsHintAdmin;
+
+  /// No description provided for @viewArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get viewArchived;
+
+  /// No description provided for @noPatientsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients found.'**
+  String get noPatientsFound;
+
+  /// No description provided for @noArchivedRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived records.'**
+  String get noArchivedRecords;
+
+  /// No description provided for @noCaregiverAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No caregiver accounts found.'**
+  String get noCaregiverAccounts;
+
+  /// No description provided for @walkInNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in, no app account'**
+  String get walkInNoApp;
+
+  /// No description provided for @archivedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'ARCHIVED'**
+  String get archivedTag;
+
+  /// No description provided for @openRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Open record'**
+  String get openRecord;
+
+  /// No description provided for @restoreRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore record'**
+  String get restoreRecord;
+
+  /// No description provided for @archiveRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive record'**
+  String get archiveRecord;
+
+  /// No description provided for @caregiverOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Caregiver of {count, plural, =1{1 patient} other{{count} patients}}'**
+  String caregiverOf(int count);
+
+  /// No description provided for @adminCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{patient} ({code}) with Dr. {doctor}, {when}. The patient sees it as cancelled and can book again.'**
+  String adminCancelBody(
+    String patient,
+    String code,
+    String doctor,
+    String when,
+  );
+
+  /// No description provided for @movedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to Dr. {name}. The patient will be reminded with the new doctor.'**
+  String movedTo(String name);
+
+  /// No description provided for @needAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments that need attention'**
+  String get needAttention;
+
+  /// No description provided for @needAttentionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming bookings whose doctor is on leave, deactivated or no longer works at that time.'**
+  String get needAttentionHelp;
+
+  /// No description provided for @nothingToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do: every booking can go ahead.'**
+  String get nothingToDo;
+
+  /// No description provided for @patientWithDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'{patient} ({code}) with Dr. {doctor}'**
+  String patientWithDoctor(String patient, String code, String doctor);
+
+  /// No description provided for @moveToAnotherDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another doctor'**
+  String get moveToAnotherDoctor;
+
+  /// No description provided for @moveDialogIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{patient}, {day} at {time}. Same time, new doctor.'**
+  String moveDialogIntro(String patient, String day, String time);
+
+  /// No description provided for @noOtherDoctorFree.
+  ///
+  /// In en, this message translates to:
+  /// **'No other doctor is free at that time. Cancel the appointment instead, so the patient can book another time.'**
+  String get noOtherDoctorFree;
+
+  /// No description provided for @sameAsBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{specialization} (same as before)'**
+  String sameAsBefore(String specialization);
+
+  /// No description provided for @move.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get move;
+
+  /// No description provided for @avgPerDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Average rating per doctor'**
+  String get avgPerDoctor;
+
+  /// No description provided for @noDoctorsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No doctors yet.'**
+  String get noDoctorsYet;
+
+  /// No description provided for @allRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'All ratings'**
+  String get allRatings;
+
+  /// No description provided for @ratingsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings for Dr. {name}'**
+  String ratingsFor(String name);
+
+  /// No description provided for @showAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get showAll;
+
+  /// No description provided for @noRatingsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet.'**
+  String get noRatingsYet;
+
+  /// No description provided for @noRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings'**
+  String get noRatings;
+
+  /// No description provided for @ratingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String ratingsCount(int count);
+
+  /// No description provided for @feedbackVisitLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{patient} ({code}) · visit on {date} with Dr. {doctor}'**
+  String feedbackVisitLine(
+    String patient,
+    String code,
+    String date,
+    String doctor,
+  );
+
+  /// No description provided for @srvDoctorDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'The doctor\'s account is deactivated'**
+  String get srvDoctorDeactivated;
+
+  /// No description provided for @srvDoctorOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'The doctor is on leave that day'**
+  String get srvDoctorOnLeave;
+
+  /// No description provided for @srvOutsideHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the doctor\'s working hours'**
+  String get srvOutsideHours;
+
+  /// No description provided for @srvStaffNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff account not found'**
+  String get srvStaffNotFound;
+
+  /// No description provided for @srvAlreadyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is already archived'**
+  String get srvAlreadyArchived;
+
+  /// No description provided for @srvNotArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is not archived'**
+  String get srvNotArchived;
+
+  /// No description provided for @srvDoctorNotWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'This doctor does not work at that time'**
+  String get srvDoctorNotWorking;
+
+  /// No description provided for @srvDoctorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'This doctor already has an appointment at that time'**
+  String get srvDoctorBusy;
+
+  /// No description provided for @srvAlreadyDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already the doctor'**
+  String get srvAlreadyDoctor;
+
+  /// No description provided for @srvNoUpcomingBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming booked appointment with this id'**
+  String get srvNoUpcomingBooking;
+
+  /// No description provided for @srvLeaveNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave not found'**
+  String get srvLeaveNotFound;
+
+  /// No description provided for @srvLeaveOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This leave is already over'**
+  String get srvLeaveOver;
+
+  /// No description provided for @srvLicenceTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another doctor already has this licence number'**
+  String get srvLicenceTaken;
+
+  /// No description provided for @srvDoctorNeedsDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'A doctor needs a specialization and a licence number'**
+  String get srvDoctorNeedsDetails;
+
+  /// No description provided for @srvCompleteDoctorFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete this doctor\'s specialization and licence first (Edit).'**
+  String get srvCompleteDoctorFirst;
+
+  /// No description provided for @srvDayOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Each day can appear only once'**
+  String get srvDayOnce;
+
+  /// No description provided for @srvAccountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient or caregiver account not found'**
+  String get srvAccountNotFound;
+
+  /// No description provided for @srvOnlyOwnWalkIns.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only edit walk-in patients you registered'**
+  String get srvOnlyOwnWalkIns;
+
+  /// No description provided for @srvDoctorProfileIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Your doctor profile is incomplete. Ask an admin to finish it.'**
+  String get srvDoctorProfileIncomplete;
+
+  /// No description provided for @srvCorrectedVisitMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The visit to correct was not found for this patient'**
+  String get srvCorrectedVisitMissing;
+
+  /// No description provided for @srvConditionsNotPatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Some linked conditions do not belong to this patient'**
+  String get srvConditionsNotPatients;
+
+  /// No description provided for @srvMayBeRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient may already be registered'**
+  String get srvMayBeRegistered;
+
+  /// No description provided for @srvMedicineMatchesAllergy.
+  ///
+  /// In en, this message translates to:
+  /// **'A prescribed medicine matches a recorded allergy'**
+  String get srvMedicineMatchesAllergy;
+
+  /// No description provided for @logUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get logUser;
+
+  /// No description provided for @logUserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or email'**
+  String get logUserHint;
+
+  /// No description provided for @logPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get logPatient;
+
+  /// No description provided for @logPatientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient ID or name'**
+  String get logPatientHint;
+
+  /// No description provided for @onlyRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Only refused attempts'**
+  String get onlyRefused;
+
+  /// No description provided for @userChip.
+  ///
+  /// In en, this message translates to:
+  /// **'User: {label}'**
+  String userChip(String label);
+
+  /// No description provided for @patientChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient: {label}'**
+  String patientChip(String label);
+
+  /// No description provided for @noLogMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No log entries match.'**
+  String get noLogMatch;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @endOfLog.
+  ///
+  /// In en, this message translates to:
+  /// **'End of the log'**
+  String get endOfLog;
+
+  /// No description provided for @logWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get logWhen;
+
+  /// No description provided for @logWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get logWho;
+
+  /// No description provided for @logWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get logWhat;
+
+  /// No description provided for @logDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get logDetails;
+
+  /// No description provided for @logIp.
+  ///
+  /// In en, this message translates to:
+  /// **'IP address'**
+  String get logIp;
+
+  /// No description provided for @logCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get logCode;
+
+  /// No description provided for @onlyThisUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this user'**
+  String get onlyThisUser;
+
+  /// No description provided for @onlyThisPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this patient'**
+  String get onlyThisPatient;
+
+  /// No description provided for @savedChangesFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved changes for {name}'**
+  String savedChangesFor(String name);
+
+  /// No description provided for @appointmentsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments: {name}'**
+  String appointmentsFor(String name);
+
+  /// No description provided for @patientRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient registered'**
+  String get patientRegistered;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @patientIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient ID copied'**
+  String get patientIdCopied;
+
+  /// No description provided for @giveIdToPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this ID to the patient for future visits.'**
+  String get giveIdToPatient;
+
+  /// No description provided for @dobLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth: {date} ({info})'**
+  String dobLine(String date, String info);
+
+  /// No description provided for @emailLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Email: {email}'**
+  String emailLine(String email);
+
+  /// No description provided for @addressLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Address: {address}'**
+  String addressLine(String address);
+
+  /// No description provided for @usesApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the app'**
+  String get usesApp;
+
+  /// No description provided for @walkInPatientNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in patient (no app account)'**
+  String get walkInPatientNoApp;
+
+  /// No description provided for @registeredByOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered by {name} on {when}'**
+  String registeredByOn(String name, String when);
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @registerWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Register walk-in'**
+  String get registerWalkIn;
+
+  /// No description provided for @findPatientToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the patient to book for'**
+  String get findPatientToBook;
+
+  /// No description provided for @searchPatientHintPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient ID, name or phone number'**
+  String get searchPatientHintPhone;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @noPatientsRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients registered yet.'**
+  String get noPatientsRegistered;
+
+  /// No description provided for @noPatientFoundWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No patient found. Check the spelling, or register them as a walk-in.'**
+  String get noPatientFoundWalkIn;
+
+  /// No description provided for @recentlyRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently registered'**
+  String get recentlyRegistered;
+
+  /// No description provided for @foundCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} found'**
+  String foundCount(int count);
+
+  /// No description provided for @walkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in'**
+  String get walkIn;
+
+  /// No description provided for @previousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// No description provided for @nextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// No description provided for @noAppointmentsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No appointments on this day.'**
+  String get noAppointmentsDay;
+
+  /// No description provided for @searchMyPatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Search my patients'**
+  String get searchMyPatients;
+
+  /// No description provided for @noPatientsDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients yet. A patient appears here once they book an appointment with you.'**
+  String get noPatientsDoctor;
+
+  /// No description provided for @noPatientMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your patients match this search.'**
+  String get noPatientMatch;
+
+  /// No description provided for @allergyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergy warning'**
+  String get allergyWarning;
+
+  /// No description provided for @matchesAllergy.
+  ///
+  /// In en, this message translates to:
+  /// **'{medicine} matches allergy \"{allergen}\"'**
+  String matchesAllergy(String medicine, String allergen);
+
+  /// No description provided for @severityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity: {severity}'**
+  String severityLine(String severity);
+
+  /// No description provided for @reactionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaction: {reaction}'**
+  String reactionLine(String reaction);
+
+  /// No description provided for @allergyWarningHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to change the prescription, or save anyway if you are sure. Saving anyway is recorded in the activity history.'**
+  String get allergyWarningHelp;
+
+  /// No description provided for @saveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get saveAnyway;
+
+  /// No description provided for @visitField.
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, medicine{medicine name} dosage{dosage} frequency{frequency} diagnosis{diagnosis} other{value}}'**
+  String visitField(String key);
+
+  /// No description provided for @medicineNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine {number}'**
+  String medicineNumber(int number);
+
+  /// No description provided for @removeMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove medicine'**
+  String get removeMedicine;
+
+  /// No description provided for @howOftenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Twice a day'**
+  String get howOftenHint;
+
+  /// No description provided for @daysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get daysLabel;
+
+  /// No description provided for @daysRange.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 3650'**
+  String get daysRange;
+
+  /// No description provided for @instructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get instructionsLabel;
+
+  /// No description provided for @instructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After meals'**
+  String get instructionsHint;
+
+  /// No description provided for @newVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'New visit'**
+  String get newVisit;
+
+  /// No description provided for @correctVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct visit'**
+  String get correctVisit;
+
+  /// No description provided for @noRecordedAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded allergies'**
+  String get noRecordedAllergies;
+
+  /// No description provided for @correctingVisitOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Correcting the visit on {when}'**
+  String correctingVisitOn(String when);
+
+  /// No description provided for @correctingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The original visit is kept as it is. This new entry is saved next to it and marked as its correction.'**
+  String get correctingHelp;
+
+  /// No description provided for @relatedConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Related conditions'**
+  String get relatedConditions;
+
+  /// No description provided for @noLongTermConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient has no recorded long-term conditions.'**
+  String get noLongTermConditions;
+
+  /// No description provided for @addMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add medicine'**
+  String get addMedicine;
+
+  /// No description provided for @saveVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save visit'**
+  String get saveVisit;
+
+  /// No description provided for @visitsPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction.'**
+  String get visitsPermanent;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
 import '../../utils/validators.dart';
@@ -98,8 +99,8 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
       appBar: AppBar(
         title: Text(
           _isEdit
-              ? 'Edit ${widget.existing!.roleLabel.toLowerCase()}'
-              : 'Add staff account',
+              ? context.t.editItem(widget.existing!.roleLabel.toLowerCase())
+              : context.t.addStaffAccount,
         ),
       ),
       body: Align(
@@ -114,16 +115,16 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 if (_error != null) MessageBox(message: _error!),
                 if (!_isEdit) ...[
                   SegmentedButton<String>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: 'doctor',
-                        label: Text('Doctor'),
-                        icon: Icon(Icons.medical_services_outlined),
+                        label: Text(context.t.roleName('doctor')),
+                        icon: const Icon(Icons.medical_services_outlined),
                       ),
                       ButtonSegment(
                         value: 'receptionist',
-                        label: Text('Receptionist'),
-                        icon: Icon(Icons.support_agent_outlined),
+                        label: Text(context.t.roleName('receptionist')),
+                        icon: const Icon(Icons.support_agent_outlined),
                       ),
                     ],
                     selected: {_role},
@@ -137,9 +138,9 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 ],
                 TextFormField(
                   controller: _name,
-                  decoration: const InputDecoration(
-                    labelText: 'Full name',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t.fullName,
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.words,
                   validator: Validators.fullName,
@@ -147,9 +148,9 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _email,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t.email,
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (v) {
@@ -158,7 +159,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                     // The server needs an email or a phone number.
                     if ((v ?? '').trim().isEmpty &&
                         _phone.text.trim().isEmpty) {
-                      return 'Enter an email or a phone number';
+                      return context.t.enterEmailOrPhoneStaff;
                     }
                     return null;
                   },
@@ -166,10 +167,10 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Phone number',
+                  decoration: InputDecoration(
+                    labelText: context.t.phoneNumber,
                     hintText: '03001234567',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.phone,
                   validator: Validators.phone,
@@ -178,36 +179,34 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _specialization,
-                    decoration: const InputDecoration(
-                      labelText: 'Specialization',
-                      hintText: 'e.g. General physician, Cardiology',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.t.specialization,
+                      hintText: context.t.specializationHint,
+                      border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.sentences,
                     validator: (v) =>
-                        Validators.required(v, 'Enter the specialization'),
+                        Validators.required(v, context.t.enterSpecialization),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _license,
-                    decoration: const InputDecoration(
-                      labelText: 'Licence number (PMDC)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.t.licenceNumber,
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (v) =>
-                        Validators.required(v, 'Enter the licence number'),
+                        Validators.required(v, context.t.enterLicence),
                   ),
                 ],
                 if (!_isEdit) ...[
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _password,
-                    decoration: const InputDecoration(
-                      labelText: 'First password',
-                      helperText:
-                          'Give this to the person. At least 8 '
-                          'characters.',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.t.firstPassword,
+                      helperText: context.t.firstPasswordHelp,
+                      border: const OutlineInputBorder(),
                     ),
                     validator: Validators.password,
                   ),
@@ -223,7 +222,11 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text(_isEdit ? 'Save changes' : 'Create account'),
+                        : Text(
+                            _isEdit
+                                ? context.t.saveChanges
+                                : context.t.createAccountButton,
+                          ),
                   ),
                 ),
               ],

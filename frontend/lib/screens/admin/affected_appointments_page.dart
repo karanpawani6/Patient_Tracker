@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../models/doctor.dart';
 import '../../services/api_service.dart';
@@ -36,34 +37,39 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
   }
 
   static String _when(Appointment a) =>
-      '${Dates.displayWithWeekday(a.startTime)}, ${Dates.time(a.startTime)}';
+      '${Dates.displayWithWeekday(a.startTime)}${L10n.isUrdu ? '،' : ','} '
+      '${Dates.time(a.startTime)}';
 
   Future<void> _cancel(Appointment a) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this appointment?'),
+        title: Text(context.t.cancelAppointmentTitle),
         content: Text(
-          '${a.patientName} (${a.patientCode}) with '
-          'Dr. ${a.doctorName}, ${_when(a)}. The patient sees it as '
-          'cancelled and can book again.',
+          context.t.adminCancelBody(
+            L10n.iso(a.patientName),
+            L10n.iso(a.patientCode),
+            L10n.iso(a.doctorName),
+            _when(a),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
+            child: Text(context.t.keepIt),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel appointment'),
+            child: Text(context.t.cancelAppointment),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
+    final done = context.t.appointmentCancelled;
     try {
       await context.read<ApiService>().cancelAppointment(a.id);
-      _show('Appointment cancelled');
+      _show(done);
     } on ApiException catch (e) {
       _show(e.message);
     }
@@ -76,10 +82,7 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
       builder: (_) => _MoveDialog(appointment: a),
     );
     if (moved == null || !mounted) return;
-    _show(
-      'Moved to Dr. $moved. The patient will be reminded with the new '
-      'doctor.',
-    );
+    _show(context.t.movedTo(L10n.iso(moved)));
     _reload();
   }
 
@@ -101,7 +104,7 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: _reload,
-                  child: const Text('Try again'),
+                  child: Text(context.t.tryAgain),
                 ),
               ],
             ),
@@ -121,13 +124,12 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(
-                    'Appointments that need attention',
+                    context.t.needAttention,
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Upcoming bookings whose doctor is on leave, deactivated '
-                    'or no longer works at that time.',
+                    context.t.needAttentionHelp,
                     style: TextStyle(color: theme.colorScheme.outline),
                   ),
                   const SizedBox(height: 12),
@@ -142,10 +144,7 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                             color: theme.colorScheme.primary,
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Nothing to do: every booking can go '
-                            'ahead.',
-                          ),
+                          Text(context.t.nothingToDo),
                         ],
                       ),
                     ),
@@ -166,7 +165,7 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    item.problem,
+                                    L10n.server(item.problem),
                                     style: TextStyle(
                                       color: theme.colorScheme.error,
                                       fontWeight: FontWeight.w600,
@@ -181,13 +180,15 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                               style: theme.textTheme.titleSmall,
                             ),
                             Text(
-                              '${item.appointment.patientName} '
-                              '(${item.appointment.patientCode}) with '
-                              'Dr. ${item.appointment.doctorName}',
+                              context.t.patientWithDoctor(
+                                L10n.iso(item.appointment.patientName),
+                                L10n.iso(item.appointment.patientCode),
+                                L10n.iso(item.appointment.doctorName),
+                              ),
                             ),
                             if (item.appointment.reason != null)
                               Text(
-                                'Reason: ${item.appointment.reason}',
+                                context.t.reasonLine(item.appointment.reason!),
                                 style: TextStyle(
                                   color: theme.colorScheme.outline,
                                 ),
@@ -200,11 +201,11 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                                 FilledButton.tonalIcon(
                                   onPressed: () => _move(item.appointment),
                                   icon: const Icon(Icons.swap_horiz),
-                                  label: const Text('Move to another doctor'),
+                                  label: Text(context.t.moveToAnotherDoctor),
                                 ),
                                 OutlinedButton(
                                   onPressed: () => _cancel(item.appointment),
-                                  child: const Text('Cancel'),
+                                  child: Text(context.t.cancel),
                                 ),
                               ],
                             ),
@@ -269,7 +270,7 @@ class _MoveDialogState extends State<_MoveDialog> {
     final theme = Theme.of(context);
     final a = widget.appointment;
     return AlertDialog(
-      title: const Text('Move to another doctor'),
+      title: Text(context.t.moveToAnotherDoctor),
       content: SizedBox(
         width: 420,
         child: FutureBuilder<List<DoctorChoice>>(
@@ -288,16 +289,16 @@ class _MoveDialogState extends State<_MoveDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${a.patientName}, '
-                  '${Dates.displayWithWeekday(a.startTime)} at '
-                  '${Dates.time(a.startTime)}. Same time, new doctor.',
+                  context.t.moveDialogIntro(
+                    L10n.iso(a.patientName),
+                    Dates.displayWithWeekday(a.startTime),
+                    Dates.time(a.startTime),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (choices.isEmpty)
                   Text(
-                    'No other doctor is free at that time. Cancel the '
-                    'appointment instead, so the patient can book another '
-                    'time.',
+                    context.t.noOtherDoctorFree,
                     style: TextStyle(color: theme.colorScheme.error),
                   )
                 else
@@ -314,10 +315,12 @@ class _MoveDialogState extends State<_MoveDialog> {
                         for (final c in choices)
                           RadioListTile<int>(
                             value: c.id,
-                            title: Text('Dr. ${c.fullName}'),
+                            title: Text(
+                              context.t.doctorName(L10n.iso(c.fullName)),
+                            ),
                             subtitle: Text(
                               c.sameSpecialization
-                                  ? '${c.specialization} (same as before)'
+                                  ? context.t.sameAsBefore(c.specialization)
                                   : c.specialization,
                             ),
                           ),
@@ -339,11 +342,11 @@ class _MoveDialogState extends State<_MoveDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.t.cancel),
         ),
         FilledButton(
           onPressed: _chosen == null || _saving ? null : _save,
-          child: const Text('Move'),
+          child: Text(context.t.move),
         ),
       ],
     );

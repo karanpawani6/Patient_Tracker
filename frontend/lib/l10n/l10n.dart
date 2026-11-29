@@ -96,6 +96,39 @@ class L10n {
       'You have already rated this visit': () => t.srvAlreadyRated,
       'You have not created your patient profile yet': () => t.srvNoProfileYet,
       'Your profile already exists': () => t.srvProfileExists,
+      // Admin, reception and doctor screens (Step 9D).
+      "The doctor's account is deactivated": () => t.srvDoctorDeactivated,
+      'The doctor is on leave that day': () => t.srvDoctorOnLeave,
+      "Outside the doctor's working hours": () => t.srvOutsideHours,
+      'Staff account not found': () => t.srvStaffNotFound,
+      'This record is already archived': () => t.srvAlreadyArchived,
+      'This record is not archived': () => t.srvNotArchived,
+      'This doctor does not work at that time': () => t.srvDoctorNotWorking,
+      'This doctor already has an appointment at that time': () =>
+          t.srvDoctorBusy,
+      'This is already the doctor': () => t.srvAlreadyDoctor,
+      'No upcoming booked appointment with this id': () =>
+          t.srvNoUpcomingBooking,
+      'Leave not found': () => t.srvLeaveNotFound,
+      'This leave is already over': () => t.srvLeaveOver,
+      'Another doctor already has this licence number': () => t.srvLicenceTaken,
+      'A doctor needs a specialization and a licence number': () =>
+          t.srvDoctorNeedsDetails,
+      "Complete this doctor's specialization and licence first (Edit)": () =>
+          t.srvCompleteDoctorFirst,
+      'Each day can appear only once': () => t.srvDayOnce,
+      'Patient or caregiver account not found': () => t.srvAccountNotFound,
+      'You can only edit walk-in patients you registered': () =>
+          t.srvOnlyOwnWalkIns,
+      'Your doctor profile is incomplete. Ask an admin to finish it': () =>
+          t.srvDoctorProfileIncomplete,
+      'The visit to correct was not found for this patient': () =>
+          t.srvCorrectedVisitMissing,
+      'Some linked conditions do not belong to this patient': () =>
+          t.srvConditionsNotPatients,
+      'This patient may already be registered': () => t.srvMayBeRegistered,
+      'A prescribed medicine matches a recorded allergy': () =>
+          t.srvMedicineMatchesAllergy,
     };
     final found = known[key];
     if (found != null) return found();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/doctor.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
@@ -60,7 +61,9 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: current,
-      helpText: '${weekdayName(day)}: ${isStart ? 'starts at' : 'ends at'}',
+      helpText: isStart
+          ? context.t.startsAt(weekdayName(day))
+          : context.t.endsAt(weekdayName(day)),
     );
     if (picked == null) return;
     setState(() {
@@ -77,9 +80,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       final d = _days[day];
       if (d.works && _minutes(d.end) <= _minutes(d.start)) {
         setState(() {
-          _error =
-              '${weekdayName(day)}: the end time must be after the '
-              'start time.';
+          _error = context.t.endAfterStart(weekdayName(day));
         });
         return;
       }
@@ -110,7 +111,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text('Working hours: ${widget.doctor.displayName}'),
+        title: Text(context.t.workingHoursFor(widget.doctor.displayName)),
       ),
       body: FutureBuilder<void>(
         future: _loading,
@@ -130,9 +131,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                 children: [
                   if (_error != null) MessageBox(message: _error!),
                   Text(
-                    'Patients can book 30-minute appointments inside these '
-                    'hours. Bookings already made are not changed; any '
-                    'outside the new hours appear under Appointments.',
+                    context.t.workingHoursHelp,
                     style: TextStyle(color: theme.colorScheme.outline),
                   ),
                   const SizedBox(height: 12),
@@ -170,7 +169,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                               ),
                             ] else
                               Text(
-                                'Not working',
+                                context.t.notWorking,
                                 style: TextStyle(
                                   color: theme.colorScheme.outline,
                                 ),
@@ -182,9 +181,9 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Save working hours'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(context.t.saveWorkingHours),
                     ),
                   ),
                 ],

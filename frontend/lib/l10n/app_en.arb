@@ -772,5 +772,593 @@
         "type": "int"
       }
     }
-  }
+  },
+  "staffCreated": "{role} account created for {name}",
+  "@staffCreated": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changesSaved": "Changes saved",
+  "deactivateTitle": "Deactivate {name}?",
+  "@deactivateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activateTitle": "Activate {name}?",
+  "@activateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivateBody": "{name} will be logged out and cannot log in. Nothing they entered is deleted, and you can activate the account again later.",
+  "@deactivateBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivateDoctorAppointments": "This doctor has {count, plural, =1{1 upcoming appointment} other{{count} upcoming appointments}}. They will appear under Appointments, where you can cancel them or move them to another doctor.",
+  "@deactivateDoctorAppointments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activateBody": "{name} will be able to log in again.",
+  "@activateBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivate": "Deactivate",
+  "activate": "Activate",
+  "isDeactivated": "{name} is deactivated",
+  "@isDeactivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isActiveAgain": "{name} is active again",
+  "@isActiveAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursSaved": "Working hours saved for {name}. Any bookings outside them appear under Appointments.",
+  "@hoursSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffPasswordSet": "New password set for {name}. Give it to them in person.",
+  "@staffPasswordSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addStaff": "Add staff",
+  "searchStaff": "Search staff",
+  "searchStaffHint": "Name, email or phone",
+  "filterAll": "All",
+  "staffDoctors": "Doctors",
+  "staffReceptionists": "Receptionists",
+  "noStaffFound": "No staff accounts found.",
+  "upcomingCount": "{count} upcoming",
+  "@upcomingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deactivatedTag": "DEACTIVATED",
+  "workingHours": "Working hours",
+  "leave": "Leave",
+  "setNewPassword": "Set new password",
+  "addStaffAccount": "Add staff account",
+  "enterEmailOrPhoneStaff": "Enter an email or a phone number",
+  "specialization": "Specialization",
+  "specializationHint": "e.g. General physician, Cardiology",
+  "enterSpecialization": "Enter the specialization",
+  "licenceNumber": "Licence number (PMDC)",
+  "enterLicence": "Enter the licence number",
+  "firstPassword": "First password",
+  "firstPasswordHelp": "Give this to the person. At least 8 characters.",
+  "newPasswordFor": "New password for {name}",
+  "@newPasswordFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newPasswordHelp": "At least 8 characters. Also unlocks the account.",
+  "setPassword": "Set password",
+  "startsAt": "{day}: starts at",
+  "@startsAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "endsAt": "{day}: ends at",
+  "@endsAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "endAfterStart": "{day}: the end time must be after the start time.",
+  "@endAfterStart": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "workingHoursFor": "Working hours: {name}",
+  "@workingHoursFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workingHoursHelp": "Patients can book 30-minute appointments inside these hours. Bookings already made are not changed; any outside the new hours appear under Appointments.",
+  "saveWorkingHours": "Save working hours",
+  "daysAway": "Days {name} is away",
+  "@daysAway": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveAdded": "Leave added. Check Appointments for bookings on these days.",
+  "removeLeaveTitle": "Remove this leave?",
+  "removeLeaveBody": "{name} can be booked again on {dates}.",
+  "@removeLeaveBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveRemoved": "Leave removed",
+  "leaveFor": "Leave: {name}",
+  "@leaveFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addLeave": "Add leave",
+  "noLeavePlanned": "No leave planned.",
+  "leaveReasonHint": "e.g. Sick, conference",
+  "leaveReasonHelp": "Only admins see the reason.",
+  "adminPasswordSet": "New password set for {name}. Give it to them only after checking who they are.",
+  "@adminPasswordSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveRecordTitle": "Archive {name}'s record?",
+  "@archiveRecordTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveNothingDeleted": "Nothing is deleted. The record is hidden from everyone except admins and can no longer be changed.",
+  "archiveNoLogin": "The patient will not be able to log in.",
+  "archiveCancelsAppointments": "Their {count, plural, =1{1 upcoming appointment} other{{count} upcoming appointments}} will be cancelled.",
+  "@archiveCancelsAppointments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archiveCanRestore": "You can restore the record later.",
+  "archive": "Archive",
+  "recordArchived": "{name}'s record was archived.",
+  "@recordArchived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordArchivedCancelled": "{name}'s record was archived and {count, plural, =1{1 appointment was} other{{count} appointments were}} cancelled.",
+  "@recordArchivedCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordRestored": "{name}'s record was restored. Cancelled appointments stay cancelled.",
+  "@recordRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRestoredLogin": "{name}'s record was restored and they can log in again. Cancelled appointments stay cancelled.",
+  "@recordRestoredLogin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchCaregivers": "Search caregivers",
+  "searchPatients": "Search patients",
+  "searchPatientsHintAdmin": "Patient ID, name, phone or email",
+  "viewArchived": "Archived",
+  "noPatientsFound": "No patients found.",
+  "noArchivedRecords": "No archived records.",
+  "noCaregiverAccounts": "No caregiver accounts found.",
+  "walkInNoApp": "Walk-in, no app account",
+  "archivedTag": "ARCHIVED",
+  "openRecord": "Open record",
+  "restoreRecord": "Restore record",
+  "archiveRecord": "Archive record",
+  "caregiverOf": "Caregiver of {count, plural, =1{1 patient} other{{count} patients}}",
+  "@caregiverOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCancelBody": "{patient} ({code}) with Dr. {doctor}, {when}. The patient sees it as cancelled and can book again.",
+  "@adminCancelBody": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "movedTo": "Moved to Dr. {name}. The patient will be reminded with the new doctor.",
+  "@movedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "needAttention": "Appointments that need attention",
+  "needAttentionHelp": "Upcoming bookings whose doctor is on leave, deactivated or no longer works at that time.",
+  "nothingToDo": "Nothing to do: every booking can go ahead.",
+  "patientWithDoctor": "{patient} ({code}) with Dr. {doctor}",
+  "@patientWithDoctor": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToAnotherDoctor": "Move to another doctor",
+  "moveDialogIntro": "{patient}, {day} at {time}. Same time, new doctor.",
+  "@moveDialogIntro": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noOtherDoctorFree": "No other doctor is free at that time. Cancel the appointment instead, so the patient can book another time.",
+  "sameAsBefore": "{specialization} (same as before)",
+  "@sameAsBefore": {
+    "placeholders": {
+      "specialization": {
+        "type": "String"
+      }
+    }
+  },
+  "move": "Move",
+  "avgPerDoctor": "Average rating per doctor",
+  "noDoctorsYet": "No doctors yet.",
+  "allRatings": "All ratings",
+  "ratingsFor": "Ratings for Dr. {name}",
+  "@ratingsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showAll": "Show all",
+  "noRatingsYet": "No ratings yet.",
+  "noRatings": "No ratings",
+  "ratingsCount": "{count, plural, =1{1 rating} other{{count} ratings}}",
+  "@ratingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedbackVisitLine": "{patient} ({code}) · visit on {date} with Dr. {doctor}",
+  "@feedbackVisitLine": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "srvDoctorDeactivated": "The doctor's account is deactivated",
+  "srvDoctorOnLeave": "The doctor is on leave that day",
+  "srvOutsideHours": "Outside the doctor's working hours",
+  "srvStaffNotFound": "Staff account not found",
+  "srvAlreadyArchived": "This record is already archived",
+  "srvNotArchived": "This record is not archived",
+  "srvDoctorNotWorking": "This doctor does not work at that time",
+  "srvDoctorBusy": "This doctor already has an appointment at that time",
+  "srvAlreadyDoctor": "This is already the doctor",
+  "srvNoUpcomingBooking": "No upcoming booked appointment with this id",
+  "srvLeaveNotFound": "Leave not found",
+  "srvLeaveOver": "This leave is already over",
+  "srvLicenceTaken": "Another doctor already has this licence number",
+  "srvDoctorNeedsDetails": "A doctor needs a specialization and a licence number",
+  "srvCompleteDoctorFirst": "Complete this doctor's specialization and licence first (Edit).",
+  "srvDayOnce": "Each day can appear only once",
+  "srvAccountNotFound": "Patient or caregiver account not found",
+  "srvOnlyOwnWalkIns": "You can only edit walk-in patients you registered",
+  "srvDoctorProfileIncomplete": "Your doctor profile is incomplete. Ask an admin to finish it.",
+  "srvCorrectedVisitMissing": "The visit to correct was not found for this patient",
+  "srvConditionsNotPatients": "Some linked conditions do not belong to this patient",
+  "srvMayBeRegistered": "This patient may already be registered",
+  "srvMedicineMatchesAllergy": "A prescribed medicine matches a recorded allergy",
+  "logUser": "User",
+  "logUserHint": "Name or email",
+  "logPatient": "Patient",
+  "logPatientHint": "Patient ID or name",
+  "onlyRefused": "Only refused attempts",
+  "userChip": "User: {label}",
+  "@userChip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "patientChip": "Patient: {label}",
+  "@patientChip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noLogMatch": "No log entries match.",
+  "loadMore": "Load more",
+  "endOfLog": "End of the log",
+  "logWhen": "When",
+  "logWho": "Who",
+  "logWhat": "What",
+  "logDetails": "Details",
+  "logIp": "IP address",
+  "logCode": "Code",
+  "onlyThisUser": "Only this user",
+  "onlyThisPatient": "Only this patient",
+  "savedChangesFor": "Saved changes for {name}",
+  "@savedChangesFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentsFor": "Appointments: {name}",
+  "@appointmentsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "patientRegistered": "Patient registered",
+  "copy": "Copy",
+  "patientIdCopied": "Patient ID copied",
+  "giveIdToPatient": "Give this ID to the patient for future visits.",
+  "dobLine": "Date of birth: {date} ({info})",
+  "@dobLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "info": {
+        "type": "String"
+      }
+    }
+  },
+  "emailLine": "Email: {email}",
+  "@emailLine": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "addressLine": "Address: {address}",
+  "@addressLine": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "usesApp": "Uses the app",
+  "walkInPatientNoApp": "Walk-in patient (no app account)",
+  "registeredByOn": "Registered by {name} on {when}",
+  "@registeredByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "close": "Close",
+  "registerWalkIn": "Register walk-in",
+  "findPatientToBook": "Find the patient to book for",
+  "searchPatientHintPhone": "Patient ID, name or phone number",
+  "clear": "Clear",
+  "noPatientsRegistered": "No patients registered yet.",
+  "noPatientFoundWalkIn": "No patient found. Check the spelling, or register them as a walk-in.",
+  "recentlyRegistered": "Recently registered",
+  "foundCount": "{count} found",
+  "@foundCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "walkIn": "Walk-in",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "noAppointmentsDay": "No appointments on this day.",
+  "searchMyPatients": "Search my patients",
+  "noPatientsDoctor": "No patients yet. A patient appears here once they book an appointment with you.",
+  "noPatientMatch": "None of your patients match this search.",
+  "allergyWarning": "Allergy warning",
+  "matchesAllergy": "{medicine} matches allergy \"{allergen}\"",
+  "@matchesAllergy": {
+    "placeholders": {
+      "medicine": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "severityLine": "Severity: {severity}",
+  "@severityLine": {
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "reactionLine": "Reaction: {reaction}",
+  "@reactionLine": {
+    "placeholders": {
+      "reaction": {
+        "type": "String"
+      }
+    }
+  },
+  "allergyWarningHelp": "Go back to change the prescription, or save anyway if you are sure. Saving anyway is recorded in the activity history.",
+  "saveAnyway": "Save anyway",
+  "visitField": "{key, select, medicine{medicine name} dosage{dosage} frequency{frequency} diagnosis{diagnosis} other{value}}",
+  "@visitField": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineNumber": "Medicine {number}",
+  "@medicineNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "removeMedicine": "Remove medicine",
+  "howOftenHint": "Twice a day",
+  "daysLabel": "Days",
+  "daysRange": "1 to 3650",
+  "instructionsLabel": "Instructions",
+  "instructionsHint": "After meals",
+  "newVisit": "New visit",
+  "correctVisit": "Correct visit",
+  "noRecordedAllergies": "No recorded allergies",
+  "correctingVisitOn": "Correcting the visit on {when}",
+  "@correctingVisitOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "correctingHelp": "The original visit is kept as it is. This new entry is saved next to it and marked as its correction.",
+  "relatedConditions": "Related conditions",
+  "noLongTermConditions": "The patient has no recorded long-term conditions.",
+  "addMedicine": "Add medicine",
+  "saveVisit": "Save visit",
+  "visitsPermanent": "Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction."
 }

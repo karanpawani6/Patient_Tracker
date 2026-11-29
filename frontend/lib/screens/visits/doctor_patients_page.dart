@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
 import '../records/patient_record_view.dart';
@@ -76,12 +77,12 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                 onChanged: _onSearchChanged,
                 onSubmitted: (_) => _reload(),
                 decoration: InputDecoration(
-                  labelText: 'Search my patients',
-                  hintText: 'Patient ID, name or phone number',
+                  labelText: context.t.searchMyPatients,
+                  hintText: context.t.searchPatientHintPhone,
                   prefixIcon: const Icon(Icons.search),
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
-                    tooltip: 'Clear',
+                    tooltip: context.t.clear,
                     icon: const Icon(Icons.clear),
                     onPressed: () {
                       _search.clear();
@@ -108,9 +109,8 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           _search.text.trim().isEmpty
-                              ? 'No patients yet. A patient appears here '
-                                    'once they book an appointment with you.'
-                              : 'None of your patients match this search.',
+                              ? context.t.noPatientsDoctor
+                              : context.t.noPatientMatch,
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -131,7 +131,9 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                             child: Text(p.fullName[0].toUpperCase()),
                           ),
                           title: Text(p.fullName),
-                          subtitle: Text('${p.patientCode} · ${p.shortInfo}'),
+                          subtitle: Text(
+                            '${L10n.iso(p.patientCode)} · ${p.shortInfo}',
+                          ),
                           trailing: Icon(
                             Icons.chevron_right,
                             color: theme.colorScheme.outline,

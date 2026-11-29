@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/doctor.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
@@ -40,7 +41,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
       context: context,
       firstDate: today,
       lastDate: today.add(const Duration(days: 365)),
-      helpText: 'Days ${widget.doctor.displayName} is away',
+      helpText: context.t.daysAway(widget.doctor.displayName),
     );
     if (range == null || !mounted) return;
     final reason = await showDialog<String>(
@@ -48,6 +49,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
       builder: (_) => const _ReasonDialog(),
     );
     if (reason == null || !mounted) return; // cancelled
+    final done = context.t.leaveAdded;
     try {
       await context.read<ApiService>().addLeave(
         widget.doctor.id,
@@ -55,7 +57,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
         range.end,
         reason: reason.isEmpty ? null : reason,
       );
-      _show('Leave added. Check Appointments for bookings on these days.');
+      _show(done);
     } on ApiException catch (e) {
       _show(e.message);
     }
@@ -66,27 +68,27 @@ class _LeavesScreenState extends State<LeavesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove this leave?'),
+        title: Text(context.t.removeLeaveTitle),
         content: Text(
-          '${widget.doctor.displayName} can be booked again on '
-          '${_range(leave)}.',
+          context.t.removeLeaveBody(widget.doctor.displayName, _range(leave)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
+            child: Text(context.t.keepIt),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
+            child: Text(context.t.remove),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
+    final done = context.t.leaveRemoved;
     try {
       await context.read<ApiService>().removeLeave(leave.id!);
-      _show('Leave removed');
+      _show(done);
     } on ApiException catch (e) {
       _show(e.message);
     }
@@ -95,17 +97,21 @@ class _LeavesScreenState extends State<LeavesScreen> {
 
   static String _range(Leave l) => l.startDate == l.endDate
       ? Dates.displayWithWeekday(l.startDate)
-      : '${Dates.displayWithWeekday(l.startDate)} to '
-            '${Dates.displayWithWeekday(l.endDate)}';
+      : L10n.current.dateRange(
+          Dates.displayWithWeekday(l.startDate),
+          Dates.displayWithWeekday(l.endDate),
+        );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Leave: ${widget.doctor.displayName}')),
+      appBar: AppBar(
+        title: Text(context.t.leaveFor(widget.doctor.displayName)),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.event_busy_outlined),
-        label: const Text('Add leave'),
+        label: Text(context.t.addLeave),
       ),
       body: FutureBuilder<List<Leave>>(
         future: _future,
@@ -118,7 +124,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
           }
           final leaves = snapshot.data!;
           if (leaves.isEmpty) {
-            return const Center(child: Text('No leave planned.'));
+            return Center(child: Text(context.t.noLeavePlanned));
           }
           return Align(
             alignment: Alignment.topCenter,
@@ -135,7 +141,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                         subtitle: l.reason == null ? null : Text(l.reason!),
                         trailing: TextButton(
                           onPressed: () => _remove(l),
-                          child: const Text('Remove'),
+                          child: Text(context.t.remove),
                         ),
                       ),
                     ),
@@ -170,25 +176,25 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Reason (optional)'),
+      title: Text(context.t.reasonOptional),
       content: TextField(
         controller: _reason,
         autofocus: true,
         maxLength: 200,
-        decoration: const InputDecoration(
-          hintText: 'e.g. Sick, conference',
-          helperText: 'Only admins see the reason.',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          hintText: context.t.leaveReasonHint,
+          helperText: context.t.leaveReasonHelp,
+          border: const OutlineInputBorder(),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.t.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _reason.text.trim()),
-          child: const Text('Add leave'),
+          child: Text(context.t.addLeave),
         ),
       ],
     );

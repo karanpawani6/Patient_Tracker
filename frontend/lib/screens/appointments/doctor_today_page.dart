@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -70,7 +71,7 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Previous day',
+                    tooltip: context.t.previousDay,
                     onPressed: () => _moveDays(-1),
                     icon: const Icon(Icons.chevron_left),
                   ),
@@ -78,7 +79,9 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                     child: Column(
                       children: [
                         Text(
-                          isToday ? 'Today' : Dates.displayWithWeekday(_day),
+                          isToday
+                              ? context.t.navToday
+                              : Dates.displayWithWeekday(_day),
                           style: theme.textTheme.titleMedium,
                         ),
                         if (isToday)
@@ -95,10 +98,10 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                         _day = DateUtils.dateOnly(DateTime.now());
                         _reload();
                       },
-                      child: const Text('Today'),
+                      child: Text(context.t.navToday),
                     ),
                   IconButton(
-                    tooltip: 'Next day',
+                    tooltip: context.t.nextDay,
                     onPressed: () => _moveDays(1),
                     icon: const Icon(Icons.chevron_right),
                   ),
@@ -118,9 +121,7 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                   }
                   final list = snapshot.data!;
                   if (list.isEmpty) {
-                    return const Center(
-                      child: Text('No appointments on this day.'),
-                    );
+                    return Center(child: Text(context.t.noAppointmentsDay));
                   }
                   return RefreshIndicator(
                     onRefresh: () async {
@@ -143,7 +144,10 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                               ),
                             ),
                           ),
-                          title: Text('${a.patientName} · ${a.patientCode}'),
+                          title: Text(
+                            '${L10n.iso(a.patientName)} · '
+                            '${L10n.iso(a.patientCode)}',
+                          ),
                           subtitle: Text(
                             [a.statusLabel, ?a.reason].join(' · '),
                           ),
