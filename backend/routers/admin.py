@@ -61,7 +61,7 @@ from deps import require_roles
 from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
 from routers.reception import SUMMARY_COLUMNS
-from schedule import WEEKDAYS, clinic_today, is_bookable_slot, show_time
+from schedule import WEEKDAYS, clinic_today, clock, is_bookable_slot, show_time
 from schemas import (
     AdminPatientOut,
     AffectedAppointmentOut,
@@ -288,9 +288,9 @@ def load_doctor_account(conn: DB, user_id: int) -> dict:
 
 
 def hours_text(hours: list[dict]) -> str:
-    """'Mon 09:00-17:00, Wed 10:00-14:00' for the access log."""
+    """'Mon 9:00 AM-5:00 PM, Wed 10:00 AM-2:00 PM' for the access log."""
     return ", ".join(
-        f"{WEEKDAYS[h['weekday']][:3]} {h['start_time']:%H:%M}-{h['end_time']:%H:%M}"
+        f"{WEEKDAYS[h['weekday']][:3]} {clock(h['start_time'])}-{clock(h['end_time'])}"
         for h in sorted(hours, key=lambda h: h["weekday"])
     ) or "no working days"
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../services/api_service.dart';
@@ -129,18 +130,36 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                       await _future;
                     },
                     child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       itemCount: list.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final a = list[i];
                         final done = a.status == 'completed';
                         return ListTile(
-                          leading: SizedBox(
-                            width: 56,
+                          tileColor: tileColor(context),
+                          shape: tileShape(context),
+                          // The time on a small tile; grey once the visit
+                          // is done.
+                          leading: Container(
+                            width: 76,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: done
+                                  ? theme.colorScheme.surfaceContainerHigh
+                                  : theme.colorScheme.primaryContainer
+                                        .withAlpha(150),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             child: Text(
                               Dates.time(a.startTime),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: done ? theme.colorScheme.outline : null,
+                              maxLines: 1,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: done
+                                    ? theme.colorScheme.outline
+                                    : theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),

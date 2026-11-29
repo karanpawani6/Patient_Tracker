@@ -29,10 +29,17 @@ def clinic_today() -> date:
     return datetime.now(CLINIC_TZ).date()
 
 
+def clock(moment: datetime | time) -> str:
+    """'9:30 AM' / '5:00 PM': the 12-hour time people read. (The API and
+    the database keep 24-hour times; this is only for text people see.)"""
+    hour = moment.hour % 12 or 12
+    return f"{hour}:{moment.minute:02d} {'AM' if moment.hour < 12 else 'PM'}"
+
+
 def show_time(moment: datetime) -> str:
-    """'Mon 1 Dec 2026, 10:30' in clinic time, for the activity history."""
+    """'Mon 1 Dec 2026, 10:30 AM' in clinic time, for the activity history."""
     local = moment.astimezone(CLINIC_TZ)
-    return f"{local:%a} {local.day} {local:%b %Y}, {local:%H:%M}"
+    return f"{local:%a} {local.day} {local:%b %Y}, {clock(local)}"
 
 
 def working_hours(conn: DB, doctor_id: int, day: date) -> tuple[time, time] | None:

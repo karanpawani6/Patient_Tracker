@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../models/doctor.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
+import '../../utils/dates.dart';
 import '../../widgets/auth_form_layout.dart' show MessageBox;
 
 /// The admin sets a doctor's working days and hours (Step 8D). Patients
@@ -64,6 +65,11 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       helpText: isStart
           ? context.t.startsAt(weekdayName(day))
           : context.t.endsAt(weekdayName(day)),
+      // Always the 12-hour clock with AM/PM, whatever the phone's setting.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+        child: child!,
+      ),
     );
     if (picked == null) return;
     setState(() {
@@ -160,12 +166,22 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                             if (_days[day].works) ...[
                               TextButton(
                                 onPressed: () => _pickTime(day, true),
-                                child: Text(formatTime(_days[day].start)),
+                                child: Text(
+                                  Dates.clock(
+                                    _days[day].start.hour,
+                                    _days[day].start.minute,
+                                  ),
+                                ),
                               ),
                               const Text('–'),
                               TextButton(
                                 onPressed: () => _pickTime(day, false),
-                                child: Text(formatTime(_days[day].end)),
+                                child: Text(
+                                  Dates.clock(
+                                    _days[day].end.hour,
+                                    _days[day].end.minute,
+                                  ),
+                                ),
                               ),
                             ] else
                               Text(

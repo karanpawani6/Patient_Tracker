@@ -200,6 +200,11 @@ class _HomeShellState extends State<HomeShell> {
           ? null
           : NavigationBar(
               selectedIndex: index,
+              // With more than five sections (admin) the labels do not fit
+              // under every icon, so only the selected one is labelled.
+              labelBehavior: destinations.length > 5
+                  ? NavigationDestinationLabelBehavior.onlyShowSelected
+                  : null,
               onDestinationSelected: (i) => setState(() => _index = i),
               destinations: [
                 for (final d in destinations)

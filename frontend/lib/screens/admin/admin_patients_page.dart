@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/admin_accounts.dart';
 import '../../services/api_service.dart';
@@ -223,8 +224,9 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
                     );
                   }
                   return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) => switch (items[i]) {
                       final AdminPatient p => _patientTile(p),
                       final CaregiverAccount c => _caregiverTile(c),
@@ -244,6 +246,8 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     final theme = Theme.of(context);
     final muted = p.isArchived ? theme.colorScheme.outline : null;
     return ListTile(
+      tileColor: tileColor(context),
+      shape: tileShape(context),
       leading: CircleAvatar(child: Text(p.fullName[0].toUpperCase())),
       title: Text(p.fullName, style: TextStyle(color: muted)),
       subtitle: Text(
@@ -288,6 +292,8 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     final theme = Theme.of(context);
     final muted = c.isActive ? null : theme.colorScheme.outline;
     return ListTile(
+      tileColor: tileColor(context),
+      shape: tileShape(context),
       leading: Icon(
         Icons.family_restroom_outlined,
         color: muted ?? theme.colorScheme.primary,

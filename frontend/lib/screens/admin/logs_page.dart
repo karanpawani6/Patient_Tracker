@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/log_entry.dart';
 import '../../services/api_service.dart';
@@ -229,8 +230,9 @@ class _LogsPageState extends State<LogsPage> {
                           : Text(_error ?? context.t.noLogMatch),
                     )
                   : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       itemCount: _entries.length + 1,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         if (i == _entries.length) {
                           return Padding(
@@ -291,6 +293,8 @@ class _LogTile extends StatelessWidget {
     final theme = Theme.of(context);
     final (icon, color) = _iconFor(e.kind, theme.colorScheme);
     return ListTile(
+      tileColor: tileColor(context),
+      shape: tileShape(context),
       onTap: onTap,
       leading: Icon(icon, color: color),
       // "Test Doctor (Doctor) opened the record"

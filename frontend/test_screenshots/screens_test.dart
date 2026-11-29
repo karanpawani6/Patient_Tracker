@@ -19,7 +19,12 @@ import 'package:provider/provider.dart';
 import 'package:patient_tracker/l10n/l10n.dart';
 import 'package:patient_tracker/models/appointment.dart';
 import 'package:patient_tracker/models/caregiver_link.dart';
+import 'package:patient_tracker/models/admin_accounts.dart';
 import 'package:patient_tracker/models/doctor.dart';
+import 'package:patient_tracker/models/feedback.dart';
+import 'package:patient_tracker/models/log_entry.dart';
+import 'package:patient_tracker/models/patient_summary.dart';
+import 'package:patient_tracker/models/staff.dart';
 import 'package:patient_tracker/models/patient.dart';
 import 'package:patient_tracker/models/user.dart';
 import 'package:patient_tracker/models/visit.dart';
@@ -33,6 +38,7 @@ import 'package:patient_tracker/state/settings_provider.dart';
 import 'package:patient_tracker/theme.dart';
 
 import 'fake_data.dart';
+import 'fake_staff_data.dart';
 
 class _NoStorage extends TokenStorage {
   @override
@@ -93,6 +99,38 @@ class FakeApi extends ApiService {
   @override
   Future<List<CaregiverLink>> getCaregiverLinks() async =>
       [for (final c in caregiverLinksJson()) CaregiverLink.fromJson(c)];
+
+  @override
+  Future<List<PatientSummary>> searchPatients(String query) async =>
+      [for (final p in patientsJson()) PatientSummary.fromJson(p)];
+
+  @override
+  Future<List<PatientSummary>> searchMyPatients(String query) async =>
+      [for (final p in patientsJson().take(2)) PatientSummary.fromJson(p)];
+
+  @override
+  Future<List<Staff>> getStaff({String? role, String query = ''}) async =>
+      [for (final s in staffJson()) Staff.fromJson(s)];
+
+  @override
+  Future<List<AdminPatient>> getAdminPatients({
+    String query = '',
+    bool archived = false,
+  }) async => [for (final p in patientsJson()) AdminPatient.fromJson(p)];
+
+  @override
+  Future<List<AffectedAppointment>> getAffectedAppointments() async => [];
+
+  @override
+  Future<FeedbackOverview> getFeedbackOverview({int? doctorId}) async =>
+      FeedbackOverview.fromJson(feedbackJson());
+
+  @override
+  Future<List<LogEntry>> getLogs(
+    LogFilter filter, {
+    int? beforeId,
+    int limit = 100,
+  }) async => [for (final l in logsJson()) LogEntry.fromJson(l)];
 }
 
 Future<void> _loadFont(String family, List<String> files) async {
@@ -263,8 +301,21 @@ void main() {
     (t) => _shot(t, 'wide_patient_records', 'patient', const HomeShell(),
         wide: true),
   );
+  for (final (role, tabs) in [
+    ('doctor', ['today', 'patients', 'profile']),
+    ('receptionist', ['patients', 'appointments']),
+    ('admin', ['staff', 'patients', 'appointments', 'feedback', 'logs']),
+  ]) {
+    for (final (i, tab) in tabs.indexed) {
+      testWidgets(
+        '$role $tab',
+        (t) => _shot(t, '${role}_${i}_$tab', role, const HomeShell(), tab: i),
+      );
+    }
+  }
   testWidgets(
-    'doctor today',
-    (t) => _shot(t, 'doctor_0_today', 'doctor', const HomeShell()),
+    'admin wide',
+    (t) =>
+        _shot(t, 'wide_admin_staff', 'admin', const HomeShell(), wide: true),
   );
 }

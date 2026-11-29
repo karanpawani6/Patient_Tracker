@@ -35,6 +35,7 @@ from zoneinfo import ZoneInfo
 
 from db import DB, pool
 from mailer import send_email
+from schedule import clock
 
 CLINIC_TZ = ZoneInfo("Asia/Karachi")
 CHECK_SECONDS = int(os.getenv("REMINDER_CHECK_SECONDS", "300"))
@@ -90,9 +91,9 @@ CLAIM_24H = """
 
 
 def _when(moment: datetime) -> str:
-    """'Mon 30 Nov 2026 at 10:30' in clinic time."""
+    """'Mon 30 Nov 2026 at 10:30 AM' in clinic time."""
     local = moment.astimezone(CLINIC_TZ)
-    return f"{local:%a} {local.day} {local:%b %Y} at {local:%H:%M}"
+    return f"{local:%a} {local.day} {local:%b %Y} at {clock(local)}"
 
 
 def claim_due_reminders(conn: DB) -> list[dict]:

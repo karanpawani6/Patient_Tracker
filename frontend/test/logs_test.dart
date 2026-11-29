@@ -62,12 +62,18 @@ void main() {
     final list = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(find.text('Load more'), 500,
         scrollable: list);
+    // Fully on screen, not just its top edge, so the tap lands on it.
+    await tester.ensureVisible(find.text('Load more'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
     expect(api.calls.last.$2, 151); // older than the last row shown
 
     await tester.scrollUntilVisible(find.text('Load more'), 500,
         scrollable: list);
+    // Fully on screen, not just its top edge, so the tap lands on it.
+    await tester.ensureVisible(find.text('Load more'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('End of the log'), 500,

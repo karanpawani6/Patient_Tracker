@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
@@ -246,9 +247,9 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                     }
                     return ListView.separated(
                       // Bottom padding so the button never covers the last item.
-                      padding: const EdgeInsets.only(bottom: 96),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                       itemCount: patients.length + 1,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         if (i == 0) {
                           return Padding(
@@ -263,6 +264,8 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                         }
                         final p = patients[i - 1];
                         return ListTile(
+                          tileColor: tileColor(context),
+                          shape: tileShape(context),
                           leading: CircleAvatar(
                             child: Text(p.fullName[0].toUpperCase()),
                           ),

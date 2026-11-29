@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
@@ -212,15 +213,17 @@ class _StaffPageState extends State<StaffPage> {
                       return Center(child: Text(context.t.noStaffFound));
                     }
                     return ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 88),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                       itemCount: staff.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final s = staff[i];
                         final muted = s.isActive
                             ? null
                             : theme.colorScheme.outline;
                         return ListTile(
+                          tileColor: tileColor(context),
+                          shape: tileShape(context),
                           leading: Icon(
                             s.isDoctor
                                 ? Icons.medical_services_outlined

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
@@ -122,11 +123,14 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                       await _future;
                     },
                     child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       itemCount: patients.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
                         final p = patients[i];
                         return ListTile(
+                          tileColor: tileColor(context),
+                          shape: tileShape(context),
                           leading: CircleAvatar(
                             child: Text(p.fullName[0].toUpperCase()),
                           ),

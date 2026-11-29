@@ -70,17 +70,27 @@ class Dates {
   static String display(DateTime date) =>
       '${date.day} ${_month(date.month)} ${date.year}';
 
-  /// For people, with the time: "7 Mar 2026, 14:05" (local time).
+  /// For people, with the time: "7 Mar 2026, 2:05 PM" (local time).
   static String displayDateTime(DateTime date) {
     final d = date.toLocal();
     return '${display(d)}${L10n.isUrdu ? '،' : ','} ${time(d)}';
   }
 
-  /// Just the time: "09:30" (local time).
+  /// Just the time, 12-hour: "9:30 AM", "5:00 PM" (local time).
   static String time(DateTime date) {
     final d = date.toLocal();
-    return '${d.hour.toString().padLeft(2, '0')}:'
-        '${d.minute.toString().padLeft(2, '0')}';
+    return clock(d.hour, d.minute);
+  }
+
+  /// A 12-hour clock time from hour (0-23) and minute: 0:00 is "12:00 AM",
+  /// 12:30 is "12:30 PM", 23:00 is "11:00 PM". Only for showing; the API
+  /// gets 24-hour times. In Urdu it is kept as one left-to-right island so
+  /// "PM" stays after the numbers.
+  static String clock(int hour, int minute) {
+    final h = hour % 12 == 0 ? 12 : hour % 12;
+    final text =
+        '$h:${minute.toString().padLeft(2, '0')} ${hour < 12 ? 'AM' : 'PM'}';
+    return L10n.isUrdu ? '\u2066$text\u2069' : text;
   }
 
   /// "Mon 30 Nov 2026" / "پیر 30 نومبر 2026" (local time).

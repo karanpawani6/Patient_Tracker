@@ -41,7 +41,9 @@ class WorkingHours {
   String get dayName => weekdayName(weekday);
 
   /// "10:00 – 14:00".
-  String get timeRange => '${formatTime(start)} – ${formatTime(end)}';
+  String get timeRange =>
+      '${Dates.clock(start.hour, start.minute)} – '
+      '${Dates.clock(end.hour, end.minute)}';
 }
 
 /// A period a doctor is away (`LeaveOut`). [reason] and [id] only reach the

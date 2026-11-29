@@ -127,3 +127,15 @@ TextStyle? captionStyle(BuildContext context) {
     fontWeight: FontWeight.w600,
   );
 }
+
+/// A list row drawn as its own white card: used by the staff lists
+/// (patients, staff, logs, the doctor's day) with small gaps between rows.
+Color tileColor(BuildContext context) =>
+    Theme.of(context).colorScheme.surfaceContainerLowest;
+
+ShapeBorder tileShape(BuildContext context) => RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(14),
+  side: BorderSide(
+    color: Theme.of(context).colorScheme.outlineVariant.withAlpha(140),
+  ),
+);

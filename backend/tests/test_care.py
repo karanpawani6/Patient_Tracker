@@ -172,3 +172,11 @@ def test_reminders_within_hours_for_phone_notifications(patient_with_profile, ma
     assert p.get("/reminders?within_hours=0").status_code == 422
     assert p.get("/reminders?within_hours=1441").status_code == 422
     assert doc.get("/reminders?within_hours=48").status_code == 403
+
+
+def test_clock_is_12_hour():
+    """Times people read (emails, activity history) are 12-hour with AM/PM."""
+    from datetime import time
+    from schedule import clock
+    assert [clock(time(h, m)) for h, m in [(0, 0), (9, 30), (12, 0), (17, 0), (23, 0)]] == [
+        "12:00 AM", "9:30 AM", "12:00 PM", "5:00 PM", "11:00 PM"]
