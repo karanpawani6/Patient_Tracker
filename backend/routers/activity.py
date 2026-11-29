@@ -60,6 +60,9 @@ DESCRIPTIONS = {
     "add_doctor_leave": "added leave for a doctor",
     "remove_doctor_leave": "removed a doctor's leave",
     "move_appointment": "moved an appointment to another doctor",
+    "archive_patient": "archived the whole record",
+    "restore_patient": "restored the archived record",
+    "set_account_password": "set a new password for the account",
     "upload_report": "uploaded a report",
     "archive_report": "removed a report",
     "caregiver_link_request": "asked for caregiver access",
@@ -90,13 +93,13 @@ def kind(action: str) -> str:
     if action.startswith(("view_", "search_")):
         return "view"
     # Before the prefix loop: "create_staff" is an admin action, not "create".
-    if action.endswith(("_staff", "_doctor_hours", "_doctor_leave")) or action == "set_staff_password":
+    if action.endswith(("_staff", "_doctor_hours", "_doctor_leave")) or action in ("set_staff_password", "set_account_password"):
         return "admin"
     if action in ("register_walk_in", "book_appointment", "rate_visit"):
         return "create"
     if action == "cancel_appointment":
         return "archive"
-    if action == "move_appointment":
+    if action in ("move_appointment", "restore_patient"):
         return "edit"
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):

@@ -11,7 +11,7 @@ Entries (conditions, allergies, medications), for each section:
     PUT    /patients/{id}/{section}/{entry}    edit
     DELETE /patients/{id}/{section}/{entry}    archive (never a real delete)
 
-Doctors (the assigned one) may add and edit entries but not edit the
+Doctors (one the patient has booked) may add and edit entries but not edit the
 personal details or archive entries (refuse_doctor in access.py).
 """
 

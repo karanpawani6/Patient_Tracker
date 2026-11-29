@@ -24,6 +24,9 @@ class PatientProfile {
   final String? updatedByName;
   final DateTime updatedAt;
 
+  /// FR-27: archived by an admin. Only admins can still open it, read-only.
+  final bool isArchived;
+
   const PatientProfile({
     required this.id,
     required this.patientCode,
@@ -39,6 +42,7 @@ class PatientProfile {
     required this.createdAt,
     this.updatedByName,
     required this.updatedAt,
+    this.isArchived = false,
   });
 
   factory PatientProfile.fromJson(Map<String, dynamic> json) {
@@ -57,6 +61,7 @@ class PatientProfile {
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedByName: json['updated_by_name'] as String?,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      isArchived: json['is_archived'] as bool? ?? false,
     );
   }
 }

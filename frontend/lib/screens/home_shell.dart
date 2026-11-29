@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/user.dart';
 import '../state/auth_provider.dart';
 import '../widgets/reminder_banner.dart';
+import 'admin/admin_patients_page.dart';
 import 'admin/affected_appointments_page.dart';
 import 'admin/feedback_page.dart';
 import 'admin/logs_page.dart';
@@ -56,6 +57,7 @@ List<_Destination> _destinationsFor(User user) {
     case 'admin':
       return const [
         _Destination('Staff', Icons.badge_outlined, StaffPage()),
+        _Destination('Patients', Icons.groups_outlined, AdminPatientsPage()),
         _Destination(
           'Appointments',
           Icons.event_note_outlined,

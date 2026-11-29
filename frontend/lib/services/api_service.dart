@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../config.dart';
 import '../models/activity.dart';
+import '../models/admin_accounts.dart';
 import '../models/appointment.dart';
 import '../models/caregiver_link.dart';
 import '../models/doctor.dart';
@@ -387,7 +388,7 @@ class ApiService {
 
   // ---------------- doctor and visits (Step 6, E3) ----------------
 
-  /// GET /doctor/patients?q=: the doctor's assigned patients (FR-12).
+  /// GET /doctor/patients?q=: patients who booked this doctor (FR-12).
   Future<List<PatientSummary>> searchMyPatients(String query) async {
     try {
       final response = await _dio.get(
@@ -664,6 +665,60 @@ class ApiService {
   Future<void> moveAppointment(int appointmentId, int doctorId) =>
       _send('POST', '/admin/appointments/$appointmentId/move',
           {'doctor_id': doctorId});
+
+  // ---------------- patient and caregiver accounts (Step 8E) ----------------
+
+  /// GET /admin/patients: patients by ID, name, phone or email.
+  /// [archived] true lists only archived records (FR-27).
+  Future<List<AdminPatient>> getAdminPatients({
+    String query = '',
+    bool archived = false,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/admin/patients',
+        queryParameters: {'q': query, 'archived': archived},
+      );
+      return [
+        for (final item in response.data as List)
+          AdminPatient.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// POST /admin/patients/{id}/archive (FR-27). Returns how many upcoming
+  /// appointments were cancelled.
+  Future<int> archivePatient(int patientId) async {
+    final data = await _send('POST', '/admin/patients/$patientId/archive');
+    return (data as Map<String, dynamic>)['cancelled_appointments'] as int;
+  }
+
+  /// POST /admin/patients/{id}/restore.
+  Future<void> restorePatient(int patientId) =>
+      _send('POST', '/admin/patients/$patientId/restore');
+
+  /// GET /admin/caregivers: caregiver accounts.
+  Future<List<CaregiverAccount>> getCaregiverAccounts({String query = ''}) async {
+    try {
+      final response = await _dio.get(
+        '/admin/caregivers',
+        queryParameters: {'q': query},
+      );
+      return [
+        for (final item in response.data as List)
+          CaregiverAccount.fromJson(item as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// POST /admin/accounts/{id}/password: a new password for a patient or
+  /// caregiver account (also unlocks it).
+  Future<void> setAccountPassword(int userId, String newPassword) => _send(
+      'POST', '/admin/accounts/$userId/password', {'new_password': newPassword});
 
   // ---------------- access log viewer (Step 8, FR-26) ----------------
 

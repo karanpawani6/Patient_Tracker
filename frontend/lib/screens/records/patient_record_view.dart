@@ -229,6 +229,17 @@ class _PatientRecordViewState extends State<PatientRecordView> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (record.profile.isArchived)
+                    Card(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      child: const ListTile(
+                        leading: Icon(Icons.archive_outlined),
+                        title: Text('This record is archived'),
+                        subtitle: Text('Only admins can see it, and nothing '
+                            'can be changed. Restore it from the Patients tab '
+                            'to make changes.'),
+                      ),
+                    ),
                   _ProfileCard(
                     profile: record.profile,
                     // Doctors cannot change personal details (backend:

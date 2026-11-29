@@ -129,7 +129,7 @@ def list_my_links(
             "SELECT * FROM ("
             "  SELECT DISTINCT ON (patient_id) * FROM ("
             + LINK_SELECT
-            + "    WHERE l.caregiver_id = %s"
+            + "    WHERE l.caregiver_id = %s AND NOT p.is_archived"
             "  ) all_links"
             "  ORDER BY patient_id, requested_at DESC"
             ") latest"

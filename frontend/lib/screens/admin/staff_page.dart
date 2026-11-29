@@ -5,8 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../models/staff.dart';
 import '../../services/api_service.dart';
-import '../../utils/validators.dart';
 import 'leaves_screen.dart';
+import 'password_dialog.dart';
 import 'staff_form_screen.dart';
 import 'working_hours_screen.dart';
 
@@ -132,11 +132,13 @@ class _StaffPageState extends State<StaffPage> {
   }
 
   Future<void> _setPassword(Staff s) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _PasswordDialog(staff: s),
+    final api = context.read<ApiService>();
+    final saved = await showPasswordDialog(
+      context,
+      name: s.fullName,
+      save: (password) => api.setStaffPassword(s.id, password),
     );
-    if (saved == true && mounted) {
+    if (saved && mounted) {
       _showMessage('New password set for ${s.fullName}. Give it to them in '
           'person.');
     }
@@ -273,90 +275,6 @@ class _StaffPageState extends State<StaffPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The admin types a new password for a staff member (it also unlocks an
-/// account locked after wrong passwords). Pops true when saved.
-class _PasswordDialog extends StatefulWidget {
-  final Staff staff;
-  const _PasswordDialog({required this.staff});
-
-  @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
-}
-
-class _PasswordDialogState extends State<_PasswordDialog> {
-  final _form = GlobalKey<FormState>();
-  final _password = TextEditingController();
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await context
-          .read<ApiService>()
-          .setStaffPassword(widget.staff.id, _password.text);
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _saving = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('New password for ${widget.staff.fullName}'),
-      content: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _password,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'New password',
-                helperText: 'At least 8 characters. Also unlocks the account.',
-                border: OutlineInputBorder(),
-              ),
-              validator: Validators.password,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: const Text('Set password'),
-        ),
-      ],
     );
   }
 }

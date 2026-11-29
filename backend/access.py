@@ -104,6 +104,14 @@ def open_patient_record(
             status.HTTP_403_FORBIDDEN, "You do not have access to this patient"
         )
 
+    # FR-27: an archived record (only admins get this far) can be read but
+    # not changed. Every read action is named view_..., so anything else is
+    # a change: adding entries, uploading, booking, rating.
+    if patient["is_archived"] and not action.startswith("view_"):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This record is archived. Restore it to make changes."
+        )
+
     if log:
         log_access(conn, user["id"], patient_id, action, request, details)
     return patient

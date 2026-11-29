@@ -7,7 +7,7 @@ import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
 import '../records/patient_record_view.dart';
 
-/// A doctor's assigned patients (US-14, FR-12): search by patient ID, name
+/// Patients who have booked this doctor (US-14, FR-12): search by patient ID, name
 /// or phone and open the full record, where visits are added.
 class DoctorPatientsPage extends StatefulWidget {
   const DoctorPatientsPage({super.key});
@@ -106,8 +106,8 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           _search.text.trim().isEmpty
-                              ? 'No patients are assigned to you yet. '
-                                  'An admin assigns patients to doctors.'
+                              ? 'No patients yet. A patient appears here '
+                                  'once they book an appointment with you.'
                               : 'None of your patients match this search.',
                           textAlign: TextAlign.center,
                         ),

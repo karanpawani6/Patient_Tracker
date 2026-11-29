@@ -560,6 +560,36 @@ class MoveAppointmentIn(BaseModel):
     doctor_id: int
 
 
+# ---------------- patient and caregiver accounts (Step 8E) ----------------
+
+class AdminPatientOut(PatientSummary):
+    """A patient in the admin's Patients tab: who they are (no medical
+    data), whether the record is archived (FR-27) and whether they can log in."""
+
+    is_archived: bool
+    user_id: int | None
+    # None for walk-ins without an account.
+    account_active: bool | None
+    upcoming_appointments: int
+
+
+class ArchivePatientOut(BaseModel):
+    patient: AdminPatientOut
+    # Booked appointments still to come that archiving cancelled.
+    cancelled_appointments: int
+
+
+class CaregiverAccountOut(BaseModel):
+    id: int
+    full_name: str
+    email: str | None
+    phone: str | None
+    is_active: bool
+    created_at: datetime
+    # Patients who approved this caregiver.
+    approved_patients: int
+
+
 # ---------------- access log viewer (Step 8, FR-26) ----------------
 
 class LogEntryOut(BaseModel):

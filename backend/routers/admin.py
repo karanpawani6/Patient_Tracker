@@ -27,6 +27,15 @@ doctor becomes unavailable.
     POST /admin/appointments/{id}/move              give it to another doctor
     (cancelling uses POST /appointments/{id}/cancel, which admins may call)
 
+Patient and caregiver accounts (Step 8E):
+
+    GET  /admin/patients?q=&archived=      find patients, archived ones apart
+    POST /admin/patients/{id}/archive      archive a whole record (FR-27)
+    POST /admin/patients/{id}/restore      bring it back
+    GET  /admin/caregivers?q=              caregiver accounts
+    POST /admin/accounts/{id}/password     new password for a patient or
+                                           caregiver (phone-only accounts)
+
 Access logs, E6 (FR-26):
 
     GET  /admin/logs?user_id=&patient_id=&user_q=&patient_q=&only_denied=&before_id=
@@ -51,10 +60,14 @@ from db import DB, DBSession
 from deps import require_roles
 from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
+from routers.reception import SUMMARY_COLUMNS
 from schedule import WEEKDAYS, clinic_today, is_bookable_slot, show_time
 from schemas import (
+    AdminPatientOut,
     AffectedAppointmentOut,
     AppointmentOut,
+    ArchivePatientOut,
+    CaregiverAccountOut,
     DoctorChoice,
     LeaveIn,
     LeaveOut,
@@ -536,6 +549,195 @@ def move_appointment(
                f"{show_time(appt['start_time'])}: Dr. {appt['doctor_name']} "
                f"→ Dr. {new['full_name']}")
     return conn.execute(APPOINTMENT_SELECT + " WHERE a.id = %s", (appointment_id,)).fetchone()
+
+
+# ---------------- patient and caregiver accounts (Step 8E) ----------------
+
+ADMIN_PATIENT_SELECT = (
+    "SELECT " + SUMMARY_COLUMNS + """,
+           p.is_archived, p.user_id, pu.is_active AS account_active,
+           (SELECT count(*) FROM appointments a
+            WHERE a.patient_id = p.id AND a.status = 'booked'
+              AND a.start_time > now())::int AS upcoming_appointments
+    FROM patients p
+    JOIN users reg ON reg.id = p.registered_by
+    LEFT JOIN users pu ON pu.id = p.user_id
+""")
+
+
+def load_admin_patient(conn: DB, patient_id: int) -> dict:
+    patient = conn.execute(
+        ADMIN_PATIENT_SELECT + " WHERE p.id = %s", (patient_id,)
+    ).fetchone()
+    if patient is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+    return patient
+
+
+@router.get("/patients", response_model=list[AdminPatientOut])
+def list_patients(
+    conn: DBSession,
+    q: str = Query("", max_length=100),
+    archived: bool = Query(False, description="True: only archived records"),
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Every patient (with an account or a walk-in), searched by patient
+    ID, name, phone or email. The phone and email of the login account are
+    searched too: a phone-only patient may have no phone in the profile.
+    Archived records are listed separately.
+    At most 200 rows; searching narrows them down."""
+    q = q.strip()
+    digits = "".join(ch for ch in q if ch.isdigit())
+    return conn.execute(
+        ADMIN_PATIENT_SELECT
+        + """
+        WHERE p.is_archived = %(archived)s
+          AND (%(q)s = ''
+               OR p.patient_code ILIKE %(like)s
+               OR p.full_name ILIKE %(like)s
+               OR p.email ILIKE %(like)s
+               OR pu.email ILIKE %(like)s
+               OR (%(digits)s <> '' AND (p.phone LIKE %(digits_like)s
+                                         OR pu.phone LIKE %(digits_like)s)))
+        ORDER BY p.full_name
+        LIMIT 200
+        """,
+        {"archived": archived, "q": q, "like": like_pattern(q),
+         "digits": digits, "digits_like": f"%{digits}%"},
+    ).fetchall()
+
+
+@router.post("/patients/{patient_id}/archive", response_model=ArchivePatientOut)
+def archive_patient(
+    conn: DBSession,
+    patient_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """FR-27: the record is archived, never deleted. Everything in it
+    (visits, reports, logs) stays in the database, and only admins can
+    still open it. To keep things consistent:
+    - the patient's own login is turned off (they would only see "not found"),
+    - their booked appointments still to come are cancelled, so doctors'
+      days and reminders do not include them.
+    Restore undoes the first two; cancelled appointments stay cancelled."""
+    patient = load_admin_patient(conn, patient_id)
+    if patient["is_archived"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This record is already archived")
+
+    conn.execute(
+        """
+        UPDATE patients SET is_archived = TRUE, updated_at = now(), updated_by = %s
+        WHERE id = %s
+        """,
+        (admin["id"], patient_id),
+    )
+    if patient["user_id"] is not None:
+        conn.execute("UPDATE users SET is_active = FALSE WHERE id = %s", (patient["user_id"],))
+    cancelled = conn.execute(
+        """
+        UPDATE appointments SET status = 'cancelled'
+        WHERE patient_id = %s AND status = 'booked' AND start_time > now()
+        """,
+        (patient_id,),
+    ).rowcount
+
+    log_access(conn, admin["id"], patient_id, "archive_patient", request,
+               f"{patient['patient_code']} {patient['full_name']}"
+               + (f"; cancelled {cancelled} upcoming appointment"
+                  f"{'' if cancelled == 1 else 's'}" if cancelled else ""))
+    return {"patient": load_admin_patient(conn, patient_id),
+            "cancelled_appointments": cancelled}
+
+
+@router.post("/patients/{patient_id}/restore", response_model=AdminPatientOut)
+def restore_patient(
+    conn: DBSession,
+    patient_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Brings an archived record back: visible again to the patient, the
+    doctors they have booked and approved caregivers, and the patient can
+    log in again."""
+    patient = load_admin_patient(conn, patient_id)
+    if not patient["is_archived"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This record is not archived")
+
+    conn.execute(
+        """
+        UPDATE patients SET is_archived = FALSE, updated_at = now(), updated_by = %s
+        WHERE id = %s
+        """,
+        (admin["id"], patient_id),
+    )
+    if patient["user_id"] is not None:
+        conn.execute("UPDATE users SET is_active = TRUE WHERE id = %s", (patient["user_id"],))
+    log_access(conn, admin["id"], patient_id, "restore_patient", request,
+               f"{patient['patient_code']} {patient['full_name']}")
+    return load_admin_patient(conn, patient_id)
+
+
+@router.get("/caregivers", response_model=list[CaregiverAccountOut])
+def list_caregivers(
+    conn: DBSession,
+    q: str = Query("", max_length=100),
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Caregiver accounts, so the admin can find one to set a new password."""
+    q = q.strip()
+    return conn.execute(
+        """
+        SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
+               (SELECT count(*) FROM caregiver_links l
+                WHERE l.caregiver_id = u.id AND l.status = 'approved')::int
+                   AS approved_patients
+        FROM users u
+        WHERE u.role = 'caregiver'
+          AND (%(q)s = '' OR u.full_name ILIKE %(like)s OR u.email ILIKE %(like)s
+               OR u.phone ILIKE %(like)s)
+        ORDER BY u.full_name
+        LIMIT 200
+        """,
+        {"q": q, "like": like_pattern(q)},
+    ).fetchall()
+
+
+@router.post("/accounts/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+def set_account_password(
+    conn: DBSession,
+    user_id: int,
+    data: NewPassword,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """A new password for a patient or caregiver account: for people with
+    no email (phone-only accounts) who cannot use "Forgot password". It
+    also lifts a lock from wrong passwords (FR-03). The admin gives the
+    password to the person after checking who they are. Staff passwords
+    use /admin/staff/{id}/password; admin accounts cannot be changed here."""
+    account = conn.execute(
+        """
+        SELECT u.id, u.full_name, u.role, p.id AS patient_id
+        FROM users u LEFT JOIN patients p ON p.user_id = u.id
+        WHERE u.id = %s AND u.role IN ('patient', 'caregiver')
+        """,
+        (user_id,),
+    ).fetchone()
+    if account is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient or caregiver account not found")
+    conn.execute(
+        """
+        UPDATE users
+        SET password_hash = %s, failed_login_attempts = 0, locked_until = NULL
+        WHERE id = %s
+        """,
+        (hash_password(data.new_password), user_id),
+    )
+    # A patient's row is linked to their record, so it shows in their
+    # activity history; a caregiver's is an account action (patient NULL).
+    log_access(conn, admin["id"], account["patient_id"], "set_account_password", request,
+               f"{account['role']} {account['full_name']}")
 
 
 # ---------------- access log viewer (FR-26) ----------------
