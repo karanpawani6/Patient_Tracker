@@ -30,6 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # English and Urdu (NFR-13): Flutter's own translations of its built-in
+  # widgets, plus our ARB files compiled by gen-l10n.
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -63,6 +68,16 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Turns lib/l10n/*.arb into AppLocalizations (settings in l10n.yaml).
+  generate: true
+
+  # Urdu text is drawn with this font, bundled so it looks right on every
+  # phone and browser (SIL Open Font License, see assets/fonts/OFL.txt).
+  fonts:
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,0 +1,128 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Patient Tracker",
+
+  "loginSubtitle": "Log in to continue",
+  "emailOrPhone": "Email or phone number",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "enterEmailOrPhone": "Enter your email or phone number",
+  "enterPassword": "Enter your password",
+  "forgotPasswordLink": "Forgot password?",
+  "logIn": "Log in",
+  "newHereCreateAccount": "New here? Create an account",
+
+  "createAccountTitle": "Create an account",
+  "registerSubtitle": "For patients and caregivers",
+  "fullName": "Full name",
+  "loginWithThis": "You will use this to log in",
+  "phoneOptional": "Phone number (optional)",
+  "phoneOptionalHelp": "Add a phone number as well as your email",
+  "phoneAlreadyEntered": "You already entered a phone number above. Leave this empty.",
+  "passwordHelp": "At least 8 characters",
+  "confirmPassword": "Confirm password",
+  "passwordsDontMatch": "Passwords do not match",
+  "createAccountButton": "Create account",
+  "haveAccountLogIn": "Already have an account? Log in",
+
+  "passwordChangedTitle": "Password changed",
+  "passwordChangedSubtitle": "You can now log in with your new password.",
+  "backToLogIn": "Back to log in",
+  "forgotPasswordTitle": "Forgot password",
+  "forgotEnterCode": "Enter the 6-digit code from the email and choose a new password.",
+  "forgotEnterEmail": "Enter your account email. We will send you a code to reset your password.",
+  "email": "Email",
+  "sixDigitCode": "6-digit code",
+  "enterSixDigits": "Enter the 6 digits from the email",
+  "newPassword": "New password",
+  "repeatNewPassword": "Repeat new password",
+  "changePassword": "Change password",
+  "sendCode": "Send code",
+  "sendNewCode": "Didn't get it? Send a new code",
+  "phoneOnlyAskAdmin": "Registered with a phone number only? Ask the hospital admin to reset your password.",
+
+  "valFullName": "Enter your full name",
+  "valNameTooLong": "Name is too long",
+  "valEmail": "Enter a valid email address",
+  "valPhone": "A phone number needs 11 to 13 digits (you entered {count}). Example: 03001234567",
+  "@valPhone": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "valPasswordShort": "Password must be at least 8 characters",
+  "valPasswordLong": "Password is too long",
+
+  "navProfile": "Profile",
+  "navToday": "Today",
+  "navPatients": "Patients",
+  "navAppointments": "Appointments",
+  "navStaff": "Staff",
+  "navFeedback": "Feedback",
+  "navLogs": "Logs",
+  "navRecords": "Records",
+  "navDoctors": "Doctors",
+  "navCaregivers": "Caregivers",
+  "logOut": "Log out",
+
+  "profileName": "Name",
+  "profileRole": "Role",
+  "profilePhone": "Phone",
+  "notProvided": "Not provided",
+  "roleName": "{role, select, patient{Patient} caregiver{Caregiver} doctor{Doctor} receptionist{Receptionist} admin{Admin} other{User}}",
+  "@roleName": {
+    "placeholders": { "role": { "type": "String" } }
+  },
+
+  "language": "Language",
+  "textSize": "Text size",
+  "sizeSmall": "Small",
+  "sizeNormal": "Normal",
+  "sizeLarge": "Large",
+  "sizeLarger": "Larger",
+  "sizeLargest": "Largest",
+  "textPreview": "Preview: your next appointment is on Monday at 10:30.",
+  "savedOnDeviceOnly": "Saved on this device only. {message}",
+  "@savedOnDeviceOnly": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+
+  "sessionExpired": "Your session has expired. Please log in again.",
+  "inactivityLogout": "You were logged out after {minutes} minutes of inactivity.",
+  "@inactivityLogout": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+
+  "errNoServer": "Cannot reach the server. Check your connection and try again.",
+  "errWrongLogin": "Incorrect email/phone or password",
+  "errDeactivated": "This account has been deactivated",
+  "errLockedTryLater": "Too many failed attempts. Please try again later.",
+  "errLockedMinutes": "Too many failed attempts. Account locked for {minutes} minutes.",
+  "@errLockedMinutes": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "errAccountExists": "An account with this email or phone already exists",
+  "errCodeWrong": "The code is wrong or has expired. Request a new code.",
+  "errNoPermission": "You do not have permission to do this",
+  "errSessionInvalid": "Your session is no longer valid. Please log in again.",
+  "msgCodeSent": "If an account with this email exists, we have sent a 6-digit code to it. It is valid for 15 minutes.",
+  "msgPasswordChanged": "Your password has been changed. You can log in now.",
+
+  "errFieldPhone": "Phone number must be 11 to 13 digits.",
+  "errFieldEmail": "Enter a valid email address.",
+  "errFieldPassword": "Password must be 8 to 128 characters.",
+  "errFieldFullName": "Enter your full name (2 to 100 characters).",
+  "errFieldDob": "Enter a valid date of birth.",
+  "errFieldGender": "Choose a gender.",
+  "errFieldBloodGroup": "Choose a blood group.",
+  "errFieldPatientCode": "Enter a patient ID like PT-000005.",
+  "errFieldDiagnosis": "Enter the diagnosis.",
+  "errFieldPrescription": "Fill in medicine, dosage and frequency for every prescription.",
+  "errFileTooBig": "The file is larger than 5 MB.",
+  "errFileType": "Only JPG, PNG and PDF files are allowed.",
+  "errInvalidForm": "Some of the details are not valid. Please check the form.",
+  "errGeneric": "Something went wrong (error {status}). Please try again.",
+  "@errGeneric": {
+    "placeholders": { "status": { "type": "String" } }
+  }
+}

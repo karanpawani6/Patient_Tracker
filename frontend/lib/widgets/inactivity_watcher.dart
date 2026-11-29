@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../l10n/l10n.dart';
 import '../state/auth_provider.dart';
 
 /// NFR-02: logs the user out after 15 minutes without any interaction.
@@ -61,8 +62,8 @@ class _InactivityWatcherState extends State<InactivityWatcher> {
     final idleFor = DateTime.now().difference(_lastActivity);
     if (idleFor >= AppConfig.inactivityLimit) {
       _auth.logout(
-        reason: 'You were logged out after '
-            '${AppConfig.inactivityLimit.inMinutes} minutes of inactivity.',
+        reason: L10n.current
+            .inactivityLogout(AppConfig.inactivityLimit.inMinutes),
       );
     }
   }

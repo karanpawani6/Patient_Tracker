@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/l10n.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
 
@@ -29,6 +30,14 @@ class SettingsProvider extends ChangeNotifier {
   bool _signedIn = false;
 
   SettingsProvider(this._api);
+
+  /// Every change goes through here, so L10n.current (used where there is
+  /// no BuildContext, e.g. validators) always matches the language shown.
+  @override
+  void notifyListeners() {
+    L10n.use(_language);
+    super.notifyListeners();
+  }
 
   /// 'en' or 'ur'.
   String get language => _language;

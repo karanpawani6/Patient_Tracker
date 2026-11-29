@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../services/api_service.dart';
 import '../state/auth_provider.dart';
 import '../utils/validators.dart';
@@ -77,9 +78,10 @@ class _LoginScreenState extends State<LoginScreen> {
     // A notice such as "logged out after 15 minutes of inactivity".
     final notice = context.watch<AuthProvider>().notice;
 
+    final t = context.t;
     return AuthFormLayout(
-      title: 'Patient Tracker',
-      subtitle: 'Log in to continue',
+      title: t.appTitle,
+      subtitle: t.loginSubtitle,
       children: [
         if (notice != null) MessageBox(message: notice, isError: false),
         if (_error != null) MessageBox(message: _error!),
@@ -90,26 +92,25 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               TextFormField(
                 controller: _identifier,
-                decoration: const InputDecoration(
-                  labelText: 'Email or phone number',
-                  prefixIcon: Icon(Icons.person_outline),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.emailOrPhone,
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.username],
-                validator: (v) =>
-                    Validators.required(v, 'Enter your email or phone number'),
+                validator: (v) => Validators.required(v, t.enterEmailOrPhone),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _password,
                 decoration: InputDecoration(
-                  labelText: 'Password',
+                  labelText: t.password,
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
-                    tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                    tooltip: _hidePassword ? t.showPassword : t.hidePassword,
                     icon: Icon(
                       _hidePassword ? Icons.visibility : Icons.visibility_off,
                     ),
@@ -121,14 +122,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 onFieldSubmitted: (_) => _submit(),
-                validator: (v) =>
-                    Validators.required(v, 'Enter your password'),
+                validator: (v) => Validators.required(v, t.enterPassword),
               ),
               Align(
-                alignment: Alignment.centerRight,
+                // "End" is the right in English and the left in Urdu.
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: _submitting ? null : _forgotPassword,
-                  child: const Text('Forgot password?'),
+                  child: Text(t.forgotPasswordLink),
                 ),
               ),
               const SizedBox(height: 8),
@@ -142,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Log in'),
+                      : Text(t.logIn),
                 ),
               ),
             ],
@@ -151,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 16),
         TextButton(
           onPressed: _submitting ? null : () => context.go('/register'),
-          child: const Text('New here? Create an account'),
+          child: Text(t.newHereCreateAccount),
         ),
       ],
     );

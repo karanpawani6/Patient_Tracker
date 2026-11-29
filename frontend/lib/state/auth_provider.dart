@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
 import '../services/token_storage.dart';
@@ -33,7 +34,7 @@ class AuthProvider extends ChangeNotifier {
     // If any request comes back 401 while we are logged in, log out.
     _api.onUnauthorized = () {
       if (_status == AuthStatus.signedIn) {
-        logout(reason: 'Your session has expired. Please log in again.');
+        logout(reason: L10n.current.sessionExpired);
       }
     };
   }
@@ -65,7 +66,7 @@ class AuthProvider extends ChangeNotifier {
       if (e.statusCode == 401) {
         // Token expired or account deactivated: throw the token away.
         await _storage.clear();
-        _setSignedOut(notice: 'Your session has expired. Please log in again.');
+        _setSignedOut(notice: L10n.current.sessionExpired);
       } else {
         // Server unreachable: keep the token for next time, show login.
         _setSignedOut(notice: e.message);

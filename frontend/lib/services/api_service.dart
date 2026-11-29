@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../config.dart';
+import '../l10n/l10n.dart';
 import '../models/activity.dart';
 import '../models/admin_accounts.dart';
 import '../models/appointment.dart';
@@ -780,9 +781,7 @@ class ApiService {
 
     // No response at all: the server is off, or there is no network.
     if (response == null) {
-      return const ApiException(
-        'Cannot reach the server. Check your connection and try again.',
-      );
+      return ApiException(L10n.current.errNoServer);
     }
 
     final status = response.statusCode;
@@ -790,8 +789,9 @@ class ApiService {
     final detail = body is Map ? body['detail'] : null;
 
     // FastAPI sends our own errors as {"detail": "some text"}.
+    // L10n.server shows the known ones in Urdu when Urdu is chosen.
     if (detail is String && detail.isNotEmpty) {
-      return ApiException(detail, statusCode: status);
+      return ApiException(L10n.server(detail), statusCode: status);
     }
 
     // Validation errors (422) come as a list:
@@ -802,33 +802,34 @@ class ApiService {
       final field = (loc is List && loc.isNotEmpty) ? loc.last.toString() : '';
       var msg = (first['msg'] ?? 'Invalid value').toString();
       msg = msg.replaceFirst('Value error, ', '');
+      final t = L10n.current;
       final text = switch (field) {
-        'phone' => 'Phone number must be 11 to 13 digits.',
-        'email' => 'Enter a valid email address.',
-        'password' => 'Password must be 8 to 128 characters.',
-        'full_name' => 'Enter your full name (2 to 100 characters).',
-        'date_of_birth' => 'Enter a valid date of birth.',
-        'gender' => 'Choose a gender.',
-        'blood_group' => 'Choose a blood group.',
-        'patient_code' => 'Enter a patient ID like PT-000005.',
-        'diagnosis' => 'Enter the diagnosis.',
-        'medicine_name' || 'dosage' || 'frequency' =>
-          'Fill in medicine, dosage and frequency for every prescription.',
-        _ => msg,
+        'phone' => t.errFieldPhone,
+        'email' => t.errFieldEmail,
+        'password' => t.errFieldPassword,
+        'full_name' => t.errFieldFullName,
+        'date_of_birth' => t.errFieldDob,
+        'gender' => t.errFieldGender,
+        'blood_group' => t.errFieldBloodGroup,
+        'patient_code' => t.errFieldPatientCode,
+        'diagnosis' => t.errFieldDiagnosis,
+        'medicine_name' || 'dosage' || 'frequency' => t.errFieldPrescription,
+        _ => L10n.server(msg),
       };
       return ApiException(text, statusCode: status);
     }
 
     // Fallback messages when the server gave no detail.
+    final t = L10n.current;
     final fallback = switch (status) {
-      401 => 'Incorrect email/phone or password.',
-      403 => 'This account has been deactivated.',
-      409 => 'An account with this email or phone already exists.',
-      413 => 'The file is larger than 5 MB.',
-      415 => 'Only JPG, PNG and PDF files are allowed.',
-      422 => 'Some of the details are not valid. Please check the form.',
-      423 => 'Too many failed attempts. Please try again later.',
-      _ => 'Something went wrong (error $status). Please try again.',
+      401 => t.errWrongLogin,
+      403 => t.errDeactivated,
+      409 => t.errAccountExists,
+      413 => t.errFileTooBig,
+      415 => t.errFileType,
+      422 => t.errInvalidForm,
+      423 => t.errLockedTryLater,
+      _ => t.errGeneric('$status'),
     };
     return ApiException(fallback, statusCode: status);
   }

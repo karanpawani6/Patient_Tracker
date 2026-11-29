@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/user.dart';
 import '../state/auth_provider.dart';
 import '../widgets/display_settings.dart';
@@ -27,28 +28,36 @@ class _Destination {
   const _Destination(this.label, this.icon, this.page);
 }
 
-/// The sections each role sees after login.
-List<_Destination> _destinationsFor(User user) {
-  const profile = _Destination('Profile', Icons.person_outline, _ProfilePage());
+/// The sections each role sees after login, labelled in the language in use.
+List<_Destination> _destinationsFor(User user, AppLocalizations t) {
+  final profile = _Destination(
+    t.navProfile,
+    Icons.person_outline,
+    const _ProfilePage(),
+  );
 
   switch (user.role) {
     case 'doctor':
-      return const [
-        _Destination('Today', Icons.today_outlined, DoctorTodayPage()),
-        _Destination('Patients', Icons.groups_outlined, DoctorPatientsPage()),
+      return [
+        _Destination(t.navToday, Icons.today_outlined, const DoctorTodayPage()),
+        _Destination(
+          t.navPatients,
+          Icons.groups_outlined,
+          const DoctorPatientsPage(),
+        ),
         profile,
       ];
     case 'receptionist':
-      return const [
+      return [
         _Destination(
-          'Patients',
+          t.navPatients,
           Icons.person_add_alt_outlined,
-          ReceptionPatientsPage(),
+          const ReceptionPatientsPage(),
         ),
         _Destination(
-          'Appointments',
+          t.navAppointments,
           Icons.event_outlined,
-          ReceptionPatientsPage(
+          const ReceptionPatientsPage(
             key: ValueKey('reception-appointments'),
             forAppointments: true,
           ),
@@ -56,49 +65,57 @@ List<_Destination> _destinationsFor(User user) {
         profile,
       ];
     case 'admin':
-      return const [
-        _Destination('Staff', Icons.badge_outlined, StaffPage()),
-        _Destination('Patients', Icons.groups_outlined, AdminPatientsPage()),
+      return [
+        _Destination(t.navStaff, Icons.badge_outlined, const StaffPage()),
         _Destination(
-          'Appointments',
-          Icons.event_note_outlined,
-          AffectedAppointmentsPage(),
+          t.navPatients,
+          Icons.groups_outlined,
+          const AdminPatientsPage(),
         ),
-        _Destination('Feedback', Icons.star_outline, FeedbackPage()),
-        _Destination('Logs', Icons.receipt_long_outlined, LogsPage()),
+        _Destination(
+          t.navAppointments,
+          Icons.event_note_outlined,
+          const AffectedAppointmentsPage(),
+        ),
+        _Destination(t.navFeedback, Icons.star_outline, const FeedbackPage()),
+        _Destination(t.navLogs, Icons.receipt_long_outlined, const LogsPage()),
         profile,
       ];
     case 'caregiver':
-      return const [
+      return [
         _Destination(
-          'Patients',
+          t.navPatients,
           Icons.family_restroom_outlined,
-          CarePatientsPage(),
+          const CarePatientsPage(),
         ),
         _Destination(
-          'Appointments',
+          t.navAppointments,
           Icons.event_outlined,
-          CaregiverAppointmentsPage(),
+          const CaregiverAppointmentsPage(),
         ),
         profile,
       ];
     default: // patient
-      return const [
+      return [
         _Destination(
-          'Records',
+          t.navRecords,
           Icons.folder_shared_outlined,
-          PatientRecordView(),
+          const PatientRecordView(),
         ),
-        _Destination('Doctors', Icons.medical_services_outlined, DoctorsPage()),
         _Destination(
-          'Caregivers',
+          t.navDoctors,
+          Icons.medical_services_outlined,
+          const DoctorsPage(),
+        ),
+        _Destination(
+          t.navCaregivers,
           Icons.family_restroom_outlined,
-          MyCaregiversPage(),
+          const MyCaregiversPage(),
         ),
         _Destination(
-          'Appointments',
+          t.navAppointments,
           Icons.event_outlined,
-          MyAppointmentsPage(),
+          const MyAppointmentsPage(),
         ),
         profile,
       ];
@@ -130,7 +147,8 @@ class _HomeShellState extends State<HomeShell> {
     // For one frame during logout the user is already null.
     if (user == null) return const SizedBox.shrink();
 
-    final destinations = _destinationsFor(user);
+    final t = context.t;
+    final destinations = _destinationsFor(user, t);
     final index = _index.clamp(0, destinations.length - 1);
     final isWide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
     // FR-20: patients and caregivers see appointment reminders above
@@ -147,12 +165,12 @@ class _HomeShellState extends State<HomeShell> {
           if (isWide)
             Center(
               child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text('${user.fullName} (${user.roleLabel})'),
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text('${user.fullName} (${t.roleName(user.role)})'),
               ),
             ),
           IconButton(
-            tooltip: 'Log out',
+            tooltip: t.logOut,
             icon: const Icon(Icons.logout),
             onPressed: () => auth.logout(),
           ),
@@ -202,6 +220,7 @@ class _ProfilePage extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     if (user == null) return const SizedBox.shrink();
+    final t = context.t;
 
     return Align(
       alignment: Alignment.topCenter,
@@ -212,23 +231,23 @@ class _ProfilePage extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: const Text('Name'),
+              title: Text(t.profileName),
               subtitle: Text(user.fullName),
             ),
             ListTile(
               leading: const Icon(Icons.verified_user_outlined),
-              title: const Text('Role'),
-              subtitle: Text(user.roleLabel),
+              title: Text(t.profileRole),
+              subtitle: Text(t.roleName(user.role)),
             ),
             ListTile(
               leading: const Icon(Icons.email_outlined),
-              title: const Text('Email'),
-              subtitle: Text(user.email ?? 'Not provided'),
+              title: Text(t.email),
+              subtitle: Text(user.email ?? t.notProvided),
             ),
             ListTile(
               leading: const Icon(Icons.phone_outlined),
-              title: const Text('Phone'),
-              subtitle: Text(user.phone ?? 'Not provided'),
+              title: Text(t.profilePhone),
+              subtitle: Text(user.phone ?? t.notProvided),
             ),
             const SizedBox(height: 16),
             const DisplaySettings(),
@@ -236,7 +255,7 @@ class _ProfilePage extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => auth.logout(),
               icon: const Icon(Icons.logout),
-              label: const Text('Log out'),
+              label: Text(t.logOut),
             ),
           ],
         ),

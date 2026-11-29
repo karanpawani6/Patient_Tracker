@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../services/api_service.dart';
 import '../utils/validators.dart';
 import '../widgets/auth_form_layout.dart';
@@ -99,24 +100,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     if (_done) {
       return AuthFormLayout(
-        title: 'Password changed',
-        subtitle: 'You can now log in with your new password.',
+        title: t.passwordChangedTitle,
+        subtitle: t.passwordChangedSubtitle,
         children: [
           if (_info != null) MessageBox(message: _info!, isError: false),
           const SizedBox(height: 8),
-          _button('Back to log in', () => context.go('/login')),
+          _button(t.backToLogIn, () => context.go('/login')),
         ],
       );
     }
 
     return AuthFormLayout(
-      title: 'Forgot password',
-      subtitle: _codeSent
-          ? 'Enter the 6-digit code from the email and choose a new password.'
-          : 'Enter your account email. We will send you a code to reset '
-              'your password.',
+      title: t.forgotPasswordTitle,
+      subtitle: _codeSent ? t.forgotEnterCode : t.forgotEnterEmail,
       children: [
         if (_error != null) MessageBox(message: _error!),
         if (_info != null && _error == null)
@@ -130,10 +129,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextFormField(
                   controller: _email,
                   enabled: !_codeSent,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    prefixIcon: const Icon(Icons.email_outlined),
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
@@ -144,27 +143,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _code,
-                    decoration: const InputDecoration(
-                      labelText: '6-digit code',
-                      prefixIcon: Icon(Icons.pin_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: t.sixDigitCode,
+                      prefixIcon: const Icon(Icons.pin_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                     keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     maxLength: 6,
                     validator: (v) => RegExp(r'^[0-9]{6}$').hasMatch((v ?? '').trim())
                         ? null
-                        : 'Enter the 6 digits from the email',
+                        : t.enterSixDigits,
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _password,
                     decoration: InputDecoration(
-                      labelText: 'New password',
+                      labelText: t.newPassword,
                       prefixIcon: const Icon(Icons.lock_outline),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                        tooltip: _hidePassword ? t.showPassword : t.hidePassword,
                         icon: Icon(_hidePassword
                             ? Icons.visibility
                             : Icons.visibility_off),
@@ -179,21 +178,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _confirm,
-                    decoration: const InputDecoration(
-                      labelText: 'Repeat new password',
-                      prefixIcon: Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: t.repeatNewPassword,
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
                     ),
                     obscureText: _hidePassword,
                     validator: (v) =>
-                        v != _password.text ? 'The passwords do not match' : null,
+                        v != _password.text ? t.passwordsDontMatch : null,
                     onFieldSubmitted: (_) => _resetPassword(),
                   ),
                 ],
                 const SizedBox(height: 24),
                 _codeSent
-                    ? _button('Change password', _resetPassword)
-                    : _button('Send code', _sendCode),
+                    ? _button(t.changePassword, _resetPassword)
+                    : _button(t.sendCode, _sendCode),
               ],
             ),
           ),
@@ -210,16 +209,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       _error = null;
                       _code.clear();
                     }),
-            child: const Text("Didn't get it? Send a new code"),
+            child: Text(t.sendNewCode),
           ),
         TextButton(
           onPressed: _busy ? null : () => context.go('/login'),
-          child: const Text('Back to log in'),
+          child: Text(t.backToLogIn),
         ),
         const SizedBox(height: 8),
         Text(
-          'Registered with a phone number only? Ask the hospital admin to '
-          'reset your password.',
+          t.phoneOnlyAskAdmin,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

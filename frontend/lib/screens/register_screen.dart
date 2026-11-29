@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../services/api_service.dart';
 import '../state/auth_provider.dart';
 import '../utils/validators.dart';
@@ -84,9 +85,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return AuthFormLayout(
-      title: 'Create an account',
-      subtitle: 'For patients and caregivers',
+      title: t.createAccountTitle,
+      subtitle: t.registerSubtitle,
       children: [
         if (_error != null) MessageBox(message: _error!),
         Form(
@@ -95,16 +97,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SegmentedButton<String>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: 'patient',
-                    label: Text('Patient'),
-                    icon: Icon(Icons.personal_injury_outlined),
+                    label: Text(t.roleName('patient')),
+                    icon: const Icon(Icons.personal_injury_outlined),
                   ),
                   ButtonSegment(
                     value: 'caregiver',
-                    label: Text('Caregiver'),
-                    icon: Icon(Icons.volunteer_activism_outlined),
+                    label: Text(t.roleName('caregiver')),
+                    icon: const Icon(Icons.volunteer_activism_outlined),
                   ),
                 ],
                 selected: {_role},
@@ -114,9 +116,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _fullName,
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.fullName,
+                  border: const OutlineInputBorder(),
                 ),
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
@@ -125,10 +127,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _contact,
-                decoration: const InputDecoration(
-                  labelText: 'Email or phone number',
-                  helperText: 'You will use this to log in',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.emailOrPhone,
+                  helperText: t.loginWithThis,
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
@@ -137,11 +139,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _extraPhone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone number (optional)',
+                decoration: InputDecoration(
+                  labelText: t.phoneOptional,
                   hintText: '03001234567',
-                  helperText: 'Add a phone number as well as your email',
-                  border: OutlineInputBorder(),
+                  helperText: t.phoneOptionalHelp,
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
@@ -154,8 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   if (first.isNotEmpty &&
                       !Validators.looksLikeEmail(first) &&
                       Validators.normalizePhone(first) != extra) {
-                    return 'You already entered a phone number above. '
-                        'Leave this empty.';
+                    return t.phoneAlreadyEntered;
                   }
                   return Validators.phone(value);
                 },
@@ -164,11 +165,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _password,
                 decoration: InputDecoration(
-                  labelText: 'Password',
-                  helperText: 'At least 8 characters',
+                  labelText: t.password,
+                  helperText: t.passwordHelp,
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
-                    tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                    tooltip: _hidePassword ? t.showPassword : t.hidePassword,
                     icon: Icon(
                       _hidePassword ? Icons.visibility : Icons.visibility_off,
                     ),
@@ -183,15 +184,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirm,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm password',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.confirmPassword,
+                  border: const OutlineInputBorder(),
                 ),
                 obscureText: _hidePassword,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
                 validator: (v) =>
-                    v == _password.text ? null : 'Passwords do not match',
+                    v == _password.text ? null : t.passwordsDontMatch,
               ),
               const SizedBox(height: 24),
               FilledButton(
@@ -204,7 +205,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Create account'),
+                      : Text(t.createAccountButton),
                 ),
               ),
             ],
@@ -213,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SizedBox(height: 16),
         TextButton(
           onPressed: _submitting ? null : () => context.go('/login'),
-          child: const Text('Already have an account? Log in'),
+          child: Text(t.haveAccountLogIn),
         ),
       ],
     );

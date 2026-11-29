@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'display_settings.dart';
 /// Shared look for the login and registration screens: a centred column that
 /// never grows wider than 420 px, so it reads well on a phone and on a
 /// wide browser window. It scrolls when the keyboard covers the form.
@@ -28,6 +29,9 @@ class AuthFormLayout extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // NFR-13: choose the language before logging in.
+                  const Center(child: LanguageSwitch()),
+                  const SizedBox(height: 16),
                   Icon(
                     Icons.local_hospital,
                     size: 56,

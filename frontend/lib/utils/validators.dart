@@ -1,8 +1,11 @@
+import '../l10n/l10n.dart';
+
 /// Form checks that run in the app before anything is sent to the server.
 /// They mirror the rules in backend/schemas.py, so the user gets instant
 /// feedback. The server still checks everything again (never trust the client).
 ///
-/// Each function returns null when the value is fine, or an error message.
+/// Each function returns null when the value is fine, or an error message
+/// in the language in use (L10n.current, NFR-13).
 class Validators {
   // Same pattern as PHONE_PATTERN in backend/schemas.py.
   static final RegExp _phone = RegExp(r'^\+?[0-9]{11,13}$');
@@ -10,8 +13,8 @@ class Validators {
 
   static String? fullName(String? value) {
     final text = value?.trim() ?? '';
-    if (text.length < 2) return 'Enter your full name';
-    if (text.length > 100) return 'Name is too long';
+    if (text.length < 2) return L10n.current.valFullName;
+    if (text.length > 100) return L10n.current.valNameTooLong;
     return null;
   }
 
@@ -19,7 +22,7 @@ class Validators {
   static String? email(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
-    if (!_email.hasMatch(text)) return 'Enter a valid email address';
+    if (!_email.hasMatch(text)) return L10n.current.valEmail;
     return null;
   }
 
@@ -36,8 +39,7 @@ class Validators {
     if (text.isEmpty) return null;
     if (!_phone.hasMatch(text)) {
       final digits = text.replaceAll(RegExp(r'[^0-9]'), '').length;
-      return 'A phone number needs 11 to 13 digits (you entered $digits). '
-          'Example: 03001234567';
+      return L10n.current.valPhone(digits);
     }
     return null;
   }
@@ -50,14 +52,14 @@ class Validators {
   /// Required: one of the two must be given.
   static String? emailOrPhone(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Enter your email or phone number';
+    if (text.isEmpty) return L10n.current.enterEmailOrPhone;
     return looksLikeEmail(text) ? email(text) : phone(text);
   }
 
   static String? password(String? value) {
     final text = value ?? '';
-    if (text.length < 8) return 'Password must be at least 8 characters';
-    if (text.length > 128) return 'Password is too long';
+    if (text.length < 8) return L10n.current.valPasswordShort;
+    if (text.length > 128) return L10n.current.valPasswordLong;
     return null;
   }
 
