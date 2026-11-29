@@ -518,6 +518,8 @@
       }
     }
   },
+  "reminderTitle": "Appointment reminder",
+  "reminderChannelInfo": "Reminders 24 hours and 2 hours before an appointment",
   "findDoctor": "Find a doctor",
   "findDoctorHint": "Name or specialization",
   "noDoctorsFound": "No doctors found.",

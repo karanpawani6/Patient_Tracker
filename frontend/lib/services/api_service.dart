@@ -534,9 +534,10 @@ class ApiService {
   }
 
   /// GET /reminders: the patient's (or a caregiver's patients') booked
-  /// appointments in the next 24 hours, soonest first (FR-20).
-  Future<List<Appointment>> getReminders() async {
-    final data = await _send('GET', '/reminders');
+  /// appointments in the next [withinHours] hours, soonest first (FR-20).
+  /// The banner uses 24; phone notifications look further ahead.
+  Future<List<Appointment>> getReminders({int withinHours = 24}) async {
+    final data = await _send('GET', '/reminders?within_hours=$withinHours');
     return [
       for (final item in data as List)
         Appointment.fromJson(item as Map<String, dynamic>),

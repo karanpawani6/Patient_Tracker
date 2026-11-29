@@ -816,6 +816,13 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get reminderTitle => 'اپائنٹمنٹ کی یاد دہانی';
+
+  @override
+  String get reminderChannelInfo =>
+      'اپائنٹمنٹ سے 24 گھنٹے اور 2 گھنٹے پہلے یاد دہانی';
+
+  @override
   String get findDoctor => 'ڈاکٹر تلاش کریں';
 
   @override

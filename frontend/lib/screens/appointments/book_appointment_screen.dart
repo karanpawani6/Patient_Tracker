@@ -5,6 +5,8 @@ import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../models/doctor.dart';
 import '../../services/api_service.dart';
+import '../../services/phone_reminders.dart';
+import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
 import '../../widgets/auth_form_layout.dart' show MessageBox;
 
@@ -122,13 +124,16 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     });
     try {
       final reason = _reason.text.trim();
-      await context.read<ApiService>().bookAppointment(
+      final api = context.read<ApiService>();
+      await api.bookAppointment(
         widget.patientId,
         doctor.id,
         chosen,
         reason: reason.isEmpty ? null : reason,
       );
       if (!mounted) return;
+      // Step 9F: set the phone reminders for the new appointment now.
+      PhoneReminders.refresh(api, context.read<AuthProvider>().user?.role);
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;

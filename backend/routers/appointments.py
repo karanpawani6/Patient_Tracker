@@ -6,7 +6,7 @@
     POST /patients/{id}/appointments           book a slot with any doctor (FR-18)
     POST /appointments/{id}/cancel             cancel a booked appointment (FR-18)
     GET  /doctor/appointments?day=...          a doctor's day in time order (FR-19)
-    GET  /reminders                            appointments in the next 24 hours (FR-20)
+    GET  /reminders?within_hours=24            appointments soon, for reminders (FR-20)
 
 Step 8D: the patient chooses the doctor. Patients see every doctor's
 profile and working hours, pick one, and book a free slot. Booking a doctor
@@ -280,19 +280,22 @@ def doctor_day(
 def my_reminders(
     conn: DBSession,
     user: dict = Depends(require_roles("patient", "caregiver")),
+    within_hours: int = Query(24, ge=1, le=24 * 60),
 ):
-    """FR-20, US-06: the reminder banner in the app. Booked appointments in
-    the next 24 hours of the patient (their own) or of a caregiver's
-    approved patients, soonest first. (The email reminder is sent by
-    reminders.py.) Not written to access_logs: the app asks for this every
-    few minutes, and it shows only the time and the doctor, which the user
-    may see anyway."""
+    """FR-20, US-06: booked appointments of the patient (their own) or of a
+    caregiver's approved patients that start within `within_hours`, soonest
+    first. The banner uses the default 24 hours. The Android app asks for
+    the next 60 days (Step 9F) and sets phone notifications 24 h and 2 h
+    before each one. (The email reminder is sent by reminders.py.)
+    Not written to access_logs: the app asks for this every few minutes,
+    and it shows only the time and the doctor, which the user may see
+    anyway."""
     return conn.execute(
         APPOINTMENT_SELECT
         + """
         WHERE a.status = 'booked'
           AND a.start_time > now()
-          AND a.start_time <= now() + interval '24 hours'
+          AND a.start_time <= now() + make_interval(hours => %(hours)s)
           AND (p.user_id = %(me)s
                OR EXISTS (SELECT 1 FROM caregiver_links cl
                           WHERE cl.patient_id = a.patient_id
@@ -301,5 +304,5 @@ def my_reminders(
           AND NOT p.is_archived
         ORDER BY a.start_time
         """,
-        {"me": user["id"]},
+        {"me": user["id"], "hours": within_hours},
     ).fetchall()

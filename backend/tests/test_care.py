@@ -154,3 +154,21 @@ def test_reminders_banner_and_email_claims(patient_with_profile, make_user, db, 
     assert flags == {ids[0]: (True, True), ids[1]: (True, False), ids[2]: (False, False)}
     send_due_reminders()  # nothing twice
     assert p.user["email"] not in capsys.readouterr().out
+
+
+def test_reminders_within_hours_for_phone_notifications(patient_with_profile, make_user, db):
+    """Step 9F: the Android app asks for more than 24 hours ahead so it can
+    set phone notifications in advance; the banner default stays 24 hours."""
+    p = patient_with_profile()
+    doc = make_user("doctor")
+    now = datetime.now(KHI)
+    ids = [db.execute(
+        "INSERT INTO appointments (patient_id, doctor_id, start_time, end_time, booked_by) "
+        "VALUES (%s,%s,%s,%s,%s) RETURNING id",
+        (p.pid, doc.id, now + timedelta(days=d), now + timedelta(days=d, minutes=30), p.id),
+    ).fetchone()["id"] for d in (0.5, 3, 70)]
+    assert [a["id"] for a in p.get("/reminders").json()] == ids[:1]
+    assert [a["id"] for a in p.get("/reminders?within_hours=1440").json()] == ids[:2]
+    assert p.get("/reminders?within_hours=0").status_code == 422
+    assert p.get("/reminders?within_hours=1441").status_code == 422
+    assert doc.get("/reminders?within_hours=48").status_code == 403

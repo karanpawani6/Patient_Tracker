@@ -155,7 +155,7 @@ class _HomeShellState extends State<HomeShell> {
     // every page.
     final hasReminders = user.role == 'patient' || user.role == 'caregiver';
     final page = hasReminders
-        ? ReminderBanner(child: destinations[index].page)
+        ? ReminderBanner(role: user.role, child: destinations[index].page)
         : destinations[index].page;
 
     return Scaffold(

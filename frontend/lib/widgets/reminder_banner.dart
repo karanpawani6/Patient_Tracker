@@ -8,19 +8,25 @@ import 'package:provider/provider.dart';
 
 import '../models/appointment.dart';
 import '../services/api_service.dart';
+import '../services/phone_reminders.dart';
 import '../utils/dates.dart';
 
 /// FR-20, US-06: a banner above the page for appointments in the next 24
 /// hours (patients and caregivers). It asks the server when it appears and
 /// then every few minutes, so a reminder shows up even if the app stays
-/// open. The email reminder is sent by the backend (reminders.py); phone
-/// notifications on Android come in Step 9.
+/// open. The email reminder is sent by the backend (reminders.py). On
+/// Android each check also refreshes the phone notifications
+/// (phone_reminders.dart, Step 9F).
 ///
 /// "OK" hides one reminder until the next login (the list of hidden
 /// reminders lives only in this widget).
 class ReminderBanner extends StatefulWidget {
   final Widget child;
-  const ReminderBanner({super.key, required this.child});
+
+  /// The logged-in user's role; with 'patient' or 'caregiver' the phone
+  /// notifications are refreshed too (Android only).
+  final String? role;
+  const ReminderBanner({super.key, required this.child, this.role});
 
   @override
   State<ReminderBanner> createState() => _ReminderBannerState();
@@ -47,8 +53,10 @@ class _ReminderBannerState extends State<ReminderBanner> {
   }
 
   Future<void> _check() async {
+    final api = context.read<ApiService>();
+    PhoneReminders.refresh(api, widget.role);
     try {
-      final due = await context.read<ApiService>().getReminders();
+      final due = await api.getReminders();
       if (!mounted) return;
       setState(() {
         _due = due;

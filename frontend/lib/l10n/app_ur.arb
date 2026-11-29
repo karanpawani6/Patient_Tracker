@@ -209,6 +209,8 @@
   "todayAt": "آج {time} بجے",
   "tomorrowAt": "کل {time} بجے",
   "reminderText": "یاد دہانی: {patient} کی ڈاکٹر {doctor} کے ساتھ {when} اپائنٹمنٹ ہے۔",
+  "reminderTitle": "اپائنٹمنٹ کی یاد دہانی",
+  "reminderChannelInfo": "اپائنٹمنٹ سے 24 گھنٹے اور 2 گھنٹے پہلے یاد دہانی",
   "findDoctor": "ڈاکٹر تلاش کریں",
   "findDoctorHint": "نام یا مہارت",
   "noDoctorsFound": "کوئی ڈاکٹر نہیں ملا۔",

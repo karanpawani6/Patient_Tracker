@@ -816,6 +816,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get reminderTitle => 'Appointment reminder';
+
+  @override
+  String get reminderChannelInfo =>
+      'Reminders 24 hours and 2 hours before an appointment';
+
+  @override
   String get findDoctor => 'Find a doctor';
 
   @override

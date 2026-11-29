@@ -6,10 +6,16 @@ plugins {
 
 android {
     namespace = "com.teamalpha.patient_tracker"
-    compileSdk = flutter.compileSdkVersion
+    // 37 instead of Flutter's default 36: flutter_local_notifications 23
+    // (phone reminders, FR-20) needs it. This is only the SDK the app is
+    // compiled against; the app still runs on older Android (NFR-10).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Lets newer Java date/time code used by the notifications plugin
+        // run on older Android versions.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +52,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Needed by isCoreLibraryDesugaringEnabled above.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

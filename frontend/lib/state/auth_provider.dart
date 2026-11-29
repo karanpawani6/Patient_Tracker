@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/l10n.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
+import '../services/phone_reminders.dart';
 import '../services/token_storage.dart';
 import 'settings_provider.dart';
 
@@ -106,10 +107,14 @@ class AuthProvider extends ChangeNotifier {
 
   /// Logs out: forget the token everywhere and show the login screen.
   /// The server keeps no session, so there is nothing to call there.
+  /// [reason] is given for automatic logouts (inactivity, expired login);
+  /// none means the user pressed Logout, and only then are the phone's
+  /// appointment reminders removed (Step 9F, see phone_reminders.dart).
   Future<void> logout({String? reason}) async {
     _api.setToken(null);
     _setSignedOut(notice: reason);
     await _storage.clear();
+    if (reason == null) await PhoneReminders.clear();
   }
 
   void clearNotice() {

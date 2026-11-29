@@ -1352,6 +1352,18 @@ abstract class AppLocalizations {
   /// **'Reminder: {patient} has an appointment {when} with Dr. {doctor}.'**
   String reminderText(String patient, String when, String doctor);
 
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment reminder'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderChannelInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders 24 hours and 2 hours before an appointment'**
+  String get reminderChannelInfo;
+
   /// No description provided for @findDoctor.
   ///
   /// In en, this message translates to:

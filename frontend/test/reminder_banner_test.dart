@@ -12,7 +12,7 @@ class FakeApi extends ApiService {
   FakeApi(this.reminders);
 
   @override
-  Future<List<Appointment>> getReminders() async {
+  Future<List<Appointment>> getReminders({int withinHours = 24}) async {
     calls++;
     return reminders;
   }

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../services/api_service.dart';
+import '../../services/phone_reminders.dart';
+import '../../state/auth_provider.dart';
 import '../../utils/dates.dart';
 import 'book_appointment_screen.dart';
 
@@ -91,8 +93,13 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await context.read<ApiService>().cancelAppointment(a.id);
+      final api = context.read<ApiService>();
+      await api.cancelAppointment(a.id);
       messenger.showSnackBar(SnackBar(content: Text(t.appointmentCancelled)));
+      // Step 9F: remove the phone reminders of the cancelled appointment.
+      if (mounted) {
+        PhoneReminders.refresh(api, context.read<AuthProvider>().user?.role);
+      }
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
