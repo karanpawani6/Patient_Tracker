@@ -1934,4 +1934,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get visitsPermanent =>
       'Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction.';
+
+  @override
+  String greetingMorning(String name) {
+    return 'Good morning, $name';
+  }
+
+  @override
+  String greetingAfternoon(String name) {
+    return 'Good afternoon, $name';
+  }
+
+  @override
+  String greetingEvening(String name) {
+    return 'Good evening, $name';
+  }
+
+  @override
+  String get patientIdCaption => 'PATIENT ID';
+
+  @override
+  String get nextAppointmentCaption => 'NEXT APPOINTMENT';
+
+  @override
+  String get healthSummary => 'Health summary';
+
+  @override
+  String get personalDetails => 'Personal details';
+
+  @override
+  String get statConditions => 'Conditions';
+
+  @override
+  String get statAllergies => 'Allergies';
+
+  @override
+  String get statMedicines => 'Medicines';
+
+  @override
+  String allergicTo(String list) {
+    return 'Allergic to: $list';
+  }
+
+  @override
+  String get noKnownAllergies => 'No known allergies';
 }

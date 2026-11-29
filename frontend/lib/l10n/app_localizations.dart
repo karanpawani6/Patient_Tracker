@@ -3155,6 +3155,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction.'**
   String get visitsPermanent;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}'**
+  String greetingMorning(String name);
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}'**
+  String greetingAfternoon(String name);
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}'**
+  String greetingEvening(String name);
+
+  /// No description provided for @patientIdCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'PATIENT ID'**
+  String get patientIdCaption;
+
+  /// No description provided for @nextAppointmentCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'NEXT APPOINTMENT'**
+  String get nextAppointmentCaption;
+
+  /// No description provided for @healthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Health summary'**
+  String get healthSummary;
+
+  /// No description provided for @personalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get personalDetails;
+
+  /// No description provided for @statConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions'**
+  String get statConditions;
+
+  /// No description provided for @statAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get statAllergies;
+
+  /// No description provided for @statMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicines'**
+  String get statMedicines;
+
+  /// No description provided for @allergicTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergic to: {list}'**
+  String allergicTo(String list);
+
+  /// No description provided for @noKnownAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'No known allergies'**
+  String get noKnownAllergies;
 }
 
 class _AppLocalizationsDelegate

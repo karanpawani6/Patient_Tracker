@@ -39,12 +39,12 @@ class _MyCaregiversPageState extends State<MyCaregiversPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(removing
-              ? t.removeCaregiverTitle(name)
-              : t.rejectRequestTitle),
-          content: Text(removing
-              ? t.removeCaregiverBody(name)
-              : t.rejectRequestBody(name)),
+          title: Text(
+            removing ? t.removeCaregiverTitle(name) : t.rejectRequestTitle,
+          ),
+          content: Text(
+            removing ? t.removeCaregiverBody(name) : t.rejectRequestBody(name),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -131,7 +131,9 @@ class _MyCaregiversPageState extends State<MyCaregiversPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ListTile(
-                              leading: const Icon(Icons.person_add_alt_outlined),
+                              leading: const Icon(
+                                Icons.person_add_alt_outlined,
+                              ),
                               title: Text(link.caregiverName),
                               subtitle: Text(
                                 '${link.caregiverContact}\n'
@@ -196,13 +198,16 @@ class _Section extends StatelessWidget {
   final String title;
   final String empty;
   final List<Widget> children;
-  const _Section({required this.title, required this.empty, required this.children});
+  const _Section({
+    required this.title,
+    required this.empty,
+    required this.children,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -217,8 +222,9 @@ class _Section extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
                   empty,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.outline),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
                 ),
               ),
             ...children,

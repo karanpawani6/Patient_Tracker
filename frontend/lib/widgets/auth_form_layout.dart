@@ -32,13 +32,24 @@ class AuthFormLayout extends StatelessWidget {
                 children: [
                   // NFR-13: choose the language before logging in.
                   const Center(child: LanguageSwitch()),
-                  const SizedBox(height: 16),
-                  Icon(
-                    Icons.local_hospital,
-                    size: 56,
-                    color: theme.colorScheme.primary,
+                  const SizedBox(height: 24),
+                  // The app's mark: a white cross on a rounded green square.
+                  Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        Icons.add,
+                        size: 40,
+                        color: theme.colorScheme.onPrimary,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Text(
                     title,
                     textAlign: TextAlign.center,
@@ -48,10 +59,22 @@ class AuthFormLayout extends StatelessWidget {
                   Text(
                     subtitle,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 24),
-                  ...children,
+                  // The form on a white card.
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

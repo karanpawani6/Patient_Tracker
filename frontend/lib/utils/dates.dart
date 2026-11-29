@@ -46,6 +46,9 @@ class Dates {
   static String _month(int month) =>
       (L10n.isUrdu ? _monthsUr : _monthsEn)[month - 1];
 
+  /// "Nov" / "نومبر" for the date tiles on appointment cards.
+  static String shortMonth(DateTime date) => _month(date.toLocal().month);
+
   /// Full weekday name for 1 (Monday) to 7 (Sunday), in the language in use.
   static String weekdayName(int weekday) => L10n.isUrdu
       ? _daysUr[weekday - 1]

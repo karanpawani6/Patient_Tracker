@@ -229,27 +229,25 @@ class _ProfilePage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(t.profileName),
-              subtitle: Text(user.fullName),
+            _ProfileHeader(user: user),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.email_outlined),
+                    title: Text(t.email),
+                    subtitle: Text(user.email ?? t.notProvided),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.phone_outlined),
+                    title: Text(t.profilePhone),
+                    subtitle: Text(user.phone ?? t.notProvided),
+                  ),
+                ],
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.verified_user_outlined),
-              title: Text(t.profileRole),
-              subtitle: Text(t.roleName(user.role)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.email_outlined),
-              title: Text(t.email),
-              subtitle: Text(user.email ?? t.notProvided),
-            ),
-            ListTile(
-              leading: const Icon(Icons.phone_outlined),
-              title: Text(t.profilePhone),
-              subtitle: Text(user.phone ?? t.notProvided),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
             const DisplaySettings(),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -259,6 +257,57 @@ class _ProfilePage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Initials in a green circle, the name, and the role as a small label.
+class _ProfileHeader extends StatelessWidget {
+  final User user;
+  const _ProfileHeader({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final initials = user.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((w) => w.isEmpty ? '' : w[0].toUpperCase())
+        .join();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: colors.primaryContainer,
+            foregroundColor: colors.onPrimaryContainer,
+            child: Text(initials, style: theme.textTheme.titleLarge),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.iso(user.fullName),
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.t.roleName(user.role),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

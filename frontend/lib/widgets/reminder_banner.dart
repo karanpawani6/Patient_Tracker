@@ -90,10 +90,10 @@ class _ReminderBannerState extends State<ReminderBanner> {
         for (final a in visible)
           MaterialBanner(
             key: ValueKey(a.id),
-            backgroundColor: colors.tertiaryContainer,
+            backgroundColor: colors.secondaryContainer,
             leading: Icon(
               Icons.notifications_active_outlined,
-              color: colors.onTertiaryContainer,
+              color: colors.onSecondaryContainer,
             ),
             content: Text(
               context.t.reminderText(
@@ -101,7 +101,7 @@ class _ReminderBannerState extends State<ReminderBanner> {
                 _when(a.startTime),
                 L10n.iso(a.doctorName),
               ),
-              style: TextStyle(color: colors.onTertiaryContainer),
+              style: TextStyle(color: colors.onSecondaryContainer),
             ),
             actions: [
               TextButton(

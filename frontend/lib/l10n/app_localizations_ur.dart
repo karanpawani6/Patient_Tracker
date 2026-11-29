@@ -1901,4 +1901,48 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get visitsPermanent =>
       'محفوظ شدہ معائنوں میں نہ ترمیم ہو سکتی ہے نہ انہیں حذف کیا جا سکتا ہے۔ غلطیاں درستی شامل کر کے ٹھیک کی جاتی ہیں۔';
+
+  @override
+  String greetingMorning(String name) {
+    return 'صبح بخیر، $name';
+  }
+
+  @override
+  String greetingAfternoon(String name) {
+    return 'سہ پہر بخیر، $name';
+  }
+
+  @override
+  String greetingEvening(String name) {
+    return 'شام بخیر، $name';
+  }
+
+  @override
+  String get patientIdCaption => 'مریض آئی ڈی';
+
+  @override
+  String get nextAppointmentCaption => 'اگلی اپائنٹمنٹ';
+
+  @override
+  String get healthSummary => 'صحت کا خلاصہ';
+
+  @override
+  String get personalDetails => 'ذاتی تفصیلات';
+
+  @override
+  String get statConditions => 'بیماریاں';
+
+  @override
+  String get statAllergies => 'الرجیاں';
+
+  @override
+  String get statMedicines => 'ادویات';
+
+  @override
+  String allergicTo(String list) {
+    return 'الرجی: $list';
+  }
+
+  @override
+  String get noKnownAllergies => 'کوئی معلوم الرجی نہیں';
 }

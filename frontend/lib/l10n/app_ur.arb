@@ -507,5 +507,17 @@
   "noLongTermConditions": "مریض کی کوئی طویل مدتی بیماری درج نہیں۔",
   "addMedicine": "دوا شامل کریں",
   "saveVisit": "معائنہ محفوظ کریں",
-  "visitsPermanent": "محفوظ شدہ معائنوں میں نہ ترمیم ہو سکتی ہے نہ انہیں حذف کیا جا سکتا ہے۔ غلطیاں درستی شامل کر کے ٹھیک کی جاتی ہیں۔"
+  "visitsPermanent": "محفوظ شدہ معائنوں میں نہ ترمیم ہو سکتی ہے نہ انہیں حذف کیا جا سکتا ہے۔ غلطیاں درستی شامل کر کے ٹھیک کی جاتی ہیں۔",
+  "greetingMorning": "صبح بخیر، {name}",
+  "greetingAfternoon": "سہ پہر بخیر، {name}",
+  "greetingEvening": "شام بخیر، {name}",
+  "patientIdCaption": "مریض آئی ڈی",
+  "nextAppointmentCaption": "اگلی اپائنٹمنٹ",
+  "healthSummary": "صحت کا خلاصہ",
+  "personalDetails": "ذاتی تفصیلات",
+  "statConditions": "بیماریاں",
+  "statAllergies": "الرجیاں",
+  "statMedicines": "ادویات",
+  "allergicTo": "الرجی: {list}",
+  "noKnownAllergies": "کوئی معلوم الرجی نہیں"
 }

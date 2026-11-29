@@ -53,3 +53,6 @@ app.*.map.json
 # Java crash files from out-of-memory builds
 /android/*.hprof
 /android/hs_err_pid*.log
+
+# Screenshot tool output (flutter test test_screenshots --update-goldens)
+/test_screenshots/out/

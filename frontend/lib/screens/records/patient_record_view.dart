@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
+import '../../models/appointment.dart';
 import '../../models/patient.dart';
 import '../../models/report.dart';
 import '../../models/visit.dart';
@@ -15,6 +16,7 @@ import '../visits/visits_card.dart';
 import 'activity_screen.dart';
 import 'entry_form_screen.dart';
 import 'profile_form_screen.dart';
+import 'record_overview.dart';
 import 'report_upload_screen.dart';
 
 /// A patient's whole record on one screen: personal details, medical
@@ -38,6 +40,9 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   /// The visit history, loaded together with the record (FR-13).
   List<Visit> _visits = const [];
 
+  /// The soonest booked appointment, for the overview card.
+  Appointment? _next;
+
   @override
   void initState() {
     super.initState();
@@ -50,8 +55,26 @@ class _PatientRecordViewState extends State<PatientRecordView> {
     final record = id == null
         ? await api.getMyRecord()
         : await api.getRecord(id);
-    if (record != null) _visits = await api.getVisits(record.profile.id);
+    if (record != null) {
+      _visits = await api.getVisits(record.profile.id);
+      _next = await _nextAppointment(api, record.profile.id);
+    }
     return record;
+  }
+
+  /// The overview is a convenience: if the appointments cannot be read,
+  /// the record still opens, just without the next appointment.
+  Future<Appointment?> _nextAppointment(ApiService api, int patientId) async {
+    try {
+      final upcoming =
+          (await api.getAppointments(patientId))
+              .where((a) => a.isUpcoming)
+              .toList()
+            ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      return upcoming.isEmpty ? null : upcoming.first;
+    } on ApiException {
+      return null;
+    }
   }
 
   /// Only doctors add visits (FR-14); for everyone else the history is
@@ -235,8 +258,13 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                         subtitle: Text(context.t.recordArchivedBody),
                       ),
                     ),
-                  _ProfileCard(
+                  // Overview first (Step 10): who, next appointment and the
+                  // key facts; the full details follow.
+                  if (widget.patientId == null)
+                    RecordGreeting(fullName: record.profile.fullName),
+                  PatientIdCard(
                     profile: record.profile,
+                    showName: widget.patientId != null,
                     // Doctors cannot change personal details (backend:
                     // refuse_doctor in access.py).
                     onEdit: _isDoctor
@@ -251,6 +279,9 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                       ),
                     ),
                   ),
+                  NextAppointmentCard(next: _next),
+                  HealthSummaryCard(record: record),
+                  _ProfileCard(profile: record.profile),
                   VisitsCard(
                     visits: _visits,
                     onAdd: _isDoctor ? () => _openVisitForm(record) : null,
@@ -301,18 +332,11 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   }
 }
 
-/// Personal details at the top of the record.
+/// Personal details, below the overview. (Name, patient ID and the edit
+/// and history buttons are on PatientIdCard.)
 class _ProfileCard extends StatelessWidget {
   final PatientProfile profile;
-
-  /// Null hides the edit button (doctors).
-  final VoidCallback? onEdit;
-  final VoidCallback onActivity;
-  const _ProfileCard({
-    required this.profile,
-    this.onEdit,
-    required this.onActivity,
-  });
+  const _ProfileCard({required this.profile});
 
   @override
   Widget build(BuildContext context) {
@@ -342,56 +366,13 @@ class _ProfileCard extends StatelessWidget {
     );
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(p.fullName, style: theme.textTheme.titleLarge),
-                      // The patient ID people quote at the hospital (FR-09).
-                      SelectableText(
-                        t.patientIdLabel(L10n.iso(p.patientCode)),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: t.activityHistory,
-                  onPressed: onActivity,
-                  icon: const Icon(Icons.history),
-                ),
-                if (onEdit != null) ...[
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: t.editDetails,
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                ],
-              ],
-            ),
-            const Divider(height: 24),
-            row(
-              Icons.cake_outlined,
-              t.dateOfBirth,
-              t.dobWithAge(Dates.display(p.dateOfBirth), p.age),
-            ),
-            row(Icons.wc_outlined, t.gender, t.genderName(p.gender)),
-            row(
-              Icons.bloodtype_outlined,
-              t.bloodGroup,
-              p.bloodGroup == 'unknown' ? t.notKnown : p.bloodGroup,
-            ),
+            Text(t.personalDetails, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
             row(Icons.phone_outlined, t.profilePhone, p.phone),
             row(Icons.email_outlined, t.email, p.email),
             row(Icons.home_outlined, t.address, p.address),
@@ -442,7 +423,6 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -550,7 +530,6 @@ class _ReportsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(

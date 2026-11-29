@@ -9,6 +9,7 @@ import 'services/api_service.dart';
 import 'services/token_storage.dart';
 import 'state/auth_provider.dart';
 import 'state/settings_provider.dart';
+import 'theme.dart';
 import 'widgets/inactivity_watcher.dart';
 
 void main() {
@@ -74,15 +75,7 @@ class _PatientTrackerAppState extends State<PatientTrackerApp> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          theme: ThemeData(
-            colorSchemeSeed: Colors.teal,
-            useMaterial3: true,
-            // English and numbers in Roboto; letters Roboto does not have
-            // (Urdu) in Nastaliq. Both are bundled (pubspec.yaml), because a
-            // browser cannot use Windows' own fonts.
-            fontFamily: 'Roboto',
-            fontFamilyFallback: const ['NotoNastaliqUrdu'],
-          ),
+          theme: buildAppTheme(),
           routerConfig: _router,
           // `builder` wraps every screen, so these two apply app-wide.
           builder: (context, child) {

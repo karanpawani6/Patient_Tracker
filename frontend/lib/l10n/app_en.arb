@@ -1362,5 +1362,21 @@
   "noLongTermConditions": "The patient has no recorded long-term conditions.",
   "addMedicine": "Add medicine",
   "saveVisit": "Save visit",
-  "visitsPermanent": "Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction."
+  "visitsPermanent": "Saved visits cannot be edited or deleted. Mistakes are fixed by adding a correction.",
+  "greetingMorning": "Good morning, {name}",
+  "@greetingMorning": {"placeholders": {"name": {"type": "String"}}},
+  "greetingAfternoon": "Good afternoon, {name}",
+  "@greetingAfternoon": {"placeholders": {"name": {"type": "String"}}},
+  "greetingEvening": "Good evening, {name}",
+  "@greetingEvening": {"placeholders": {"name": {"type": "String"}}},
+  "patientIdCaption": "PATIENT ID",
+  "nextAppointmentCaption": "NEXT APPOINTMENT",
+  "healthSummary": "Health summary",
+  "personalDetails": "Personal details",
+  "statConditions": "Conditions",
+  "statAllergies": "Allergies",
+  "statMedicines": "Medicines",
+  "allergicTo": "Allergic to: {list}",
+  "@allergicTo": {"placeholders": {"list": {"type": "String"}}},
+  "noKnownAllergies": "No known allergies"
 }

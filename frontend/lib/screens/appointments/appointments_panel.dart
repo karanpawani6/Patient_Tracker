@@ -181,6 +181,8 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
   }
 }
 
+/// One appointment: a small date tile, the time and doctor, a coloured
+/// status chip, and the reason and who booked it in smaller text.
 class _AppointmentCard extends StatelessWidget {
   final Appointment a;
   final VoidCallback? onCancel;
@@ -188,35 +190,125 @@ class _AppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final color = switch (a.status) {
-      'completed' => colors.primary,
-      'cancelled' => colors.outline,
-      'booked' when a.isUpcoming => colors.tertiary,
-      _ => colors.error,
-    };
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final t = context.t;
+    final start = a.startTime.toLocal();
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(Icons.event_outlined, color: color),
-        title: Text(
-          '${Dates.displayWithWeekday(a.startTime)}, '
-          '${Dates.time(a.startTime)}–${Dates.time(a.endTime)}',
-        ),
-        subtitle: Text(
-          [
-            '${context.t.doctorName(L10n.iso(a.doctorName))} · ${a.statusLabel}',
-            if (a.reason != null) context.t.reasonLine(L10n.iso(a.reason)),
-            context.t.bookedBy(L10n.iso(a.bookedByName)),
-          ].join('\n'),
-        ),
-        isThreeLine: true,
-        trailing: onCancel == null
-            ? null
-            : TextButton(
-                onPressed: onCancel,
-                child: Text(context.t.cancelShort),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 8, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DateTile(date: start, faded: !a.isUpcoming),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${Dates.shortWeekdayName(start.weekday)} · '
+                    '${Dates.time(a.startTime)}–${Dates.time(a.endTime)}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    t.doctorName(L10n.iso(a.doctorName)),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  if (a.reason != null) ...[
+                    const SizedBox(height: 2),
+                    Text(t.reasonLine(L10n.iso(a.reason)), style: muted),
+                  ],
+                  const SizedBox(height: 2),
+                  Text(t.bookedBy(L10n.iso(a.bookedByName)), style: muted),
+                ],
               ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                StatusChip(appointment: a),
+                if (onCancel != null)
+                  TextButton(onPressed: onCancel, child: Text(t.cancelShort)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "30" over "NOV" in a small rounded square.
+class _DateTile extends StatelessWidget {
+  final DateTime date;
+  final bool faded;
+  const _DateTile({required this.date, this.faded = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final fg = faded ? colors.onSurfaceVariant : colors.primary;
+    return Container(
+      width: 52,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: faded
+            ? colors.surfaceContainerHigh
+            : colors.primaryContainer.withAlpha(150),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '${date.day}',
+            style: theme.textTheme.titleLarge?.copyWith(color: fg, height: 1.1),
+          ),
+          Text(
+            Dates.shortMonth(date),
+            style: theme.textTheme.labelSmall?.copyWith(color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The appointment's status as a small coloured label: booked in green,
+/// completed in teal-grey, cancelled in grey, missed in red.
+class StatusChip extends StatelessWidget {
+  final Appointment appointment;
+  const StatusChip({super.key, required this.appointment});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final a = appointment;
+    final (bg, fg) = switch (a.status) {
+      'booked' when a.isUpcoming => (
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
+      ),
+      'completed' => (colors.secondaryContainer, colors.onSecondaryContainer),
+      'cancelled' => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
+      _ => (colors.errorContainer, colors.onErrorContainer),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        a.statusLabel,
+        style: theme.textTheme.labelMedium?.copyWith(color: fg),
       ),
     );
   }

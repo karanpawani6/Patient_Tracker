@@ -34,7 +34,6 @@ class VisitsCard extends StatelessWidget {
     final byId = {for (final v in visits) v.id: v};
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
