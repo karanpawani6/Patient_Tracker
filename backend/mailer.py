@@ -1,4 +1,4 @@
-"""Sending email (used by "forgot password").
+"""Sending email: "forgot password" codes and appointment reminders.
 
 The SMTP settings come from .env. Gmail works with an app password:
 

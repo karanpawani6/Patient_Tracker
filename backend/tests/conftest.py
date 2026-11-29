@@ -29,7 +29,10 @@ TEST_URL = f"{SERVER_URL}/{TEST_DB}"
 # Must happen before main/db is imported: db.py reads DATABASE_URL once.
 os.environ["DATABASE_URL"] = TEST_URL
 os.environ["REMINDER_CHECK_SECONDS"] = "3600"  # the background check runs once
-os.environ.pop("SMTP_HOST", None)  # emails are printed, never sent
+# Emails are printed, never sent. Set to empty rather than removed: the app's
+# load_dotenv() would put a removed SMTP_HOST back from .env, but it never
+# overwrites a variable that exists, and mailer.py treats empty as not set.
+os.environ["SMTP_HOST"] = ""
 
 
 def _rebuild_test_database() -> None:
