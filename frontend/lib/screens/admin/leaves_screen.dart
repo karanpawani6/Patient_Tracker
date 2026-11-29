@@ -50,11 +50,11 @@ class _LeavesScreenState extends State<LeavesScreen> {
     if (reason == null || !mounted) return; // cancelled
     try {
       await context.read<ApiService>().addLeave(
-            widget.doctor.id,
-            range.start,
-            range.end,
-            reason: reason.isEmpty ? null : reason,
-          );
+        widget.doctor.id,
+        range.start,
+        range.end,
+        reason: reason.isEmpty ? null : reason,
+      );
       _show('Leave added. Check Appointments for bookings on these days.');
     } on ApiException catch (e) {
       _show(e.message);
@@ -67,8 +67,10 @@ class _LeavesScreenState extends State<LeavesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remove this leave?'),
-        content: Text('${widget.doctor.displayName} can be booked again on '
-            '${_range(leave)}.'),
+        content: Text(
+          '${widget.doctor.displayName} can be booked again on '
+          '${_range(leave)}.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -94,7 +96,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
   static String _range(Leave l) => l.startDate == l.endDate
       ? Dates.displayWithWeekday(l.startDate)
       : '${Dates.displayWithWeekday(l.startDate)} to '
-          '${Dates.displayWithWeekday(l.endDate)}';
+            '${Dates.displayWithWeekday(l.endDate)}';
 
   @override
   Widget build(BuildContext context) {

@@ -65,13 +65,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     try {
       await context.read<AuthProvider>().register(
-            fullName: _fullName.text.trim(),
-            // Send null, not an empty string, for a field left blank.
-            email: email.isEmpty ? null : email,
-            phone: phone.isEmpty ? null : phone,
-            password: _password.text,
-            role: _role,
-          );
+        fullName: _fullName.text.trim(),
+        // Send null, not an empty string, for a field left blank.
+        email: email.isEmpty ? null : email,
+        phone: phone.isEmpty ? null : phone,
+        password: _password.text,
+        role: _role,
+      );
       // Success: the user is now logged in and the router shows the home screen.
     } on ApiException catch (e) {
       // 409 = email or phone already registered; 422 = invalid details.

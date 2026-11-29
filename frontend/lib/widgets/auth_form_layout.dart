@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'display_settings.dart';
+
 /// Shared look for the login and registration screens: a centred column that
 /// never grows wider than 420 px, so it reads well on a phone and on a
 /// wide browser window. It scrolls when the keyboard covers the form.
@@ -71,10 +72,12 @@ class MessageBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final background =
-        isError ? colors.errorContainer : colors.secondaryContainer;
-    final foreground =
-        isError ? colors.onErrorContainer : colors.onSecondaryContainer;
+    final background = isError
+        ? colors.errorContainer
+        : colors.secondaryContainer;
+    final foreground = isError
+        ? colors.onErrorContainer
+        : colors.onSecondaryContainer;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
@@ -89,7 +92,9 @@ class MessageBox extends StatelessWidget {
             color: foreground,
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(message, style: TextStyle(color: foreground))),
+          Expanded(
+            child: Text(message, style: TextStyle(color: foreground)),
+          ),
         ],
       ),
     );

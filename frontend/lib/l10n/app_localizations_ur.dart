@@ -331,4 +331,858 @@ class AppLocalizationsUr extends AppLocalizations {
   String errGeneric(String status) {
     return 'کچھ غلط ہو گیا (خرابی $status)۔ براہِ کرم دوبارہ کوشش کریں۔';
   }
+
+  @override
+  String get cancel => 'رہنے دیں';
+
+  @override
+  String get remove => 'ہٹائیں';
+
+  @override
+  String get edit => 'ترمیم کریں';
+
+  @override
+  String get options => 'مزید';
+
+  @override
+  String get tryAgain => 'دوبارہ کوشش کریں';
+
+  @override
+  String get save => 'محفوظ کریں';
+
+  @override
+  String get open => 'کھولیں';
+
+  @override
+  String get ok => 'ٹھیک ہے';
+
+  @override
+  String doctorName(String name) {
+    return 'ڈاکٹر $name';
+  }
+
+  @override
+  String dateRange(String from, String to) {
+    return '$from سے $to تک';
+  }
+
+  @override
+  String removeItemTitle(String item) {
+    return 'یہ $item ہٹا دیں؟';
+  }
+
+  @override
+  String archivedNotDeleted(String title) {
+    return '\"$title\" ریکارڈ میں نظر نہیں آئے گا۔ اسے مٹایا نہیں جاتا بلکہ آرکائیو کیا جاتا ہے، اس لیے ضرورت پڑنے پر واپس لایا جا سکتا ہے۔';
+  }
+
+  @override
+  String removedItem(String title) {
+    return '\"$title\" ہٹا دیا گیا';
+  }
+
+  @override
+  String get reportOpenFailed =>
+      'رپورٹ نہیں کھل سکی۔ اگر براؤزر نے پاپ اَپ روک دیا ہے تو اس سائٹ کے لیے پاپ اَپ کی اجازت دے کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get removeReportTitle => 'یہ رپورٹ ہٹا دیں؟';
+
+  @override
+  String get recordArchivedTitle => 'یہ ریکارڈ آرکائیو ہو چکا ہے';
+
+  @override
+  String get recordArchivedBody =>
+      'اسے صرف ایڈمن دیکھ سکتے ہیں اور اس میں کوئی تبدیلی نہیں ہو سکتی۔ تبدیلی کے لیے اسے \"مریض\" ٹیب سے بحال کریں۔';
+
+  @override
+  String patientIdLabel(String code) {
+    return 'مریض آئی ڈی: $code';
+  }
+
+  @override
+  String get activityHistory => 'سرگرمی کی تاریخ';
+
+  @override
+  String get editDetails => 'تفصیلات میں ترمیم';
+
+  @override
+  String get dateOfBirth => 'تاریخِ پیدائش';
+
+  @override
+  String dobWithAge(String date, int age) {
+    return '$date (عمر $age سال)';
+  }
+
+  @override
+  String get gender => 'جنس';
+
+  @override
+  String genderName(String gender) {
+    String _temp0 = intl.Intl.selectLogic(gender, {
+      'male': 'مرد',
+      'female': 'عورت',
+      'other': 'دیگر',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bloodGroup => 'بلڈ گروپ';
+
+  @override
+  String get notKnown => 'معلوم نہیں';
+
+  @override
+  String get address => 'پتہ';
+
+  @override
+  String createdByOn(String name, String when) {
+    return '$name نے $when کو بنایا';
+  }
+
+  @override
+  String updatedByOn(String name, String when) {
+    return 'آخری تبدیلی $name نے $when کو کی';
+  }
+
+  @override
+  String addedByOn(String name, String when) {
+    return '$name نے $when کو شامل کیا';
+  }
+
+  @override
+  String editedByOn(String name, String when) {
+    return '$name نے $when کو ترمیم کی';
+  }
+
+  @override
+  String get unknownPerson => 'نامعلوم';
+
+  @override
+  String get secConditions => 'طبی تاریخ';
+
+  @override
+  String get secAllergies => 'الرجیاں';
+
+  @override
+  String get secMedications => 'موجودہ ادویات';
+
+  @override
+  String get itemCondition => 'بیماری';
+
+  @override
+  String get itemAllergy => 'الرجی';
+
+  @override
+  String get itemMedication => 'دوا';
+
+  @override
+  String addItem(String item) {
+    return '$item شامل کریں';
+  }
+
+  @override
+  String editItem(String item) {
+    return '$item میں ترمیم';
+  }
+
+  @override
+  String get nothingAddedYet => 'ابھی کچھ شامل نہیں کیا گیا۔';
+
+  @override
+  String fieldLabel(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'condition_name': 'بیماری',
+      'diagnosed_on': 'تشخیص کی تاریخ',
+      'notes': 'نوٹس',
+      'allergen': 'کس چیز سے الرجی',
+      'reaction': 'ردِعمل',
+      'severity': 'شدت',
+      'name': 'دوا',
+      'dosage': 'خوراک',
+      'frequency': 'کتنی بار',
+      'start_date': 'شروع کی تاریخ',
+      'end_date': 'ختم ہونے کی تاریخ',
+      'other': 'قدر',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String severityName(String severity) {
+    String _temp0 = intl.Intl.selectLogic(severity, {
+      'mild': 'ہلکی',
+      'moderate': 'درمیانی',
+      'severe': 'شدید',
+      'other': 'نامعلوم',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String enterField(String field) {
+    return '$field درج کریں';
+  }
+
+  @override
+  String chooseField(String field) {
+    return '$field منتخب کریں';
+  }
+
+  @override
+  String get chooseDate => 'تاریخ منتخب کریں';
+
+  @override
+  String get notBeforeStart => 'شروع کی تاریخ سے پہلے نہیں ہو سکتی';
+
+  @override
+  String get clearDate => 'تاریخ ہٹائیں';
+
+  @override
+  String get reports => 'رپورٹس';
+
+  @override
+  String get uploadReport => 'رپورٹ اپ لوڈ کریں';
+
+  @override
+  String get noReportsYet => 'ابھی کوئی رپورٹ اپ لوڈ نہیں ہوئی۔';
+
+  @override
+  String uploadedByOn(String name, String when) {
+    return '$name نے $when کو اپ لوڈ کی';
+  }
+
+  @override
+  String get welcome => 'خوش آمدید!';
+
+  @override
+  String get welcomeBody =>
+      'اپنی ذاتی معلومات شامل کریں تاکہ معائنے سے پہلے آپ کے ڈاکٹر کے پاس آپ کی مکمل معلومات ہوں۔';
+
+  @override
+  String get createMyProfile => 'میری پروفائل بنائیں';
+
+  @override
+  String get thanksFeedback => 'آپ کی رائے کا شکریہ';
+
+  @override
+  String get duplicateWarning =>
+      'یہ پہلے سے موجود مریض ملتے جلتے لگتے ہیں۔ اگر ان میں سے کوئی یہی شخص ہے تو واپس جا کر اس کی مریض آئی ڈی استعمال کریں، دوبارہ رجسٹر نہ کریں۔';
+
+  @override
+  String matches(String reasons) {
+    return 'مماثلت: $reasons';
+  }
+
+  @override
+  String get goBack => 'واپس جائیں';
+
+  @override
+  String get registerAnyway => 'پھر بھی رجسٹر کریں';
+
+  @override
+  String get registerWalkInTitle => 'آنے والے مریض کو رجسٹر کریں';
+
+  @override
+  String get createYourProfile => 'اپنی پروفائل بنائیں';
+
+  @override
+  String get walkInHelp =>
+      'اُن مریضوں کے لیے جو ایپ استعمال نہیں کرتے۔ انہیں مریض آئی ڈی ملتی ہے مگر لاگ اِن نہیں۔ * والے خانے لازمی ہیں۔';
+
+  @override
+  String get profileHelp =>
+      '* والے خانے لازمی ہیں۔ معائنے سے پہلے آپ کا ڈاکٹر یہ تفصیلات دیکھے گا۔';
+
+  @override
+  String get enterDob => 'اپنی تاریخِ پیدائش درج کریں';
+
+  @override
+  String get chooseGender => 'جنس منتخب کریں';
+
+  @override
+  String get chooseBloodGroup => 'بلڈ گروپ منتخب کریں';
+
+  @override
+  String get bloodGroupHelp => 'اگر یقین نہیں تو \"معلوم نہیں\" منتخب کریں';
+
+  @override
+  String get phoneNumber => 'فون نمبر';
+
+  @override
+  String get registerPatient => 'مریض رجسٹر کریں';
+
+  @override
+  String get createProfile => 'پروفائل بنائیں';
+
+  @override
+  String get saveChanges => 'تبدیلیاں محفوظ کریں';
+
+  @override
+  String get fileOpenFailed => 'یہ فائل نہیں کھل سکی۔ کوئی دوسری فائل آزمائیں۔';
+
+  @override
+  String get chooseFileFirst => 'پہلے فائل منتخب کریں۔';
+
+  @override
+  String get uploadHelp =>
+      'پرانی رپورٹس، لیب کے نتائج یا نسخے اپ لوڈ کریں تاکہ آپ کا ڈاکٹر انہیں دیکھ سکے۔ JPG، PNG یا PDF، زیادہ سے زیادہ 5 MB۔';
+
+  @override
+  String get chooseFile => 'فائل منتخب کریں';
+
+  @override
+  String fileTapToChange(String name, String size) {
+    return '$name ($size) · بدلنے کے لیے ٹیپ کریں';
+  }
+
+  @override
+  String get titleField => 'عنوان';
+
+  @override
+  String get titleHint => 'مثلاً خون کا ٹیسٹ، مارچ 2025';
+
+  @override
+  String get enterTitle => 'عنوان درج کریں';
+
+  @override
+  String uploadingPercent(int percent) {
+    return 'اپ لوڈ ہو رہی ہے… $percent%';
+  }
+
+  @override
+  String get upload => 'اپ لوڈ کریں';
+
+  @override
+  String activityTitle(String name) {
+    return 'سرگرمی: $name';
+  }
+
+  @override
+  String get noActivityYet => 'ابھی کوئی سرگرمی نہیں۔';
+
+  @override
+  String get deniedAccess => 'کو ریکارڈ تک رسائی نہیں دی گئی';
+
+  @override
+  String actionText(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'create_profile': 'نے مریض کی پروفائل بنائی',
+      'register_walk_in': 'نے ریسپشن پر مریض کو رجسٹر کیا',
+      'update_profile': 'نے پروفائل اپ ڈیٹ کی',
+      'add_conditions': 'نے ایک بیماری شامل کی',
+      'edit_conditions': 'نے ایک بیماری میں ترمیم کی',
+      'archive_conditions': 'نے ایک بیماری ہٹائی',
+      'add_allergies': 'نے ایک الرجی شامل کی',
+      'edit_allergies': 'نے ایک الرجی میں ترمیم کی',
+      'archive_allergies': 'نے ایک الرجی ہٹائی',
+      'add_medications': 'نے ایک دوا شامل کی',
+      'edit_medications': 'نے ایک دوا میں ترمیم کی',
+      'archive_medications': 'نے ایک دوا ہٹائی',
+      'add_visit': 'نے ایک معائنہ شامل کیا',
+      'book_appointment': 'نے اپائنٹمنٹ بک کی',
+      'cancel_appointment': 'نے اپائنٹمنٹ منسوخ کی',
+      'rate_visit': 'نے معائنے کو ریٹ کیا',
+      'assign_doctor': 'نے مریض کو ایک ڈاکٹر کے سپرد کیا',
+      'view_record': 'نے ریکارڈ کھولا',
+      'view_visits': 'نے معائنوں کی تاریخ دیکھی',
+      'view_activity': 'نے سرگرمی کی تاریخ دیکھی',
+      'view_report': 'نے ایک رپورٹ کھولی',
+      'view_appointments': 'نے اپائنٹمنٹس دیکھیں',
+      'search_patients': 'نے مریض تلاش کیے',
+      'password_reset': 'نے ای میل کوڈ سے اپنا پاس ورڈ بدلا',
+      'create_staff': 'نے عملے کا اکاؤنٹ بنایا',
+      'edit_staff': 'نے عملے کے اکاؤنٹ میں ترمیم کی',
+      'deactivate_staff': 'نے عملے کا اکاؤنٹ غیر فعال کیا',
+      'activate_staff': 'نے عملے کا اکاؤنٹ فعال کیا',
+      'set_staff_password': 'نے عملے کے اکاؤنٹ کا نیا پاس ورڈ رکھا',
+      'set_doctor_hours': 'نے ڈاکٹر کے کام کے اوقات بدلے',
+      'add_doctor_leave': 'نے ڈاکٹر کی چھٹی شامل کی',
+      'remove_doctor_leave': 'نے ڈاکٹر کی چھٹی ہٹائی',
+      'move_appointment': 'نے اپائنٹمنٹ دوسرے ڈاکٹر کو منتقل کی',
+      'archive_patient': 'نے پورا ریکارڈ آرکائیو کیا',
+      'restore_patient': 'نے آرکائیو شدہ ریکارڈ بحال کیا',
+      'set_account_password': 'نے اکاؤنٹ کا نیا پاس ورڈ رکھا',
+      'upload_report': 'نے ایک رپورٹ اپ لوڈ کی',
+      'archive_report': 'نے ایک رپورٹ ہٹائی',
+      'caregiver_link_request': 'نے نگہداشت کی رسائی مانگی',
+      'caregiver_link_approved': 'نے نگہداشت کی رسائی منظور کی',
+      'caregiver_link_rejected': 'نے نگہداشت کی درخواست مسترد کی',
+      'caregiver_link_removed': 'نے نگہداشت کی رسائی ختم کی',
+      'other': 'نے کچھ کیا',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get visits => 'معائنے';
+
+  @override
+  String get addVisit => 'معائنہ شامل کریں';
+
+  @override
+  String get noVisitsYet => 'ابھی کوئی معائنہ درج نہیں۔';
+
+  @override
+  String get addCorrection => 'تصحیح شامل کریں';
+
+  @override
+  String doctorWithSpec(String name, String specialization) {
+    return 'ڈاکٹر $name · $specialization';
+  }
+
+  @override
+  String correctionOf(String when) {
+    return '$when کے معائنے کی تصحیح';
+  }
+
+  @override
+  String correctedOn(String when) {
+    return '$when کو تصحیح کی گئی: نیا اندراج دیکھیں';
+  }
+
+  @override
+  String get diagnosis => 'تشخیص';
+
+  @override
+  String get notes => 'نوٹس';
+
+  @override
+  String get prescription => 'نسخہ';
+
+  @override
+  String get rating => 'ریٹنگ';
+
+  @override
+  String get rateThisVisit => 'اس معائنے کو ریٹ کریں';
+
+  @override
+  String durationDays(int days) {
+    return '$days دن';
+  }
+
+  @override
+  String get rate1 => 'بہت خراب';
+
+  @override
+  String get rate2 => 'خراب';
+
+  @override
+  String get rate3 => 'ٹھیک';
+
+  @override
+  String get rate4 => 'اچھا';
+
+  @override
+  String get rate5 => 'بہترین';
+
+  @override
+  String starOfFive(int star, String word) {
+    return '5 میں سے $star: $word';
+  }
+
+  @override
+  String get tapAStar => 'کسی ستارے پر ٹیپ کریں';
+
+  @override
+  String get commentOptional => 'تبصرہ (اختیاری)';
+
+  @override
+  String get ratingOnceNote =>
+      'ہر معائنے کو صرف ایک بار ریٹ کیا جا سکتا ہے۔ آپ کا ڈاکٹر آپ کی ریٹنگ نہیں دیکھتا؛ ہسپتال اسے اپنی سروس بہتر بنانے کے لیے استعمال کرتا ہے۔';
+
+  @override
+  String get submitRating => 'ریٹنگ بھیجیں';
+
+  @override
+  String starsOutOfFive(int stars) {
+    return '5 میں سے $stars ستارے';
+  }
+
+  @override
+  String todayAt(String time) {
+    return 'آج $time بجے';
+  }
+
+  @override
+  String tomorrowAt(String time) {
+    return 'کل $time بجے';
+  }
+
+  @override
+  String reminderText(String patient, String when, String doctor) {
+    return 'یاد دہانی: $patient کی ڈاکٹر $doctor کے ساتھ $when اپائنٹمنٹ ہے۔';
+  }
+
+  @override
+  String get findDoctor => 'ڈاکٹر تلاش کریں';
+
+  @override
+  String get findDoctorHint => 'نام یا مہارت';
+
+  @override
+  String get noDoctorsFound => 'کوئی ڈاکٹر نہیں ملا۔';
+
+  @override
+  String get onLeaveToday => 'آج چھٹی پر';
+
+  @override
+  String get createProfileFirst =>
+      'پہلے \"ریکارڈ\" صفحے پر اپنی پروفائل بنائیں، پھر آپ اپائنٹمنٹ بک کر سکتے ہیں۔';
+
+  @override
+  String get appointmentBookedSeeTab =>
+      'اپائنٹمنٹ بک ہو گئی۔ اسے \"اپائنٹمنٹس\" ٹیب میں دیکھیں۔';
+
+  @override
+  String licenceNo(String number) {
+    return 'لائسنس نمبر $number';
+  }
+
+  @override
+  String get weeklySchedule => 'ہفتہ وار اوقات';
+
+  @override
+  String get notWorking => 'چھٹی';
+
+  @override
+  String get onLeave => 'چھٹی';
+
+  @override
+  String get noWorkingDaysSet => 'کام کے دن مقرر نہیں';
+
+  @override
+  String get bookAppointment => 'اپائنٹمنٹ بک کریں';
+
+  @override
+  String daysDoctorWorks(String name) {
+    return '$name کے کام کے دن';
+  }
+
+  @override
+  String get noDoctorsAvailable => 'کوئی ڈاکٹر دستیاب نہیں۔';
+
+  @override
+  String get doctor => 'ڈاکٹر';
+
+  @override
+  String get reasonOptional => 'وجہ (اختیاری)';
+
+  @override
+  String get reasonHint => 'مثلاً دوبارہ معائنہ، 3 دن سے بخار';
+
+  @override
+  String get chooseDoctor => 'ڈاکٹر منتخب کریں';
+
+  @override
+  String get chooseTime => 'وقت منتخب کریں';
+
+  @override
+  String bookAt(String day, String time) {
+    return '$day، $time بک کریں';
+  }
+
+  @override
+  String noWorkingDaysAhead(String name, int days) {
+    return 'اگلے $days دنوں میں $name کا کوئی کام کا دن نہیں۔ کوئی اور ڈاکٹر منتخب کریں۔';
+  }
+
+  @override
+  String get previousWorkingDay => 'پچھلا کام کا دن';
+
+  @override
+  String get nextWorkingDay => 'اگلا کام کا دن';
+
+  @override
+  String get notWorkingThisDay => 'اس دن چھٹی ہے';
+
+  @override
+  String workingHoursSlots(String range, int minutes) {
+    return 'اوقات $range · ہر اپائنٹمنٹ $minutes منٹ';
+  }
+
+  @override
+  String onLeaveThisDay(String name) {
+    return '$name اس دن چھٹی پر ہیں۔';
+  }
+
+  @override
+  String get noFreeTimes => 'اس دن کوئی وقت خالی نہیں۔ کوئی اور دن آزمائیں۔';
+
+  @override
+  String get appointmentBooked => 'اپائنٹمنٹ بک ہو گئی';
+
+  @override
+  String get cancelAppointmentTitle => 'یہ اپائنٹمنٹ منسوخ کریں؟';
+
+  @override
+  String cancelAppointmentBody(String day, String time, String doctor) {
+    return '$day، $time بجے، ڈاکٹر $doctor کے ساتھ۔ یہ وقت دوسرے مریضوں کے لیے خالی ہو جائے گا۔';
+  }
+
+  @override
+  String get keepIt => 'رہنے دیں';
+
+  @override
+  String get cancelAppointment => 'اپائنٹمنٹ منسوخ کریں';
+
+  @override
+  String get appointmentCancelled => 'اپائنٹمنٹ منسوخ ہو گئی';
+
+  @override
+  String get upcoming => 'آنے والی';
+
+  @override
+  String get noUpcoming => 'کوئی آنے والی اپائنٹمنٹ نہیں۔';
+
+  @override
+  String get pastAndCancelled => 'گزشتہ اور منسوخ شدہ';
+
+  @override
+  String reasonLine(String reason) {
+    return 'وجہ: $reason';
+  }
+
+  @override
+  String bookedBy(String name) {
+    return '$name نے بک کی';
+  }
+
+  @override
+  String get cancelShort => 'منسوخ کریں';
+
+  @override
+  String get statusBooked => 'بک شدہ';
+
+  @override
+  String get statusNotAttended => 'حاضر نہیں ہوئے';
+
+  @override
+  String get statusCompleted => 'مکمل';
+
+  @override
+  String get statusCancelled => 'منسوخ';
+
+  @override
+  String get statusNoShow => 'غیر حاضر';
+
+  @override
+  String get caregiverBookHelp =>
+      'جب کوئی مریض آپ کی درخواست منظور کر لے (\"مریض\" ٹیب)، تو آپ یہاں ان کی اپائنٹمنٹ بک کر سکتے ہیں۔';
+
+  @override
+  String removeCaregiverTitle(String name) {
+    return '$name کو ہٹا دیں؟';
+  }
+
+  @override
+  String get rejectRequestTitle => 'یہ درخواست مسترد کریں؟';
+
+  @override
+  String removeCaregiverBody(String name) {
+    return '$name اب آپ کا ریکارڈ نہ دیکھ سکیں گے نہ بدل سکیں گے۔ وہ بعد میں نئی درخواست بھیج سکتے ہیں۔';
+  }
+
+  @override
+  String rejectRequestBody(String name) {
+    return '$name کو آپ کے ریکارڈ تک رسائی نہیں ملے گی۔';
+  }
+
+  @override
+  String get reject => 'مسترد کریں';
+
+  @override
+  String get approve => 'منظور کریں';
+
+  @override
+  String caregiverApproved(String name) {
+    return 'اب $name آپ کا ریکارڈ سنبھال سکتے ہیں';
+  }
+
+  @override
+  String get requestRejected => 'درخواست مسترد کر دی گئی';
+
+  @override
+  String caregiverRemoved(String name) {
+    return '$name کی رسائی ختم کر دی گئی';
+  }
+
+  @override
+  String get letFamilyHelp => 'گھر کے کسی فرد کو اپنی مدد کرنے دیں';
+
+  @override
+  String get caregiverExplain =>
+      'نگہداشت کرنے والا آپ کی جگہ آپ کا ریکارڈ دیکھ اور اپ ڈیٹ کر سکتا ہے۔ انہیں اپنی مریض آئی ڈی دیں (جو آپ کے \"ریکارڈ\" صفحے پر ہے)۔ وہ درخواست بھیجیں گے اور آپ یہاں فیصلہ کریں گے۔';
+
+  @override
+  String get requestsWaiting => 'آپ کے جواب کی منتظر درخواستیں';
+
+  @override
+  String get noNewRequests => 'کوئی نئی درخواست نہیں۔';
+
+  @override
+  String requestedOn(String date) {
+    return 'درخواست کی تاریخ: $date';
+  }
+
+  @override
+  String get caregiversWithAccess => 'رسائی رکھنے والے نگہداشت کنندگان';
+
+  @override
+  String get nobodyElse => 'آپ کے علاوہ کوئی آپ کا ریکارڈ نہیں دیکھ سکتا۔';
+
+  @override
+  String approvedOn(String date) {
+    return 'منظوری کی تاریخ: $date';
+  }
+
+  @override
+  String get requestSent => 'درخواست بھیج دی گئی۔ مریض کو اسے منظور کرنا ہوگا۔';
+
+  @override
+  String get cancelRequestTitle => 'یہ درخواست واپس لیں؟';
+
+  @override
+  String get stopManagingTitle => 'اس مریض کی دیکھ بھال بند کریں؟';
+
+  @override
+  String requestWithdrawn(String code) {
+    return '$code کو بھیجی گئی آپ کی درخواست واپس لے لی جائے گی۔';
+  }
+
+  @override
+  String stopManagingBody(String name) {
+    return 'آپ $name کا ریکارڈ نہ دیکھ سکیں گے نہ بدل سکیں گے۔ آپ بعد میں نئی درخواست بھیج سکتے ہیں۔';
+  }
+
+  @override
+  String get keep => 'رہنے دیں';
+
+  @override
+  String get cancelRequest => 'درخواست واپس لیں';
+
+  @override
+  String get stopManaging => 'دیکھ بھال بند کریں';
+
+  @override
+  String get linkPatient => 'مریض سے منسلک ہوں';
+
+  @override
+  String get noPatientsYet => 'ابھی کوئی مریض نہیں';
+
+  @override
+  String get askForPatientId =>
+      'گھر کے فرد سے ان کی مریض آئی ڈی لیں (مثلاً PT-000005)، پھر \"مریض سے منسلک ہوں\" پر ٹیپ کریں۔';
+
+  @override
+  String get linkApproved => 'منظور شدہ';
+
+  @override
+  String get linkPending => 'منظوری کا انتظار';
+
+  @override
+  String get linkRejected => 'مسترد';
+
+  @override
+  String get linkRemoved => 'رسائی ختم';
+
+  @override
+  String get openRecords => 'ریکارڈ کھولیں';
+
+  @override
+  String get patientIdField => 'مریض آئی ڈی';
+
+  @override
+  String get relationshipOptional => 'آپ کا رشتہ (اختیاری)';
+
+  @override
+  String get relationshipHint => 'مثلاً بیٹا، بیٹی، نرس';
+
+  @override
+  String get sendRequest => 'درخواست بھیجیں';
+
+  @override
+  String get srvAppointmentNotFound => 'اپائنٹمنٹ نہیں ملی';
+
+  @override
+  String get srvDoctorNotFound => 'ڈاکٹر نہیں ملا';
+
+  @override
+  String get srvEnterReportTitle => 'رپورٹ کا عنوان درج کریں';
+
+  @override
+  String get srvEntryNotFound => 'اندراج نہیں ملا';
+
+  @override
+  String get srvLinkNotFound => 'درخواست نہیں ملی';
+
+  @override
+  String get srvNoPatientWithId => 'اس آئی ڈی کا کوئی مریض نہیں ملا';
+
+  @override
+  String get srvOnlyUpcomingCancel =>
+      'صرف آنے والی بک شدہ اپائنٹمنٹ ہی منسوخ ہو سکتی ہے';
+
+  @override
+  String get srvPatientNotFound => 'مریض نہیں ملا';
+
+  @override
+  String get srvReportNotFound => 'رپورٹ نہیں ملی';
+
+  @override
+  String get srvSlotTaken =>
+      'معذرت، یہ وقت ابھی کسی اور نے بک کر لیا۔ کوئی دوسرا وقت منتخب کریں۔';
+
+  @override
+  String get srvFileEmpty => 'فائل خالی ہے';
+
+  @override
+  String get srvPatientBusy => 'اس وقت مریض کی پہلے سے ایک اپائنٹمنٹ ہے';
+
+  @override
+  String get srvRateOriginal =>
+      'یہ اندراج ایک تصحیح ہے۔ اصل معائنے کو ریٹ کریں۔';
+
+  @override
+  String get srvNotBookable => 'یہ وقت بکنگ کے لیے دستیاب نہیں';
+
+  @override
+  String get srvLinkInvalid => 'یہ لنک درست نہیں یا اس کی میعاد ختم ہو چکی ہے';
+
+  @override
+  String get srvLinkChanged =>
+      'اس دوران یہ درخواست بدل چکی ہے۔ براہِ کرم صفحہ دوبارہ لوڈ کریں۔';
+
+  @override
+  String get srvPatientNoApp =>
+      'یہ مریض ایپ استعمال نہیں کرتا، اس لیے درخواست منظور نہیں کر سکتا';
+
+  @override
+  String get srvRecordArchived =>
+      'یہ ریکارڈ آرکائیو ہو چکا ہے۔ تبدیلی کے لیے اسے بحال کریں۔';
+
+  @override
+  String get srvVisitNotFound => 'معائنہ نہیں ملا';
+
+  @override
+  String get srvLinkExists =>
+      'اس مریض کے ساتھ آپ کی درخواست پہلے سے زیرِ غور یا منظور شدہ ہے';
+
+  @override
+  String get srvNoAccessPatient => 'آپ کو اس مریض تک رسائی نہیں ہے';
+
+  @override
+  String get srvAlreadyRated => 'آپ اس معائنے کو پہلے ہی ریٹ کر چکے ہیں';
+
+  @override
+  String get srvNoProfileYet => 'آپ نے ابھی اپنی پروفائل نہیں بنائی';
+
+  @override
+  String get srvProfileExists => 'آپ کی پروفائل پہلے سے موجود ہے';
+
+  @override
+  String srvChooseDayAhead(int days) {
+    return 'آج سے اگلے $days دنوں کے اندر کوئی دن منتخب کریں';
+  }
 }

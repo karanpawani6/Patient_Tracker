@@ -10,14 +10,17 @@ import '../state/settings_provider.dart';
 class DisplaySettings extends StatelessWidget {
   const DisplaySettings({super.key});
 
-  Future<void> _run(BuildContext context, Future<void> Function() change) async {
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() change,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await change();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(L10n.current.savedOnDeviceOnly(e.message)),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.current.savedOnDeviceOnly(e.message))),
+      );
     }
   }
 
@@ -61,7 +64,8 @@ class DisplaySettings extends StatelessWidget {
               onChangeEnd: (v) => _run(
                 context,
                 () => settings.setTextScale(
-                    SettingsProvider.textScales[v.round()]),
+                  SettingsProvider.textScales[v.round()],
+                ),
               ),
             ),
             Row(
@@ -108,9 +112,9 @@ class LanguageSwitch extends StatelessWidget {
         try {
           await settings.setLanguage(choice.first);
         } on ApiException catch (e) {
-          messenger.showSnackBar(SnackBar(
-            content: Text(L10n.current.savedOnDeviceOnly(e.message)),
-          ));
+          messenger.showSnackBar(
+            SnackBar(content: Text(L10n.current.savedOnDeviceOnly(e.message))),
+          );
         }
       },
     );

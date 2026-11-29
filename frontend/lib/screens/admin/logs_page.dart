@@ -62,17 +62,15 @@ class _LogsPageState extends State<LogsPage> {
     bool? onlyDenied,
     bool clearUser = false,
     bool clearPatient = false,
-  }) =>
-      LogFilter(
-        userId: clearUser ? null : (userId ?? _filter.userId),
-        userLabel: clearUser ? null : (userLabel ?? _filter.userLabel),
-        patientId: clearPatient ? null : (patientId ?? _filter.patientId),
-        patientLabel:
-            clearPatient ? null : (patientLabel ?? _filter.patientLabel),
-        userText: _userText.text,
-        patientText: _patientText.text,
-        onlyDenied: onlyDenied ?? _filter.onlyDenied,
-      );
+  }) => LogFilter(
+    userId: clearUser ? null : (userId ?? _filter.userId),
+    userLabel: clearUser ? null : (userLabel ?? _filter.userLabel),
+    patientId: clearPatient ? null : (patientId ?? _filter.patientId),
+    patientLabel: clearPatient ? null : (patientLabel ?? _filter.patientLabel),
+    userText: _userText.text,
+    patientText: _patientText.text,
+    onlyDenied: onlyDenied ?? _filter.onlyDenied,
+  );
 
   void _onTextChanged(String _) {
     _debounce?.cancel();
@@ -98,10 +96,10 @@ class _LogsPageState extends State<LogsPage> {
     });
     try {
       final page = await context.read<ApiService>().getLogs(
-            _filter,
-            beforeId: _entries.isEmpty ? null : _entries.last.id,
-            limit: _pageSize,
-          );
+        _filter,
+        beforeId: _entries.isEmpty ? null : _entries.last.id,
+        limit: _pageSize,
+      );
       if (!mounted || generation != _generation) return;
       setState(() {
         _entries.addAll(page);
@@ -126,16 +124,17 @@ class _LogsPageState extends State<LogsPage> {
     if (!mounted) return;
     if (choice == 'user') {
       _userText.clear();
-      _setFilter(_withTexts(
-        userId: e.userId,
-        userLabel: '${e.userName} (${_roleLabel(e.userRole)})',
-      ));
+      _setFilter(
+        _withTexts(
+          userId: e.userId,
+          userLabel: '${e.userName} (${_roleLabel(e.userRole)})',
+        ),
+      );
     } else if (choice == 'patient' && e.patientId != null) {
       _patientText.clear();
-      _setFilter(_withTexts(
-        patientId: e.patientId,
-        patientLabel: e.patientLabel,
-      ));
+      _setFilter(
+        _withTexts(patientId: e.patientId, patientLabel: e.patientLabel),
+      );
     }
   }
 
@@ -208,8 +207,10 @@ class _LogsPageState extends State<LogsPage> {
                       ),
                     if (_filter.patientId != null)
                       InputChip(
-                        avatar: const Icon(Icons.folder_shared_outlined,
-                            size: 18),
+                        avatar: const Icon(
+                          Icons.folder_shared_outlined,
+                          size: 18,
+                        ),
                         label: Text('Patient: ${_filter.patientLabel}'),
                         onDeleted: () =>
                             _setFilter(_withTexts(clearPatient: true)),
@@ -238,18 +239,23 @@ class _LogsPageState extends State<LogsPage> {
                               child: _loading
                                   ? const CircularProgressIndicator()
                                   : _error != null
-                                      ? Text(_error!,
-                                          style: TextStyle(
-                                              color: theme.colorScheme.error))
-                                      : _hasMore
-                                          ? OutlinedButton(
-                                              onPressed: _loadMore,
-                                              child: const Text('Load more'),
-                                            )
-                                          : Text('End of the log',
-                                              style: TextStyle(
-                                                  color: theme
-                                                      .colorScheme.outline)),
+                                  ? Text(
+                                      _error!,
+                                      style: TextStyle(
+                                        color: theme.colorScheme.error,
+                                      ),
+                                    )
+                                  : _hasMore
+                                  ? OutlinedButton(
+                                      onPressed: _loadMore,
+                                      child: const Text('Load more'),
+                                    )
+                                  : Text(
+                                      'End of the log',
+                                      style: TextStyle(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                    ),
                             ),
                           );
                         }
@@ -269,16 +275,14 @@ String _roleLabel(String role) =>
     role.isEmpty ? role : role[0].toUpperCase() + role.substring(1);
 
 (IconData, Color) _iconFor(String kind, ColorScheme colors) => switch (kind) {
-      'add' ||
-      'create' ||
-      'upload' => (Icons.add_circle_outline, colors.primary),
-      'edit' || 'update' => (Icons.edit_outlined, colors.tertiary),
-      'archive' => (Icons.remove_circle_outline, colors.error),
-      'access' => (Icons.family_restroom_outlined, colors.secondary),
-      'denied' => (Icons.block, colors.error),
-      'admin' => (Icons.admin_panel_settings_outlined, colors.secondary),
-      _ => (Icons.visibility_outlined, colors.outline),
-    };
+  'add' || 'create' || 'upload' => (Icons.add_circle_outline, colors.primary),
+  'edit' || 'update' => (Icons.edit_outlined, colors.tertiary),
+  'archive' => (Icons.remove_circle_outline, colors.error),
+  'access' => (Icons.family_restroom_outlined, colors.secondary),
+  'denied' => (Icons.block, colors.error),
+  'admin' => (Icons.admin_panel_settings_outlined, colors.secondary),
+  _ => (Icons.visibility_outlined, colors.outline),
+};
 
 class _LogTile extends StatelessWidget {
   final LogEntry e;
@@ -293,29 +297,35 @@ class _LogTile extends StatelessWidget {
       onTap: onTap,
       leading: Icon(icon, color: color),
       // "Test Doctor (Doctor) opened the record"
-      title: Text.rich(TextSpan(children: [
+      title: Text.rich(
         TextSpan(
-          text: e.userName,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          children: [
+            TextSpan(
+              text: e.userName,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            TextSpan(
+              text: ' (${_roleLabel(e.userRole)})',
+              style: TextStyle(color: theme.colorScheme.outline),
+            ),
+            TextSpan(
+              text: ' ${e.description}',
+              style: e.isDenied
+                  ? TextStyle(
+                      color: theme.colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : null,
+            ),
+          ],
         ),
-        TextSpan(
-          text: ' (${_roleLabel(e.userRole)})',
-          style: TextStyle(color: theme.colorScheme.outline),
-        ),
-        TextSpan(
-          text: ' ${e.description}',
-          style: e.isDenied
-              ? TextStyle(
-                  color: theme.colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                )
-              : null,
-        ),
-      ])),
-      subtitle: Text([
-        [?e.patientLabel, Dates.displayDateTime(e.createdAt)].join(' · '),
-        ?e.details,
-      ].join('\n')),
+      ),
+      subtitle: Text(
+        [
+          [?e.patientLabel, Dates.displayDateTime(e.createdAt)].join(' · '),
+          ?e.details,
+        ].join('\n'),
+      ),
     );
   }
 }
@@ -337,8 +347,10 @@ class _EntrySheet extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 90,
-                  child: Text(label,
-                      style: TextStyle(color: theme.colorScheme.outline)),
+                  child: Text(
+                    label,
+                    style: TextStyle(color: theme.colorScheme.outline),
+                  ),
                 ),
                 Expanded(child: SelectableText(value)),
               ],

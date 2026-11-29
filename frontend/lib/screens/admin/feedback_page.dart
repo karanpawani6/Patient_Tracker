@@ -26,9 +26,8 @@ class _FeedbackPageState extends State<FeedbackPage> {
     _future = _load();
   }
 
-  Future<FeedbackOverview> _load() => context
-      .read<ApiService>()
-      .getFeedbackOverview(doctorId: _doctorId);
+  Future<FeedbackOverview> _load() =>
+      context.read<ApiService>().getFeedbackOverview(doctorId: _doctorId);
 
   void _reload() {
     setState(() {
@@ -82,12 +81,16 @@ class _FeedbackPageState extends State<FeedbackPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text('Average rating per doctor',
-                      style: theme.textTheme.titleMedium),
+                  Text(
+                    'Average rating per doctor',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   if (data.doctors.isEmpty)
-                    Text('No doctors yet.',
-                        style: TextStyle(color: theme.colorScheme.outline)),
+                    Text(
+                      'No doctors yet.',
+                      style: TextStyle(color: theme.colorScheme.outline),
+                    ),
                   Card(
                     margin: EdgeInsets.zero,
                     child: Column(
@@ -121,8 +124,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   ),
                   const SizedBox(height: 8),
                   if (data.feedback.isEmpty)
-                    Text('No ratings yet.',
-                        style: TextStyle(color: theme.colorScheme.outline)),
+                    Text(
+                      'No ratings yet.',
+                      style: TextStyle(color: theme.colorScheme.outline),
+                    ),
                   for (final f in data.feedback) _FeedbackCard(f),
                 ],
               ),
@@ -148,13 +153,14 @@ class _DoctorRow extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       title: Text('Dr. ${d.doctorName}'),
-      subtitle: Text([
-        d.specialization,
-        if (!d.isActive) 'deactivated',
-      ].join(' · ')),
+      subtitle: Text(
+        [d.specialization, if (!d.isActive) 'deactivated'].join(' · '),
+      ),
       trailing: average == null
-          ? Text('No ratings',
-              style: TextStyle(color: theme.colorScheme.outline))
+          ? Text(
+              'No ratings',
+              style: TextStyle(color: theme.colorScheme.outline),
+            )
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -164,8 +170,10 @@ class _DoctorRow extends StatelessWidget {
                   children: [
                     Icon(Icons.star, size: 18, color: Colors.amber.shade700),
                     const SizedBox(width: 4),
-                    Text(average.toStringAsFixed(1),
-                        style: theme.textTheme.titleMedium),
+                    Text(
+                      average.toStringAsFixed(1),
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ],
                 ),
                 Text(
@@ -185,8 +193,9 @@ class _FeedbackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted =
-        theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.outline,
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(

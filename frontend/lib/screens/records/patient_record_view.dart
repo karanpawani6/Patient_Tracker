@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient.dart';
 import '../../models/report.dart';
 import '../../models/visit.dart';
@@ -46,7 +47,9 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   Future<PatientRecord?> _load() async {
     final api = context.read<ApiService>();
     final id = widget.patientId;
-    final record = id == null ? await api.getMyRecord() : await api.getRecord(id);
+    final record = id == null
+        ? await api.getMyRecord()
+        : await api.getRecord(id);
     if (record != null) _visits = await api.getVisits(record.profile.id);
     return record;
   }
@@ -57,27 +60,25 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   bool get _isDoctor => context.read<AuthProvider?>()?.user?.role == 'doctor';
 
   /// FR-21: only the patient rates their own visits.
-  bool get _isPatient =>
-      context.read<AuthProvider?>()?.user?.role == 'patient';
+  bool get _isPatient => context.read<AuthProvider?>()?.user?.role == 'patient';
 
   Future<void> _rateVisit(Visit visit) async {
     final saved = await showRateVisitDialog(context, visit);
     if (!saved || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Thank you for your feedback')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.t.thanksFeedback)));
     _reload();
   }
 
   void _openVisitForm(PatientRecord record, {Visit? correcting}) => _open(
-        VisitFormScreen(
-          patientId: record.profile.id,
-          patientName: record.profile.fullName,
-          conditions: record.entries[RecordSection.conditions]!,
-          allergies: record.entries[RecordSection.allergies]!,
-          correcting: correcting,
-        ),
-      );
+    VisitFormScreen(
+      patientId: record.profile.id,
+      patientName: record.profile.fullName,
+      conditions: record.entries[RecordSection.conditions]!,
+      allergies: record.entries[RecordSection.allergies]!,
+      correcting: correcting,
+    ),
+  );
 
   /// Loads the record again and redraws the screen.
   /// The braces matter: `setState(() => _future = _load())` would *return*
@@ -90,9 +91,8 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 
   /// Opens a form screen and reloads the record if it saved something.
   Future<void> _open(Widget screen) async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    final saved = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => screen));
     if (saved == true && mounted) _reload();
   }
 
@@ -101,23 +101,21 @@ class _PatientRecordViewState extends State<PatientRecordView> {
     RecordSection section,
     HealthEntry entry,
   ) async {
-    final title = entry.values[section.mainField.key];
+    final title = L10n.iso(entry.values[section.mainField.key]);
+    final t = context.t;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Remove this ${section.singular}?'),
-        content: Text(
-          '"$title" will no longer appear in the record. '
-          'It is archived, not deleted, so it can be recovered if needed.',
-        ),
+        title: Text(t.removeItemTitle(section.singular)),
+        content: Text(t.archivedNotDeleted(title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(t.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
+            child: Text(t.remove),
           ),
         ],
       ),
@@ -126,10 +124,12 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await context
-          .read<ApiService>()
-          .archiveEntry(record.profile.id, section, entry.id);
-      messenger.showSnackBar(SnackBar(content: Text('Removed "$title"')));
+      await context.read<ApiService>().archiveEntry(
+        record.profile.id,
+        section,
+        entry.id,
+      );
+      messenger.showSnackBar(SnackBar(content: Text(t.removedItem(title))));
       if (mounted) _reload();
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -141,20 +141,18 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   Future<void> _openReport(PatientRecord record, Report report) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final url = await context
-          .read<ApiService>()
-          .getReportLink(record.profile.id, report.id);
+      final url = await context.read<ApiService>().getReportLink(
+        record.profile.id,
+        report.id,
+      );
       final opened = await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
       );
       if (!opened) {
-        messenger.showSnackBar(const SnackBar(
-          content: Text(
-            'Could not open the report. If your browser blocked a pop-up, '
-            'allow pop-ups for this site and try again.',
-          ),
-        ));
+        messenger.showSnackBar(
+          SnackBar(content: Text(L10n.current.reportOpenFailed)),
+        );
       }
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -162,22 +160,21 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   }
 
   Future<void> _archiveReport(PatientRecord record, Report report) async {
+    final t = context.t;
+    final title = L10n.iso(report.title);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove this report?'),
-        content: Text(
-          '"${report.title}" will no longer appear in the record. '
-          'It is archived, not deleted, so it can be recovered if needed.',
-        ),
+        title: Text(t.removeReportTitle),
+        content: Text(t.archivedNotDeleted(title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(t.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
+            child: Text(t.remove),
           ),
         ],
       ),
@@ -186,11 +183,11 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await context
-          .read<ApiService>()
-          .archiveReport(record.profile.id, report.id);
-      messenger.showSnackBar(
-          SnackBar(content: Text('Removed "${report.title}"')));
+      await context.read<ApiService>().archiveReport(
+        record.profile.id,
+        report.id,
+      );
+      messenger.showSnackBar(SnackBar(content: Text(t.removedItem(title))));
       if (mounted) _reload();
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -232,12 +229,10 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                   if (record.profile.isArchived)
                     Card(
                       color: Theme.of(context).colorScheme.errorContainer,
-                      child: const ListTile(
-                        leading: Icon(Icons.archive_outlined),
-                        title: Text('This record is archived'),
-                        subtitle: Text('Only admins can see it, and nothing '
-                            'can be changed. Restore it from the Patients tab '
-                            'to make changes.'),
+                      child: ListTile(
+                        leading: const Icon(Icons.archive_outlined),
+                        title: Text(context.t.recordArchivedTitle),
+                        subtitle: Text(context.t.recordArchivedBody),
                       ),
                     ),
                   _ProfileCard(
@@ -247,8 +242,8 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                     onEdit: _isDoctor
                         ? null
                         : () => _open(
-                              ProfileFormScreen(existing: record.profile),
-                            ),
+                            ProfileFormScreen(existing: record.profile),
+                          ),
                     onActivity: () => _open(
                       ActivityScreen(
                         patientId: record.profile.id,
@@ -288,9 +283,8 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                     ),
                   _ReportsCard(
                     reports: record.reports,
-                    onUpload: () => _open(
-                      ReportUploadScreen(patientId: record.profile.id),
-                    ),
+                    onUpload: () =>
+                        _open(ReportUploadScreen(patientId: record.profile.id)),
                     onOpen: (report) => _openReport(record, report),
                     // Doctors upload reports but cannot remove them.
                     onArchive: _isDoctor
@@ -310,6 +304,7 @@ class _PatientRecordViewState extends State<PatientRecordView> {
 /// Personal details at the top of the record.
 class _ProfileCard extends StatelessWidget {
   final PatientProfile profile;
+
   /// Null hides the edit button (doctors).
   final VoidCallback? onEdit;
   final VoidCallback onActivity;
@@ -322,29 +317,29 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
     final p = profile;
-    String cap(String s) => s[0].toUpperCase() + s.substring(1);
 
     Widget row(IconData icon, String label, String? value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 20, color: theme.colorScheme.primary),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 110,
-                child: Text(label, style: theme.textTheme.bodyMedium),
-              ),
-              Expanded(
-                child: Text(
-                  value ?? 'Not provided',
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 110,
+            child: Text(label, style: theme.textTheme.bodyMedium),
           ),
-        );
+          Expanded(
+            child: Text(
+              value == null ? t.notProvided : L10n.iso(value),
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -362,7 +357,7 @@ class _ProfileCard extends StatelessWidget {
                       Text(p.fullName, style: theme.textTheme.titleLarge),
                       // The patient ID people quote at the hospital (FR-09).
                       SelectableText(
-                        'Patient ID: ${p.patientCode}',
+                        t.patientIdLabel(L10n.iso(p.patientCode)),
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: theme.colorScheme.primary,
                         ),
@@ -371,14 +366,14 @@ class _ProfileCard extends StatelessWidget {
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Activity history',
+                  tooltip: t.activityHistory,
                   onPressed: onActivity,
                   icon: const Icon(Icons.history),
                 ),
                 if (onEdit != null) ...[
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    tooltip: 'Edit details',
+                    tooltip: t.editDetails,
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined),
                   ),
@@ -386,26 +381,37 @@ class _ProfileCard extends StatelessWidget {
               ],
             ),
             const Divider(height: 24),
-            row(Icons.cake_outlined, 'Date of birth',
-                '${Dates.display(p.dateOfBirth)} (age ${p.age})'),
-            row(Icons.wc_outlined, 'Gender', cap(p.gender)),
-            row(Icons.bloodtype_outlined, 'Blood group',
-                p.bloodGroup == 'unknown' ? 'Not known' : p.bloodGroup),
-            row(Icons.phone_outlined, 'Phone', p.phone),
-            row(Icons.email_outlined, 'Email', p.email),
-            row(Icons.home_outlined, 'Address', p.address),
+            row(
+              Icons.cake_outlined,
+              t.dateOfBirth,
+              t.dobWithAge(Dates.display(p.dateOfBirth), p.age),
+            ),
+            row(Icons.wc_outlined, t.gender, t.genderName(p.gender)),
+            row(
+              Icons.bloodtype_outlined,
+              t.bloodGroup,
+              p.bloodGroup == 'unknown' ? t.notKnown : p.bloodGroup,
+            ),
+            row(Icons.phone_outlined, t.profilePhone, p.phone),
+            row(Icons.email_outlined, t.email, p.email),
+            row(Icons.home_outlined, t.address, p.address),
             const SizedBox(height: 8),
             // Who created and who last changed the profile (FR-08).
             Text(
               [
-                'Created by ${p.registeredByName} on '
-                    '${Dates.displayDateTime(p.createdAt)}',
+                t.createdByOn(
+                  L10n.iso(p.registeredByName),
+                  Dates.displayDateTime(p.createdAt),
+                ),
                 if (p.updatedByName != null)
-                  'Last updated by ${p.updatedByName} on '
-                      '${Dates.displayDateTime(p.updatedAt)}',
+                  t.updatedByOn(
+                    L10n.iso(p.updatedByName),
+                    Dates.displayDateTime(p.updatedAt),
+                  ),
               ].join('\n'),
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
             ),
           ],
         ),
@@ -447,12 +453,15 @@ class _SectionCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(section.title, style: theme.textTheme.titleMedium),
+                    child: Text(
+                      section.title,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                   TextButton.icon(
                     onPressed: onAdd,
                     icon: const Icon(Icons.add),
-                    label: Text('Add ${section.singular}'),
+                    label: Text(context.t.addItem(section.singular)),
                   ),
                 ],
               ),
@@ -461,7 +470,7 @@ class _SectionCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
-                  'Nothing added yet.',
+                  context.t.nothingAddedYet,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.outline,
                   ),
@@ -476,14 +485,19 @@ class _SectionCard extends StatelessWidget {
 
   Widget _entryTile(BuildContext context, HealthEntry entry) {
     final theme = Theme.of(context);
+    final t = context.t;
     final summary = entry.summary(section);
     // FR-08: who added it and who last edited it, with the time.
     final audit = [
-      'Added by ${entry.enteredByName} on '
-          '${Dates.displayDateTime(entry.createdAt)}',
+      t.addedByOn(
+        L10n.iso(entry.enteredByName),
+        Dates.displayDateTime(entry.createdAt),
+      ),
       if (entry.updatedAt != null)
-        'Edited by ${entry.updatedByName ?? 'unknown'} on '
-            '${Dates.displayDateTime(entry.updatedAt!)}',
+        t.editedByOn(
+          L10n.iso(entry.updatedByName ?? t.unknownPerson),
+          Dates.displayDateTime(entry.updatedAt!),
+        ),
     ].join('\n');
 
     return ListTile(
@@ -502,13 +516,13 @@ class _SectionCard extends StatelessWidget {
       ),
       isThreeLine: summary.isNotEmpty,
       trailing: PopupMenuButton<String>(
-        tooltip: 'Options',
+        tooltip: t.options,
         onSelected: (choice) =>
             choice == 'edit' ? onEdit(entry) : onArchive?.call(entry),
         itemBuilder: (_) => [
-          const PopupMenuItem(value: 'edit', child: Text('Edit')),
+          PopupMenuItem(value: 'edit', child: Text(t.edit)),
           if (onArchive != null)
-            const PopupMenuItem(value: 'archive', child: Text('Remove')),
+            PopupMenuItem(value: 'archive', child: Text(t.remove)),
         ],
       ),
       onTap: () => onEdit(entry),
@@ -547,12 +561,15 @@ class _ReportsCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Reports', style: theme.textTheme.titleMedium),
+                    child: Text(
+                      context.t.reports,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                   TextButton.icon(
                     onPressed: onUpload,
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Upload report'),
+                    label: Text(context.t.uploadReport),
                   ),
                 ],
               ),
@@ -561,7 +578,7 @@ class _ReportsCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
-                  'No reports uploaded yet.',
+                  context.t.noReportsYet,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.outline,
                   ),
@@ -578,20 +595,21 @@ class _ReportsCard extends StatelessWidget {
                 title: Text(report.title),
                 // FR-08: who uploaded it, e.g. a caregiver for the patient.
                 subtitle: Text(
-                  '${report.fileType.toUpperCase()} · ${report.sizeLabel} · '
-                  'Uploaded by ${report.uploadedByName} on '
-                  '${Dates.displayDateTime(report.uploadedAt)}',
+                  '${L10n.iso('${report.fileType.toUpperCase()} · ${report.sizeLabel}')} · '
+                  '${context.t.uploadedByOn(L10n.iso(report.uploadedByName), Dates.displayDateTime(report.uploadedAt))}',
                 ),
                 trailing: PopupMenuButton<String>(
-                  tooltip: 'Options',
+                  tooltip: context.t.options,
                   onSelected: (choice) => choice == 'open'
                       ? onOpen(report)
                       : onArchive?.call(report),
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'open', child: Text('Open')),
+                    PopupMenuItem(value: 'open', child: Text(context.t.open)),
                     if (onArchive != null)
-                      const PopupMenuItem(
-                          value: 'archive', child: Text('Remove')),
+                      PopupMenuItem(
+                        value: 'archive',
+                        child: Text(context.t.remove),
+                      ),
                   ],
                 ),
                 onTap: () => onOpen(report),
@@ -617,21 +635,20 @@ class _NoProfileYet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.assignment_ind_outlined,
-                size: 56, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text('Welcome!', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            const Text(
-              'Add your personal details so your doctor has your complete '
-              'information before your visit.',
-              textAlign: TextAlign.center,
+            Icon(
+              Icons.assignment_ind_outlined,
+              size: 56,
+              color: theme.colorScheme.primary,
             ),
+            const SizedBox(height: 16),
+            Text(context.t.welcome, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(context.t.welcomeBody, textAlign: TextAlign.center),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onCreate,
               icon: const Icon(Icons.edit_note),
-              label: const Text('Create my profile'),
+              label: Text(context.t.createMyProfile),
             ),
           ],
         ),
@@ -653,15 +670,18 @@ class _ErrorMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline,
-                size: 48, color: Theme.of(context).colorScheme.error),
+            Icon(
+              Icons.error_outline,
+              size: 48,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(context.t.tryAgain),
             ),
           ],
         ),

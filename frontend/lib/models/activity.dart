@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// One line of a patient's activity history (`ActivityOut` in
 /// backend/schemas.py): who did what, and when.
 class Activity {
@@ -42,7 +44,15 @@ class Activity {
     );
   }
 
-  /// "Sara Khan (Caregiver)".
+  /// "Sara Khan (Caregiver)", the role in the language in use.
   String get who =>
-      '$userName (${userRole[0].toUpperCase()}${userRole.substring(1)})';
+      '${L10n.iso(userName)} (${L10n.current.roleName(userRole)})';
+
+  /// What they did, e.g. "edited an allergy". The server sends it in
+  /// English; in Urdu the app words it itself from the action code.
+  String get sentence {
+    if (!L10n.isUrdu) return description;
+    if (action.startsWith('denied:')) return L10n.current.deniedAccess;
+    return L10n.current.actionText(action);
+  }
 }

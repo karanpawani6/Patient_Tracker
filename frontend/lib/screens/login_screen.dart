@@ -35,10 +35,12 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Opens the reset screen, passing the email along if one was typed.
   void _forgotPassword() {
     final typed = _identifier.text.trim();
-    context.go(Uri(
-      path: '/forgot-password',
-      queryParameters: typed.contains('@') ? {'email': typed} : null,
-    ).toString());
+    context.go(
+      Uri(
+        path: '/forgot-password',
+        queryParameters: typed.contains('@') ? {'email': typed} : null,
+      ).toString(),
+    );
   }
 
   Future<void> _submit() async {

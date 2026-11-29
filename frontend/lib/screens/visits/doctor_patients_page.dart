@@ -50,12 +50,14 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
   }
 
   void _openRecord(PatientSummary p) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text('${p.fullName} · ${p.patientCode}')),
-        body: PatientRecordView(patientId: p.id),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('${p.fullName} · ${p.patientCode}')),
+          body: PatientRecordView(patientId: p.id),
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -107,7 +109,7 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                         child: Text(
                           _search.text.trim().isEmpty
                               ? 'No patients yet. A patient appears here '
-                                  'once they book an appointment with you.'
+                                    'once they book an appointment with you.'
                               : 'None of your patients match this search.',
                           textAlign: TextAlign.center,
                         ),
@@ -130,8 +132,10 @@ class _DoctorPatientsPageState extends State<DoctorPatientsPage> {
                           ),
                           title: Text(p.fullName),
                           subtitle: Text('${p.patientCode} · ${p.shortInfo}'),
-                          trailing: Icon(Icons.chevron_right,
-                              color: theme.colorScheme.outline),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: theme.colorScheme.outline,
+                          ),
                           onTap: () => _openRecord(p),
                         );
                       },

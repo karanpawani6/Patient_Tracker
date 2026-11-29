@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
 import '../../widgets/auth_form_layout.dart' show MessageBox;
 
@@ -55,13 +56,13 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
       if (file == null) return; // the user cancelled
 
       if (!_allowed.contains(file.extension?.toLowerCase())) {
-        setState(() => _error = 'Only JPG, PNG and PDF files are allowed.');
+        setState(() => _error = L10n.current.errFileType);
         return;
       }
       // Check the size before reading, so a huge file is never loaded.
       final size = file.lengthSync() ?? await file.length() ?? 0;
       if (size > _maxBytes) {
-        setState(() => _error = 'The file is larger than 5 MB.');
+        setState(() => _error = L10n.current.errFileTooBig);
         return;
       }
       final bytes = await file.readAsBytes();
@@ -76,7 +77,7 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
         }
       });
     } catch (_) {
-      setState(() => _error = 'Could not open that file. Please try another.');
+      setState(() => _error = L10n.current.fileOpenFailed);
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -84,7 +85,7 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
 
   Future<void> _upload() async {
     if (_bytes == null) {
-      setState(() => _error = 'Choose a file first.');
+      setState(() => _error = L10n.current.chooseFileFirst);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -95,14 +96,14 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
     });
     try {
       await context.read<ApiService>().uploadReport(
-            widget.patientId,
-            title: _title.text.trim(),
-            bytes: _bytes!,
-            fileName: _fileName!,
-            onProgress: (p) {
-              if (mounted) setState(() => _progress = p);
-            },
-          );
+        widget.patientId,
+        title: _title.text.trim(),
+        bytes: _bytes!,
+        fileName: _fileName!,
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
+        },
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
@@ -117,15 +118,16 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
     final uploading = _progress != null;
     final size = _bytes == null
         ? ''
         : _bytes!.length < 1024 * 1024
-            ? '${(_bytes!.length / 1024).ceil()} KB'
-            : '${(_bytes!.length / (1024 * 1024)).toStringAsFixed(1)} MB';
+        ? '${(_bytes!.length / 1024).ceil()} KB'
+        : '${(_bytes!.length / (1024 * 1024)).toStringAsFixed(1)} MB';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Upload report')),
+      appBar: AppBar(title: Text(t.uploadReport)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -136,25 +138,26 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 if (_error != null) MessageBox(message: _error!),
-                Text(
-                  'Upload old reports, lab results or prescriptions so your '
-                  'doctor can see them. JPG, PNG or PDF, up to 5 MB.',
-                  style: theme.textTheme.bodyMedium,
-                ),
+                Text(t.uploadHelp, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 16),
 
                 // The chosen file, or a button to choose one.
                 OutlinedButton.icon(
                   onPressed: _picking || uploading ? null : _pickFile,
-                  icon: Icon(_bytes == null
-                      ? Icons.attach_file
-                      : Icons.check_circle_outline),
+                  icon: Icon(
+                    _bytes == null
+                        ? Icons.attach_file
+                        : Icons.check_circle_outline,
+                  ),
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       _bytes == null
-                          ? 'Choose file'
-                          : '$_fileName ($size) · tap to change',
+                          ? t.chooseFile
+                          : t.fileTapToChange(
+                              L10n.iso(_fileName),
+                              L10n.iso(size),
+                            ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -164,31 +167,31 @@ class _ReportUploadScreenState extends State<ReportUploadScreen> {
                 TextFormField(
                   controller: _title,
                   enabled: !uploading,
-                  decoration: const InputDecoration(
-                    labelText: 'Title *',
-                    hintText: 'e.g. Blood test, March 2025',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${t.titleField} *',
+                    hintText: t.titleHint,
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.sentences,
                   maxLength: 200,
                   validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Enter a title' : null,
+                      (v ?? '').trim().isEmpty ? t.enterTitle : null,
                 ),
                 const SizedBox(height: 16),
 
                 if (uploading) ...[
                   LinearProgressIndicator(value: _progress),
                   const SizedBox(height: 8),
-                  Text('Uploading… ${(_progress! * 100).round()}%'),
+                  Text(t.uploadingPercent((_progress! * 100).round())),
                   const SizedBox(height: 16),
                 ],
 
                 FilledButton.icon(
                   onPressed: uploading || _picking ? null : _upload,
                   icon: const Icon(Icons.upload_file),
-                  label: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Upload'),
+                  label: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(t.upload),
                   ),
                 ),
               ],

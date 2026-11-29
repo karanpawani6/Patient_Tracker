@@ -21,7 +21,8 @@ GoRouter buildRouter(AuthProvider auth) {
     refreshListenable: auth,
     redirect: (context, state) {
       final location = state.matchedLocation;
-      final onAuthPage = location == '/login' ||
+      final onAuthPage =
+          location == '/login' ||
           location == '/register' ||
           location == '/forgot-password';
 
@@ -40,9 +41,8 @@ GoRouter buildRouter(AuthProvider auth) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, state) => ForgotPasswordScreen(
-          email: state.uri.queryParameters['email'],
-        ),
+        builder: (_, state) =>
+            ForgotPasswordScreen(email: state.uri.queryParameters['email']),
       ),
       GoRoute(path: '/', builder: (_, _) => const HomeShell()),
     ],

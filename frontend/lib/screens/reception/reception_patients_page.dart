@@ -86,12 +86,14 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
   }
 
   void _openAppointments(PatientSummary p) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text('Appointments: ${p.fullName}')),
-        body: AppointmentsPanel(patientId: p.id, patientName: p.fullName),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('Appointments: ${p.fullName}')),
+          body: AppointmentsPanel(patientId: p.id, patientName: p.fullName),
+        ),
       ),
-    ));
+    );
   }
 
   /// Details of one patient. After registering, this is where the
@@ -138,15 +140,21 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
               if (justRegistered)
                 const Text('Give this ID to the patient for future visits.'),
               const Divider(height: 24),
-              Text('Date of birth: ${Dates.display(p.dateOfBirth)} '
-                  '(${p.shortInfo})'),
+              Text(
+                'Date of birth: ${Dates.display(p.dateOfBirth)} '
+                '(${p.shortInfo})',
+              ),
               if (p.email != null) Text('Email: ${p.email}'),
               if (p.address != null) Text('Address: ${p.address}'),
-              Text(p.hasAccount
-                  ? 'Uses the app'
-                  : 'Walk-in patient (no app account)'),
-              Text('Registered by ${p.registeredByName} on '
-                  '${Dates.displayDateTime(p.createdAt)}'),
+              Text(
+                p.hasAccount
+                    ? 'Uses the app'
+                    : 'Walk-in patient (no app account)',
+              ),
+              Text(
+                'Registered by ${p.registeredByName} on '
+                '${Dates.displayDateTime(p.createdAt)}',
+              ),
             ],
           ),
         ),
@@ -223,10 +231,12 @@ class _ReceptionPatientsPageState extends State<ReceptionPatientsPage> {
                     final patients = snapshot.data!;
                     if (patients.isEmpty) {
                       return Center(
-                        child: Text(_search.text.trim().isEmpty
-                            ? 'No patients registered yet.'
-                            : 'No patient found. Check the spelling, or '
-                                'register them as a walk-in.'),
+                        child: Text(
+                          _search.text.trim().isEmpty
+                              ? 'No patients registered yet.'
+                              : 'No patient found. Check the spelling, or '
+                                    'register them as a walk-in.',
+                        ),
                       );
                     }
                     return ListView.separated(

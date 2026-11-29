@@ -58,7 +58,8 @@ class PatientSummary {
       registeredByName: json['registered_by_name'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       matchReasons: [
-        for (final r in (json['match_reasons'] as List? ?? const [])) r as String,
+        for (final r in (json['match_reasons'] as List? ?? const []))
+          r as String,
       ],
     );
   }

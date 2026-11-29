@@ -91,7 +91,8 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       // Only conditions the patient still has can be linked again.
       final current = widget.conditions.map((c) => c.id).toSet();
       _conditionIds.addAll(
-          old.conditions.map((c) => c.id).where(current.contains));
+        old.conditions.map((c) => c.id).where(current.contains),
+      );
     }
   }
 
@@ -131,8 +132,11 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
           if (mounted) setState(() => _saving = false);
           return;
         }
-        await api.addVisit(widget.patientId, body,
-            acknowledgeAllergyWarning: true);
+        await api.addVisit(
+          widget.patientId,
+          body,
+          acknowledgeAllergyWarning: true,
+        );
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -163,12 +167,16 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.medication_outlined, color: colors.error),
-                  title: Text('${a.medicineName} matches allergy '
-                      '"${a.allergen}"'),
-                  subtitle: Text([
-                    if (a.severity != null) 'Severity: ${a.severity}',
-                    if (a.reaction != null) 'Reaction: ${a.reaction}',
-                  ].join(' · ')),
+                  title: Text(
+                    '${a.medicineName} matches allergy '
+                    '"${a.allergen}"',
+                  ),
+                  subtitle: Text(
+                    [
+                      if (a.severity != null) 'Severity: ${a.severity}',
+                      if (a.reaction != null) 'Reaction: ${a.reaction}',
+                    ].join(' · '),
+                  ),
                 ),
               const SizedBox(height: 8),
               const Text(
@@ -198,11 +206,11 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
 
   Widget _prescriptionCard(int index, _PrescriptionRow row) {
     InputDecoration box(String label, {String? hint}) => InputDecoration(
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        );
+      labelText: label,
+      hintText: hint,
+      border: const OutlineInputBorder(),
+      isDense: true,
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -293,9 +301,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
     final old = widget.correcting;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(old == null ? 'New visit' : 'Correct visit'),
-      ),
+      appBar: AppBar(title: Text(old == null ? 'New visit' : 'Correct visit')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -322,21 +328,25 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                           ? colors.primary
                           : colors.onErrorContainer,
                     ),
-                    title: Text(widget.allergies.isEmpty
-                        ? 'No recorded allergies'
-                        : 'Allergies'),
+                    title: Text(
+                      widget.allergies.isEmpty
+                          ? 'No recorded allergies'
+                          : 'Allergies',
+                    ),
                     subtitle: widget.allergies.isEmpty
                         ? null
-                        : Text([
-                            for (final a in widget.allergies)
-                              [
-                                a.values['allergen'],
-                                if (a.values['severity'] != null)
-                                  '(${a.values['severity']})',
-                                if (a.values['reaction'] != null)
-                                  ': ${a.values['reaction']}',
-                              ].join(' '),
-                          ].join('\n')),
+                        : Text(
+                            [
+                              for (final a in widget.allergies)
+                                [
+                                  a.values['allergen'],
+                                  if (a.values['severity'] != null)
+                                    '(${a.values['severity']})',
+                                  if (a.values['reaction'] != null)
+                                    ': ${a.values['reaction']}',
+                                ].join(' '),
+                            ].join('\n'),
+                          ),
                   ),
                 ),
 
@@ -345,8 +355,10 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                     color: colors.secondaryContainer,
                     child: ListTile(
                       leading: const Icon(Icons.history_edu_outlined),
-                      title: Text('Correcting the visit on '
-                          '${Dates.displayDateTime(old.visitDate)}'),
+                      title: Text(
+                        'Correcting the visit on '
+                        '${Dates.displayDateTime(old.visitDate)}',
+                      ),
                       subtitle: const Text(
                         'The original visit is kept as it is. This new '
                         'entry is saved next to it and marked as its '
@@ -400,7 +412,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                           label: Text(c.values['condition_name'].toString()),
                           selected: _conditionIds.contains(c.id),
                           onSelected: (on) => setState(() {
-                            on ? _conditionIds.add(c.id) : _conditionIds.remove(c.id);
+                            on
+                                ? _conditionIds.add(c.id)
+                                : _conditionIds.remove(c.id);
                           }),
                         ),
                     ],
@@ -440,7 +454,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   'Saved visits cannot be edited or deleted. Mistakes are '
                   'fixed by adding a correction.',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.outline),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.outline,
+                  ),
                 ),
               ],
             ),

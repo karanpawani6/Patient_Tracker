@@ -76,27 +76,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _resetPassword() async {
-    await _run((api) => api.resetPassword(
-          email: _email.text.trim(),
-          code: _code.text.trim(),
-          newPassword: _password.text,
-        ));
+    await _run(
+      (api) => api.resetPassword(
+        email: _email.text.trim(),
+        code: _code.text.trim(),
+        newPassword: _password.text,
+      ),
+    );
     if (mounted && _error == null) setState(() => _done = true);
   }
 
   Widget _button(String label, VoidCallback onPressed) => FilledButton(
-        onPressed: _busy ? null : onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: _busy
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(label),
-        ),
-      );
+    onPressed: _busy ? null : onPressed,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: _busy
+          ? const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text(label),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +153,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     maxLength: 6,
-                    validator: (v) => RegExp(r'^[0-9]{6}$').hasMatch((v ?? '').trim())
+                    validator: (v) =>
+                        RegExp(r'^[0-9]{6}$').hasMatch((v ?? '').trim())
                         ? null
                         : t.enterSixDigits,
                   ),
@@ -163,10 +166,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       prefixIcon: const Icon(Icons.lock_outline),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        tooltip: _hidePassword ? t.showPassword : t.hidePassword,
-                        icon: Icon(_hidePassword
-                            ? Icons.visibility
-                            : Icons.visibility_off),
+                        tooltip: _hidePassword
+                            ? t.showPassword
+                            : t.hidePassword,
+                        icon: Icon(
+                          _hidePassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                        ),
                         onPressed: () =>
                             setState(() => _hidePassword = !_hidePassword),
                       ),
@@ -204,11 +211,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _busy
                 ? null
                 : () => setState(() {
-                      _codeSent = false;
-                      _info = null;
-                      _error = null;
-                      _code.clear();
-                    }),
+                    _codeSent = false;
+                    _info = null;
+                    _error = null;
+                    _code.clear();
+                  }),
             child: Text(t.sendNewCode),
           ),
         TextButton(

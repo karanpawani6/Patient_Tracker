@@ -42,12 +42,14 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
   }
 
   Future<void> _openRecord(Appointment a) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text('${a.patientName} · ${a.patientCode}')),
-        body: PatientRecordView(patientId: a.patientId),
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('${a.patientName} · ${a.patientCode}')),
+          body: PatientRecordView(patientId: a.patientId),
+        ),
       ),
-    ));
+    );
     // The doctor may have added a visit: the status may now be completed.
     if (mounted) _reload();
   }
@@ -75,11 +77,15 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                   Expanded(
                     child: Column(
                       children: [
-                        Text(isToday ? 'Today' : Dates.displayWithWeekday(_day),
-                            style: theme.textTheme.titleMedium),
+                        Text(
+                          isToday ? 'Today' : Dates.displayWithWeekday(_day),
+                          style: theme.textTheme.titleMedium,
+                        ),
                         if (isToday)
-                          Text(Dates.displayWithWeekday(_day),
-                              style: theme.textTheme.bodySmall),
+                          Text(
+                            Dates.displayWithWeekday(_day),
+                            style: theme.textTheme.bodySmall,
+                          ),
                       ],
                     ),
                   ),
@@ -112,7 +118,9 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                   }
                   final list = snapshot.data!;
                   if (list.isEmpty) {
-                    return const Center(child: Text('No appointments on this day.'));
+                    return const Center(
+                      child: Text('No appointments on this day.'),
+                    );
                   }
                   return RefreshIndicator(
                     onRefresh: () async {
@@ -136,13 +144,14 @@ class _DoctorTodayPageState extends State<DoctorTodayPage> {
                             ),
                           ),
                           title: Text('${a.patientName} · ${a.patientCode}'),
-                          subtitle: Text([
-                            a.statusLabel,
-                            ?a.reason,
-                          ].join(' · ')),
+                          subtitle: Text(
+                            [a.statusLabel, ?a.reason].join(' · '),
+                          ),
                           trailing: done
-                              ? Icon(Icons.check_circle,
-                                  color: theme.colorScheme.primary)
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: theme.colorScheme.primary,
+                                )
                               : const Icon(Icons.chevron_right),
                           onTap: () => _openRecord(a),
                         );

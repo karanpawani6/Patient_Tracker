@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// A caregiver's link to a patient (`CaregiverLinkOut` in backend/schemas.py,
 /// FR-04). The same object is shown to both sides: the patient sees who
 /// the caregiver is, the caregiver sees which patient it is about.
@@ -55,8 +57,9 @@ class CaregiverLink {
   bool get isApproved => status == 'approved';
 
   /// "Daughter · ali@test.com · 03001234567", skipping what is missing.
-  String get caregiverContact => [relationship, caregiverEmail, caregiverPhone]
-      .whereType<String>()
-      .where((s) => s.isNotEmpty)
-      .join(' · ');
+  String get caregiverContact => [
+    relationship,
+    caregiverEmail,
+    caregiverPhone,
+  ].whereType<String>().where((s) => s.isNotEmpty).map(L10n.iso).join(' · ');
 }

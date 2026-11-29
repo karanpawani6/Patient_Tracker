@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/activity.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -41,7 +42,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Activity: ${widget.patientName}')),
+      appBar: AppBar(
+        title: Text(context.t.activityTitle(L10n.iso(widget.patientName))),
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -61,7 +64,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: _reload,
-                        child: const Text('Try again'),
+                        child: Text(context.t.tryAgain),
                       ),
                     ],
                   ),
@@ -69,7 +72,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               }
               final items = snapshot.data!;
               if (items.isEmpty) {
-                return const Center(child: Text('No activity yet.'));
+                return Center(child: Text(context.t.noActivityYet));
               }
               return RefreshIndicator(
                 onRefresh: () async {
@@ -119,7 +122,7 @@ class _ActivityTile extends StatelessWidget {
               text: item.who,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            TextSpan(text: ' ${item.description}'),
+            TextSpan(text: ' ${item.sentence}'),
           ],
         ),
       ),
@@ -127,7 +130,7 @@ class _ActivityTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (item.details != null && item.details!.isNotEmpty)
-            Text(item.details!),
+            Text(L10n.iso(item.details)),
           Text(
             Dates.displayDateTime(item.createdAt),
             style: TextStyle(color: colors.outline),

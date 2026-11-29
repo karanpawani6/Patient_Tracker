@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// A checkup and what the doctor wrote (`VisitOut` in backend/schemas.py).
 /// Visits are never edited or deleted (FR-15); a correction is a new visit
 /// with [correctsVisitId] set.
@@ -81,10 +83,10 @@ class VisitFeedback {
   const VisitFeedback(this.rating, this.comment, this.createdAt);
 
   factory VisitFeedback.fromJson(Map<String, dynamic> json) => VisitFeedback(
-        json['rating'] as int,
-        json['comment'] as String?,
-        DateTime.parse(json['created_at'] as String),
-      );
+    json['rating'] as int,
+    json['comment'] as String?,
+    DateTime.parse(json['created_at'] as String),
+  );
 }
 
 class Prescription {
@@ -103,28 +105,28 @@ class Prescription {
   });
 
   factory Prescription.fromJson(Map<String, dynamic> json) => Prescription(
-        medicineName: json['medicine_name'] as String,
-        dosage: json['dosage'] as String,
-        frequency: json['frequency'] as String,
-        durationDays: json['duration_days'] as int?,
-        instructions: json['instructions'] as String?,
-      );
+    medicineName: json['medicine_name'] as String,
+    dosage: json['dosage'] as String,
+    frequency: json['frequency'] as String,
+    durationDays: json['duration_days'] as int?,
+    instructions: json['instructions'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'medicine_name': medicineName,
-        'dosage': dosage,
-        'frequency': frequency,
-        'duration_days': durationDays,
-        'instructions': instructions,
-      };
+    'medicine_name': medicineName,
+    'dosage': dosage,
+    'frequency': frequency,
+    'duration_days': durationDays,
+    'instructions': instructions,
+  };
 
   /// "500 mg · twice a day · 7 days · after meals".
   String get details => [
-        dosage,
-        frequency,
-        if (durationDays != null) '$durationDays days',
-        ?instructions,
-      ].join(' · ');
+    dosage,
+    frequency,
+    if (durationDays != null) L10n.current.durationDays(durationDays!),
+    ?instructions,
+  ].join(' · ');
 }
 
 class LinkedCondition {
@@ -144,12 +146,16 @@ class AllergyWarning {
   final String? reaction;
 
   const AllergyWarning(
-      this.medicineName, this.allergen, this.severity, this.reaction);
+    this.medicineName,
+    this.allergen,
+    this.severity,
+    this.reaction,
+  );
 
   factory AllergyWarning.fromJson(Map<String, dynamic> json) => AllergyWarning(
-        json['medicine_name'] as String,
-        json['allergen'] as String,
-        json['severity'] as String?,
-        json['reaction'] as String?,
-      );
+    json['medicine_name'] as String,
+    json['allergen'] as String,
+    json['severity'] as String?,
+    json['reaction'] as String?,
+  );
 }

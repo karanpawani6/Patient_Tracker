@@ -82,7 +82,7 @@ void main() {
       final allergy = record.entries[RecordSection.allergies]!.single;
       expect(
         allergy.summary(RecordSection.allergies),
-        'Reaction: Rash  ·  Severity: severe',
+        'Reaction: Rash  ·  Severity: Severe',
       );
     });
   });

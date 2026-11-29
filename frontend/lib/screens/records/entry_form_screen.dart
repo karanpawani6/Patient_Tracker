@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -98,7 +99,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       if (existing == null) {
         await api.addEntry(widget.patientId, widget.section, body);
       } else {
-        await api.editEntry(widget.patientId, widget.section, existing.id, body);
+        await api.editEntry(
+          widget.patientId,
+          widget.section,
+          existing.id,
+          body,
+        );
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -112,6 +118,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   Widget _buildField(FieldSpec f) {
+    final t = context.t;
     final label = f.required ? '${f.label} *' : f.label;
     switch (f.type) {
       case FieldType.text:
@@ -128,7 +135,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           maxLines: long ? 6 : 1,
           maxLength: long ? 2000 : 200,
           validator: (v) => f.required && (v ?? '').trim().isEmpty
-              ? 'Enter the ${f.label.toLowerCase()}'
+              ? t.enterField(f.label.toLowerCase())
               : null,
         );
       case FieldType.date:
@@ -140,13 +147,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           clearable: !f.required,
           onChanged: (d) => setState(() => _picked[f.key] = d),
           validator: (d) {
-            if (f.required && d == null) return 'Choose a date';
+            if (f.required && d == null) return t.chooseDate;
             // Medications: the end date cannot come before the start date,
             // the same rule as MedicationIn in schemas.py.
             if (f.key == 'end_date' && d != null) {
               final start = _picked['start_date'] as DateTime?;
               if (start != null && d.isBefore(start)) {
-                return 'Cannot be before the start date';
+                return t.notBeforeStart;
               }
             }
             return null;
@@ -163,14 +170,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
             if (!f.required)
               const DropdownMenuItem<String>(value: null, child: Text('—')),
             for (final c in f.choices)
-              DropdownMenuItem(
-                value: c,
-                child: Text(c[0].toUpperCase() + c.substring(1)),
-              ),
+              DropdownMenuItem(value: c, child: Text(f.choiceLabel(c))),
           ],
           onChanged: (v) => setState(() => _picked[f.key] = v),
-          validator: (v) =>
-              f.required && v == null ? 'Choose the ${f.label.toLowerCase()}' : null,
+          validator: (v) => f.required && v == null
+              ? t.chooseField(f.label.toLowerCase())
+              : null,
         );
     }
   }
@@ -180,7 +185,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final isNew = widget.existing == null;
     final what = widget.section.singular;
     return Scaffold(
-      appBar: AppBar(title: Text(isNew ? 'Add $what' : 'Edit $what')),
+      appBar: AppBar(
+        title: Text(isNew ? context.t.addItem(what) : context.t.editItem(what)),
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -205,7 +212,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Save'),
+                        : Text(context.t.save),
                   ),
                 ),
               ],

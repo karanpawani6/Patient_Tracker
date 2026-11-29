@@ -43,9 +43,11 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cancel this appointment?'),
-        content: Text('${a.patientName} (${a.patientCode}) with '
-            'Dr. ${a.doctorName}, ${_when(a)}. The patient sees it as '
-            'cancelled and can book again.'),
+        content: Text(
+          '${a.patientName} (${a.patientCode}) with '
+          'Dr. ${a.doctorName}, ${_when(a)}. The patient sees it as '
+          'cancelled and can book again.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -74,8 +76,10 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
       builder: (_) => _MoveDialog(appointment: a),
     );
     if (moved == null || !mounted) return;
-    _show('Moved to Dr. $moved. The patient will be reminded with the new '
-        'doctor.');
+    _show(
+      'Moved to Dr. $moved. The patient will be reminded with the new '
+      'doctor.',
+    );
     _reload();
   }
 
@@ -95,7 +99,10 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
               children: [
                 Text(snapshot.error.toString()),
                 const SizedBox(height: 12),
-                OutlinedButton(onPressed: _reload, child: const Text('Try again')),
+                OutlinedButton(
+                  onPressed: _reload,
+                  child: const Text('Try again'),
+                ),
               ],
             ),
           );
@@ -113,8 +120,10 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text('Appointments that need attention',
-                      style: theme.textTheme.titleMedium),
+                  Text(
+                    'Appointments that need attention',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Upcoming bookings whose doctor is on leave, deactivated '
@@ -127,11 +136,16 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                       padding: const EdgeInsets.symmetric(vertical: 32),
                       child: Column(
                         children: [
-                          Icon(Icons.check_circle_outline,
-                              size: 48, color: theme.colorScheme.primary),
+                          Icon(
+                            Icons.check_circle_outline,
+                            size: 48,
+                            color: theme.colorScheme.primary,
+                          ),
                           const SizedBox(height: 8),
-                          const Text('Nothing to do: every booking can go '
-                              'ahead.'),
+                          const Text(
+                            'Nothing to do: every booking can go '
+                            'ahead.',
+                          ),
                         ],
                       ),
                     ),
@@ -145,27 +159,39 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.warning_amber_rounded,
-                                    color: theme.colorScheme.error),
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: theme.colorScheme.error,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(item.problem,
-                                      style: TextStyle(
-                                          color: theme.colorScheme.error,
-                                          fontWeight: FontWeight.w600)),
+                                  child: Text(
+                                    item.problem,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.error,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(_when(item.appointment),
-                                style: theme.textTheme.titleSmall),
-                            Text('${item.appointment.patientName} '
-                                '(${item.appointment.patientCode}) with '
-                                'Dr. ${item.appointment.doctorName}'),
+                            Text(
+                              _when(item.appointment),
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              '${item.appointment.patientName} '
+                              '(${item.appointment.patientCode}) with '
+                              'Dr. ${item.appointment.doctorName}',
+                            ),
                             if (item.appointment.reason != null)
-                              Text('Reason: ${item.appointment.reason}',
-                                  style: TextStyle(
-                                      color: theme.colorScheme.outline)),
+                              Text(
+                                'Reason: ${item.appointment.reason}',
+                                style: TextStyle(
+                                  color: theme.colorScheme.outline,
+                                ),
+                              ),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 8,
@@ -208,8 +234,9 @@ class _MoveDialog extends StatefulWidget {
 }
 
 class _MoveDialogState extends State<_MoveDialog> {
-  late final Future<List<DoctorChoice>> _choices =
-      context.read<ApiService>().getAlternativeDoctors(widget.appointment.id);
+  late final Future<List<DoctorChoice>> _choices = context
+      .read<ApiService>()
+      .getAlternativeDoctors(widget.appointment.id);
   DoctorChoice? _chosen;
   bool _saving = false;
   String? _error;
@@ -222,9 +249,10 @@ class _MoveDialogState extends State<_MoveDialog> {
       _error = null;
     });
     try {
-      await context
-          .read<ApiService>()
-          .moveAppointment(widget.appointment.id, chosen.id);
+      await context.read<ApiService>().moveAppointment(
+        widget.appointment.id,
+        chosen.id,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(chosen.fullName);
     } on ApiException catch (e) {
@@ -259,9 +287,11 @@ class _MoveDialogState extends State<_MoveDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${a.patientName}, '
-                    '${Dates.displayWithWeekday(a.startTime)} at '
-                    '${Dates.time(a.startTime)}. Same time, new doctor.'),
+                Text(
+                  '${a.patientName}, '
+                  '${Dates.displayWithWeekday(a.startTime)} at '
+                  '${Dates.time(a.startTime)}. Same time, new doctor.',
+                ),
                 const SizedBox(height: 12),
                 if (choices.isEmpty)
                   Text(
@@ -285,17 +315,21 @@ class _MoveDialogState extends State<_MoveDialog> {
                           RadioListTile<int>(
                             value: c.id,
                             title: Text('Dr. ${c.fullName}'),
-                            subtitle: Text(c.sameSpecialization
-                                ? '${c.specialization} (same as before)'
-                                : c.specialization),
+                            subtitle: Text(
+                              c.sameSpecialization
+                                  ? '${c.specialization} (same as before)'
+                                  : c.specialization,
+                            ),
                           ),
                       ],
                     ),
                   ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!,
-                      style: TextStyle(color: theme.colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
                 ],
               ],
             );

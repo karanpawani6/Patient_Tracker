@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
-/// Day names in the backend's numbering: 0 = Monday ... 6 = Sunday.
-const weekdayNames = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
+import '../l10n/l10n.dart';
+import '../utils/dates.dart';
+
+/// A day name in the backend's numbering (0 = Monday ... 6 = Sunday), in
+/// the language in use.
+String weekdayName(int day) => Dates.weekdayName(day + 1);
 
 /// "10:00:00" (the backend's time format) to a TimeOfDay.
 TimeOfDay parseTime(String text) {
@@ -31,18 +27,18 @@ class WorkingHours {
   const WorkingHours(this.weekday, this.start, this.end);
 
   factory WorkingHours.fromJson(Map<String, dynamic> json) => WorkingHours(
-        json['weekday'] as int,
-        parseTime(json['start_time'] as String),
-        parseTime(json['end_time'] as String),
-      );
+    json['weekday'] as int,
+    parseTime(json['start_time'] as String),
+    parseTime(json['end_time'] as String),
+  );
 
   Map<String, dynamic> toJson() => {
-        'weekday': weekday,
-        'start_time': formatTime(start),
-        'end_time': formatTime(end),
-      };
+    'weekday': weekday,
+    'start_time': formatTime(start),
+    'end_time': formatTime(end),
+  };
 
-  String get dayName => weekdayNames[weekday];
+  String get dayName => weekdayName(weekday);
 
   /// "10:00 – 14:00".
   String get timeRange => '${formatTime(start)} – ${formatTime(end)}';
@@ -56,14 +52,19 @@ class Leave {
   final DateTime endDate;
   final String? reason;
 
-  const Leave({this.id, required this.startDate, required this.endDate, this.reason});
+  const Leave({
+    this.id,
+    required this.startDate,
+    required this.endDate,
+    this.reason,
+  });
 
   factory Leave.fromJson(Map<String, dynamic> json) => Leave(
-        id: json['id'] as int?,
-        startDate: DateTime.parse(json['start_date'] as String),
-        endDate: DateTime.parse(json['end_date'] as String),
-        reason: json['reason'] as String?,
-      );
+    id: json['id'] as int?,
+    startDate: DateTime.parse(json['start_date'] as String),
+    endDate: DateTime.parse(json['end_date'] as String),
+    reason: json['reason'] as String?,
+  );
 
   /// True if [day] (a date) falls inside this leave.
   bool covers(DateTime day) =>
@@ -90,21 +91,22 @@ class DoctorProfile {
   });
 
   factory DoctorProfile.fromJson(Map<String, dynamic> json) => DoctorProfile(
-        id: json['id'] as int,
-        fullName: json['full_name'] as String,
-        specialization: json['specialization'] as String,
-        licenseNumber: json['license_number'] as String,
-        hours: [
-          for (final h in json['hours'] as List)
-            WorkingHours.fromJson(h as Map<String, dynamic>),
-        ],
-        upcomingLeaves: [
-          for (final l in json['upcoming_leaves'] as List)
-            Leave.fromJson(l as Map<String, dynamic>),
-        ],
-      );
+    id: json['id'] as int,
+    fullName: json['full_name'] as String,
+    specialization: json['specialization'] as String,
+    licenseNumber: json['license_number'] as String,
+    hours: [
+      for (final h in json['hours'] as List)
+        WorkingHours.fromJson(h as Map<String, dynamic>),
+    ],
+    upcomingLeaves: [
+      for (final l in json['upcoming_leaves'] as List)
+        Leave.fromJson(l as Map<String, dynamic>),
+    ],
+  );
 
-  String get displayName => 'Dr. $fullName';
+  /// "Dr. Ahmed Raza" / "ڈاکٹر Ahmed Raza".
+  String get displayName => L10n.current.doctorName(L10n.iso(fullName));
 
   /// Hours for a Dart weekday (DateTime.monday = 1 ... sunday = 7), or null
   /// on a day off.
@@ -121,8 +123,10 @@ class DoctorProfile {
 
   /// "Mon, Wed, Fri" for a short summary.
   String get workingDaysShort => hours.isEmpty
-      ? 'No working days set'
-      : hours.map((h) => h.dayName.substring(0, 3)).join(', ');
+      ? L10n.current.noWorkingDaysSet
+      : hours
+            .map((h) => Dates.shortWeekdayName(h.weekday + 1))
+            .join(L10n.isUrdu ? '، ' : ', ');
 }
 
 /// A doctor the admin can move an affected appointment to (`DoctorChoice`).
@@ -133,12 +137,16 @@ class DoctorChoice {
   final bool sameSpecialization;
 
   const DoctorChoice(
-      this.id, this.fullName, this.specialization, this.sameSpecialization);
+    this.id,
+    this.fullName,
+    this.specialization,
+    this.sameSpecialization,
+  );
 
   factory DoctorChoice.fromJson(Map<String, dynamic> json) => DoctorChoice(
-        json['id'] as int,
-        json['full_name'] as String,
-        json['specialization'] as String,
-        json['same_specialization'] as bool,
-      );
+    json['id'] as int,
+    json['full_name'] as String,
+    json['specialization'] as String,
+    json['same_specialization'] as bool,
+  );
 }

@@ -30,17 +30,17 @@ class Staff {
   });
 
   factory Staff.fromJson(Map<String, dynamic> json) => Staff(
-        id: json['id'] as int,
-        fullName: json['full_name'] as String,
-        email: json['email'] as String?,
-        phone: json['phone'] as String?,
-        role: json['role'] as String,
-        isActive: json['is_active'] as bool,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        specialization: json['specialization'] as String?,
-        licenseNumber: json['license_number'] as String?,
-        upcomingAppointments: json['upcoming_appointments'] as int,
-      );
+    id: json['id'] as int,
+    fullName: json['full_name'] as String,
+    email: json['email'] as String?,
+    phone: json['phone'] as String?,
+    role: json['role'] as String,
+    isActive: json['is_active'] as bool,
+    createdAt: DateTime.parse(json['created_at'] as String),
+    specialization: json['specialization'] as String?,
+    licenseNumber: json['license_number'] as String?,
+    upcomingAppointments: json['upcoming_appointments'] as int,
+  );
 
   bool get isDoctor => role == 'doctor';
   String get roleLabel => isDoctor ? 'Doctor' : 'Receptionist';

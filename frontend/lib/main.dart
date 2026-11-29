@@ -77,8 +77,10 @@ class _PatientTrackerAppState extends State<PatientTrackerApp> {
           theme: ThemeData(
             colorSchemeSeed: Colors.teal,
             useMaterial3: true,
-            // Letters the normal font does not have (Urdu) are drawn with the
-            // bundled Nastaliq font; English stays in the normal font.
+            // English and numbers in Roboto; letters Roboto does not have
+            // (Urdu) in Nastaliq. Both are bundled (pubspec.yaml), because a
+            // browser cannot use Windows' own fonts.
+            fontFamily: 'Roboto',
             fontFamilyFallback: const ['NotoNastaliqUrdu'],
           ),
           routerConfig: _router,

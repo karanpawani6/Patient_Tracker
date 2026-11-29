@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import '../utils/dates.dart';
 import 'report.dart';
 
@@ -74,65 +75,67 @@ enum FieldType { text, longText, date, choice }
 class FieldSpec {
   /// The JSON key the backend uses (see ConditionIn etc. in schemas.py).
   final String key;
-  final String label;
   final FieldType type;
   final bool required;
   final List<String> choices;
 
   const FieldSpec(
-    this.key,
-    this.label, {
+    this.key, {
     this.type = FieldType.text,
     this.required = false,
     this.choices = const [],
   });
+
+  /// "Diagnosed on", in the language in use (fieldLabel in the ARB files).
+  String get label => L10n.current.fieldLabel(key);
+
+  /// How a stored choice is shown, e.g. 'severe' -> "Severe".
+  String choiceLabel(String value) =>
+      key == 'severity' ? L10n.current.severityName(value) : value;
 }
 
 /// The three lists in a patient record. They mirror SECTIONS in
 /// backend/routers/patients.py: same URL names, same fields.
 enum RecordSection {
-  conditions(
-    'Medical history',
-    'condition',
-    [
-      FieldSpec('condition_name', 'Condition', required: true),
-      FieldSpec('diagnosed_on', 'Diagnosed on', type: FieldType.date),
-      FieldSpec('notes', 'Notes', type: FieldType.longText),
-    ],
-  ),
-  allergies(
-    'Allergies',
-    'allergy',
-    [
-      FieldSpec('allergen', 'Allergic to', required: true),
-      FieldSpec('reaction', 'Reaction'),
-      FieldSpec(
-        'severity',
-        'Severity',
-        type: FieldType.choice,
-        choices: ['mild', 'moderate', 'severe'],
-      ),
-    ],
-  ),
-  medications(
-    'Current medications',
-    'medication',
-    [
-      FieldSpec('name', 'Medicine', required: true),
-      FieldSpec('dosage', 'Dosage', type: FieldType.text),
-      FieldSpec('frequency', 'How often'),
-      FieldSpec('start_date', 'Started on', type: FieldType.date),
-      FieldSpec('end_date', 'Ends on', type: FieldType.date),
-    ],
-  );
+  conditions([
+    FieldSpec('condition_name', required: true),
+    FieldSpec('diagnosed_on', type: FieldType.date),
+    FieldSpec('notes', type: FieldType.longText),
+  ]),
+  allergies([
+    FieldSpec('allergen', required: true),
+    FieldSpec('reaction'),
+    FieldSpec(
+      'severity',
+      type: FieldType.choice,
+      choices: ['mild', 'moderate', 'severe'],
+    ),
+  ]),
+  medications([
+    FieldSpec('name', required: true),
+    FieldSpec('dosage', type: FieldType.text),
+    FieldSpec('frequency'),
+    FieldSpec('start_date', type: FieldType.date),
+    FieldSpec('end_date', type: FieldType.date),
+  ]);
 
-  final String title;
-
-  /// One item, for button labels such as "Add allergy".
-  final String singular;
   final List<FieldSpec> fields;
 
-  const RecordSection(this.title, this.singular, this.fields);
+  const RecordSection(this.fields);
+
+  /// "Medical history", in the language in use.
+  String get title => switch (this) {
+    conditions => L10n.current.secConditions,
+    allergies => L10n.current.secAllergies,
+    medications => L10n.current.secMedications,
+  };
+
+  /// One item, for labels such as "Add allergy".
+  String get singular => switch (this) {
+    conditions => L10n.current.itemCondition,
+    allergies => L10n.current.itemAllergy,
+    medications => L10n.current.itemMedication,
+  };
 
   /// The field shown as the title of each entry in the list.
   FieldSpec get mainField => fields.first;
@@ -160,7 +163,10 @@ class HealthEntry {
     this.updatedByName,
   });
 
-  factory HealthEntry.fromJson(RecordSection section, Map<String, dynamic> json) {
+  factory HealthEntry.fromJson(
+    RecordSection section,
+    Map<String, dynamic> json,
+  ) {
     return HealthEntry(
       id: json['id'] as int,
       values: {for (final f in section.fields) f.key: json[f.key]},
@@ -179,9 +185,11 @@ class HealthEntry {
     for (final f in section.fields.skip(1)) {
       final value = values[f.key];
       if (value == null || value.toString().isEmpty) continue;
-      final text = f.type == FieldType.date
-          ? Dates.display(DateTime.parse(value as String))
-          : value.toString();
+      final text = switch (f.type) {
+        FieldType.date => Dates.display(DateTime.parse(value as String)),
+        FieldType.choice => f.choiceLabel(value.toString()),
+        _ => L10n.iso(value),
+      };
       parts.add('${f.label}: $text');
     }
     return parts.join('  ·  ');

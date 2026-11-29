@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../models/doctor.dart';
 import '../../services/api_service.dart';
@@ -33,8 +34,9 @@ class BookAppointmentScreen extends StatefulWidget {
 class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   static const _bookAheadDays = 60; // same as BOOK_AHEAD_DAYS in the backend
 
-  late final Future<List<DoctorProfile>> _doctors =
-      context.read<ApiService>().getDoctors();
+  late final Future<List<DoctorProfile>> _doctors = context
+      .read<ApiService>()
+      .getDoctors();
   DoctorProfile? _doctor;
   DateTime? _day;
   Future<Slots>? _slots;
@@ -48,8 +50,9 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     super.initState();
     // Coming from a doctor's profile: start with that doctor.
     _doctors.then((doctors) {
-      final initial =
-          doctors.where((d) => d.id == widget.initialDoctorId).firstOrNull;
+      final initial = doctors
+          .where((d) => d.id == widget.initialDoctorId)
+          .firstOrNull;
       if (initial != null && mounted) _chooseDoctor(initial);
     }, onError: (_) {}); // the FutureBuilder shows the error
   }
@@ -104,7 +107,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       firstDate: _today,
       lastDate: _lastDay,
       selectableDayPredicate: doctor.worksOn,
-      helpText: 'Days ${doctor.displayName} works',
+      helpText: context.t.daysDoctorWorks(doctor.displayName),
     );
     _changeDay(picked);
   }
@@ -120,11 +123,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     try {
       final reason = _reason.text.trim();
       await context.read<ApiService>().bookAppointment(
-            widget.patientId,
-            doctor.id,
-            chosen,
-            reason: reason.isEmpty ? null : reason,
-          );
+        widget.patientId,
+        doctor.id,
+        chosen,
+        reason: reason.isEmpty ? null : reason,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
@@ -144,8 +147,9 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
     return Scaffold(
-      appBar: AppBar(title: const Text('Book appointment')),
+      appBar: AppBar(title: Text(t.bookAppointment)),
       body: FutureBuilder<List<DoctorProfile>>(
         future: _doctors,
         builder: (context, snapshot) {
@@ -157,7 +161,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           }
           final doctors = snapshot.data!;
           if (doctors.isEmpty) {
-            return const Center(child: Text('No doctors are available.'));
+            return Center(child: Text(t.noDoctorsAvailable));
           }
           final doctor = _doctor;
 
@@ -174,32 +178,35 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                   DropdownButtonFormField<int>(
                     initialValue: doctor?.id,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Doctor',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: t.doctor,
+                      border: const OutlineInputBorder(),
                     ),
                     items: [
                       for (final d in doctors)
                         DropdownMenuItem(
                           value: d.id,
-                          child: Text('${d.displayName} · ${d.specialization}',
-                              overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            '${d.displayName} · ${L10n.iso(d.specialization)}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: _booking
                         ? null
                         : (id) => _chooseDoctor(
-                            doctors.firstWhere((d) => d.id == id)),
+                            doctors.firstWhere((d) => d.id == id),
+                          ),
                   ),
                   const SizedBox(height: 16),
                   if (doctor != null) ..._dayAndSlots(theme, doctor),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _reason,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason (optional)',
-                      hintText: 'e.g. Follow-up, fever for 3 days',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: t.reasonOptional,
+                      hintText: t.reasonHint,
+                      border: const OutlineInputBorder(),
                     ),
                     textCapitalization: TextCapitalization.sentences,
                     maxLength: 500,
@@ -216,12 +223,16 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(_chosen == null
-                              ? (doctor == null
-                                  ? 'Choose a doctor'
-                                  : 'Choose a time')
-                              : 'Book ${Dates.displayWithWeekday(_chosen!)}, '
-                                  '${Dates.time(_chosen!)}'),
+                          : Text(
+                              _chosen == null
+                                  ? (doctor == null
+                                        ? t.chooseDoctor
+                                        : t.chooseTime)
+                                  : t.bookAt(
+                                      Dates.displayWithWeekday(_chosen!),
+                                      Dates.time(_chosen!),
+                                    ),
+                            ),
                     ),
                   ),
                 ],
@@ -234,25 +245,28 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   }
 
   List<Widget> _dayAndSlots(ThemeData theme, DoctorProfile doctor) {
+    final t = context.t;
     final day = _day;
     if (day == null) {
       return [
         Text(
-          '${doctor.displayName} has no working days in the next '
-          '$_bookAheadDays days. Choose another doctor.',
+          t.noWorkingDaysAhead(doctor.displayName, _bookAheadDays),
           style: TextStyle(color: theme.colorScheme.outline),
         ),
       ];
     }
-    final previous =
-        _workingDayFrom(doctor, day.subtract(const Duration(days: 1)), -1);
+    final previous = _workingDayFrom(
+      doctor,
+      day.subtract(const Duration(days: 1)),
+      -1,
+    );
     final next = _workingDayFrom(doctor, day.add(const Duration(days: 1)), 1);
     return [
       // Day: arrows jump to the doctor's previous/next working day.
       Row(
         children: [
           IconButton(
-            tooltip: 'Previous working day',
+            tooltip: t.previousWorkingDay,
             onPressed: previous == null ? null : () => _changeDay(previous),
             icon: const Icon(Icons.chevron_left),
           ),
@@ -264,7 +278,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Next working day',
+            tooltip: t.nextWorkingDay,
             onPressed: next == null ? null : () => _changeDay(next),
             icon: const Icon(Icons.chevron_right),
           ),
@@ -290,18 +304,24 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             children: [
               Text(
                 hours == null
-                    ? 'Not working this day'
-                    : 'Working ${hours.timeRange} · ${slots.slotMinutes} minutes '
-                        'per appointment',
+                    ? t.notWorkingThisDay
+                    : t.workingHoursSlots(
+                        L10n.iso(hours.timeRange),
+                        slots.slotMinutes,
+                      ),
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
               if (slots.onLeave)
-                Text('${doctor.displayName} is on leave this day.',
-                    style: TextStyle(color: theme.colorScheme.error))
+                Text(
+                  t.onLeaveThisDay(doctor.displayName),
+                  style: TextStyle(color: theme.colorScheme.error),
+                )
               else if (slots.free.isEmpty)
-                Text('No free times on this day. Try another day.',
-                    style: TextStyle(color: theme.colorScheme.outline))
+                Text(
+                  t.noFreeTimes,
+                  style: TextStyle(color: theme.colorScheme.outline),
+                )
               else
                 Wrap(
                   spacing: 8,

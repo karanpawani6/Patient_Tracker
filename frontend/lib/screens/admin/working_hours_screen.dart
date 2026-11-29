@@ -31,7 +31,10 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
   static const _defaultEnd = TimeOfDay(hour: 17, minute: 0);
 
   late Future<void> _loading;
-  final _days = List.generate(7, (_) => _Day(false, _defaultStart, _defaultEnd));
+  final _days = List.generate(
+    7,
+    (_) => _Day(false, _defaultStart, _defaultEnd),
+  );
   bool _saving = false;
   String? _error;
 
@@ -42,7 +45,9 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
   }
 
   Future<void> _load() async {
-    final hours = await context.read<ApiService>().getDoctorHours(widget.doctor.id);
+    final hours = await context.read<ApiService>().getDoctorHours(
+      widget.doctor.id,
+    );
     for (final h in hours) {
       _days[h.weekday] = _Day(true, h.start, h.end);
     }
@@ -55,7 +60,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: current,
-      helpText: '${weekdayNames[day]}: ${isStart ? 'starts at' : 'ends at'}',
+      helpText: '${weekdayName(day)}: ${isStart ? 'starts at' : 'ends at'}',
     );
     if (picked == null) return;
     setState(() {
@@ -72,7 +77,8 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
       final d = _days[day];
       if (d.works && _minutes(d.end) <= _minutes(d.start)) {
         setState(() {
-          _error = '${weekdayNames[day]}: the end time must be after the '
+          _error =
+              '${weekdayName(day)}: the end time must be after the '
               'start time.';
         });
         return;
@@ -103,7 +109,9 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Working hours: ${widget.doctor.displayName}')),
+      appBar: AppBar(
+        title: Text('Working hours: ${widget.doctor.displayName}'),
+      ),
       body: FutureBuilder<void>(
         future: _loading,
         builder: (context, snapshot) {
@@ -133,7 +141,9 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 4),
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
                         child: Row(
                           children: [
                             Switch(
@@ -147,7 +157,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                                     },
                             ),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(weekdayNames[day])),
+                            Expanded(child: Text(weekdayName(day))),
                             if (_days[day].works) ...[
                               TextButton(
                                 onPressed: () => _pickTime(day, true),
@@ -159,9 +169,12 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
                                 child: Text(formatTime(_days[day].end)),
                               ),
                             ] else
-                              Text('Not working',
-                                  style: TextStyle(
-                                      color: theme.colorScheme.outline)),
+                              Text(
+                                'Not working',
+                                style: TextStyle(
+                                  color: theme.colorScheme.outline,
+                                ),
+                              ),
                           ],
                         ),
                       ),

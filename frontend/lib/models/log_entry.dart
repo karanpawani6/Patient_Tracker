@@ -37,20 +37,20 @@ class LogEntry {
   });
 
   factory LogEntry.fromJson(Map<String, dynamic> json) => LogEntry(
-        id: json['id'] as int,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        userId: json['user_id'] as int,
-        userName: json['user_name'] as String,
-        userRole: json['user_role'] as String,
-        patientId: json['patient_id'] as int?,
-        patientCode: json['patient_code'] as String?,
-        patientName: json['patient_name'] as String?,
-        action: json['action'] as String,
-        kind: json['kind'] as String,
-        description: json['description'] as String,
-        details: json['details'] as String?,
-        ipAddress: json['ip_address'] as String?,
-      );
+    id: json['id'] as int,
+    createdAt: DateTime.parse(json['created_at'] as String),
+    userId: json['user_id'] as int,
+    userName: json['user_name'] as String,
+    userRole: json['user_role'] as String,
+    patientId: json['patient_id'] as int?,
+    patientCode: json['patient_code'] as String?,
+    patientName: json['patient_name'] as String?,
+    action: json['action'] as String,
+    kind: json['kind'] as String,
+    description: json['description'] as String,
+    details: json['details'] as String?,
+    ipAddress: json['ip_address'] as String?,
+  );
 
   bool get isDenied => kind == 'denied';
 
@@ -82,10 +82,10 @@ class LogFilter {
   });
 
   Map<String, dynamic> toQuery() => {
-        'user_id': ?userId,
-        'patient_id': ?patientId,
-        if (userText.trim().isNotEmpty) 'user_q': userText.trim(),
-        if (patientText.trim().isNotEmpty) 'patient_q': patientText.trim(),
-        if (onlyDenied) 'only_denied': true,
-      };
+    'user_id': ?userId,
+    'patient_id': ?patientId,
+    if (userText.trim().isNotEmpty) 'user_q': userText.trim(),
+    if (patientText.trim().isNotEmpty) 'patient_q': patientText.trim(),
+    if (onlyDenied) 'only_denied': true,
+  };
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/patient.dart';
 import '../../models/patient_summary.dart';
 import '../../services/api_service.dart';
@@ -41,9 +42,17 @@ class ProfileFormScreen extends StatefulWidget {
 }
 
 class _ProfileFormScreenState extends State<ProfileFormScreen> {
-  static const _genders = {'male': 'Male', 'female': 'Female', 'other': 'Other'};
+  static const _genders = ['male', 'female', 'other'];
   static const _bloodGroups = [
-    'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown',
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+    'unknown',
   ];
 
   final _formKey = GlobalKey<FormState>();
@@ -71,11 +80,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     // Prefill from the logged-in account only for a patient's own profile.
     final account = _reception ? null : context.read<AuthProvider>().user;
     _fullName = TextEditingController(
-        text: w?.fullName ?? p?.fullName ?? account?.fullName);
+      text: w?.fullName ?? p?.fullName ?? account?.fullName,
+    );
     _phone = TextEditingController(
-        text: _isNew ? account?.phone : (w?.phone ?? p?.phone));
+      text: _isNew ? account?.phone : (w?.phone ?? p?.phone),
+    );
     _email = TextEditingController(
-        text: _isNew ? account?.email : (w?.email ?? p?.email));
+      text: _isNew ? account?.email : (w?.email ?? p?.email),
+    );
     _address = TextEditingController(text: w?.address ?? p?.address);
     _dateOfBirth = w?.dateOfBirth ?? p?.dateOfBirth;
     _gender = w?.gender ?? p?.gender;
@@ -143,7 +155,10 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
   /// FR-10: if similar patients exist the backend saves nothing and lists
   /// them. The receptionist checks them and either goes back or confirms.
-  Future<void> _registerWalkIn(ApiService api, Map<String, dynamic> body) async {
+  Future<void> _registerWalkIn(
+    ApiService api,
+    Map<String, dynamic> body,
+  ) async {
     try {
       PatientSummary created;
       try {
@@ -180,19 +195,18 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'These existing patients look similar. If one of them is '
-                'this person, go back and use their Patient ID instead of '
-                'registering them again.',
-              ),
+              Text(context.t.duplicateWarning),
               const SizedBox(height: 12),
               for (final m in dup.matches)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.person_outline),
-                  title: Text('${m.fullName} (${m.patientCode})'),
+                  title: Text(
+                    '${L10n.iso(m.fullName)} (${L10n.iso(m.patientCode)})',
+                  ),
                   subtitle: Text(
-                    '${m.shortInfo}\nMatches: ${m.matchReasons.join(', ')}',
+                    '${m.shortInfo}\n'
+                    '${context.t.matches(L10n.iso(m.matchReasons.join(', ')))}',
                   ),
                   isThreeLine: true,
                 ),
@@ -202,11 +216,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Go back'),
+            child: Text(context.t.goBack),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Register anyway'),
+            child: Text(context.t.registerAnyway),
           ),
         ],
       ),
@@ -215,13 +229,16 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.walkIn
-            ? 'Register walk-in patient'
-            : _isNew
-                ? 'Create your profile'
-                : 'Edit details'),
+        title: Text(
+          widget.walkIn
+              ? t.registerWalkInTitle
+              : _isNew
+              ? t.createYourProfile
+              : t.editDetails,
+        ),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -235,72 +252,66 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 if (_isNew)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(widget.walkIn
-                        ? 'For patients who do not use the app. They get a '
-                            'Patient ID but no login. Fields marked * are '
-                            'required.'
-                        : 'Fields marked * are required. Your doctor will see '
-                            'these details before your visit.'),
+                    child: Text(widget.walkIn ? t.walkInHelp : t.profileHelp),
                   ),
                 if (_error != null) MessageBox(message: _error!),
                 TextFormField(
                   controller: _fullName,
-                  decoration: const InputDecoration(
-                    labelText: 'Full name *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${t.fullName} *',
+                    border: const OutlineInputBorder(),
                   ),
                   textCapitalization: TextCapitalization.words,
                   validator: Validators.fullName,
                 ),
                 const SizedBox(height: 16),
                 DateField(
-                  label: 'Date of birth *',
+                  label: '${t.dateOfBirth} *',
                   value: _dateOfBirth,
                   firstDate: DateTime(1900),
                   lastDate: DateTime.now(),
                   onChanged: (d) => setState(() => _dateOfBirth = d),
-                  validator: (d) =>
-                      d == null ? 'Enter your date of birth' : null,
+                  validator: (d) => d == null ? t.enterDob : null,
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: _gender,
-                  decoration: const InputDecoration(
-                    labelText: 'Gender *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${t.gender} *',
+                    border: const OutlineInputBorder(),
                   ),
                   items: [
-                    for (final g in _genders.entries)
-                      DropdownMenuItem(value: g.key, child: Text(g.value)),
+                    for (final g in _genders)
+                      DropdownMenuItem(value: g, child: Text(t.genderName(g))),
                   ],
                   onChanged: (v) => setState(() => _gender = v),
-                  validator: (v) => v == null ? 'Choose a gender' : null,
+                  validator: (v) => v == null ? t.chooseGender : null,
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: _bloodGroup,
-                  decoration: const InputDecoration(
-                    labelText: 'Blood group *',
-                    helperText: 'Choose "Not known" if you are not sure',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${t.bloodGroup} *',
+                    helperText: t.bloodGroupHelp,
+                    border: const OutlineInputBorder(),
                   ),
                   items: [
                     for (final b in _bloodGroups)
                       DropdownMenuItem(
                         value: b,
-                        child: Text(b == 'unknown' ? 'Not known' : b),
+                        child: Text(b == 'unknown' ? t.notKnown : L10n.iso(b)),
                       ),
                   ],
                   onChanged: (v) => setState(() => _bloodGroup = v),
-                  validator: (v) => v == null ? 'Choose a blood group' : null,
+                  validator: (v) => v == null ? t.chooseBloodGroup : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Phone number',
+                  decoration: InputDecoration(
+                    labelText: t.phoneNumber,
                     hintText: '03001234567',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.phone,
                   validator: Validators.phone,
@@ -308,9 +319,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _email,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: t.email,
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
@@ -318,9 +329,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'Address',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: t.address,
+                    border: const OutlineInputBorder(),
                   ),
                   minLines: 2,
                   maxLines: 4,
@@ -337,11 +348,13 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text(widget.walkIn
-                            ? 'Register patient'
-                            : _isNew
-                                ? 'Create profile'
-                                : 'Save changes'),
+                        : Text(
+                            widget.walkIn
+                                ? t.registerPatient
+                                : _isNew
+                                ? t.createProfile
+                                : t.saveChanges,
+                          ),
                   ),
                 ),
               ],

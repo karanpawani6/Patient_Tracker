@@ -40,9 +40,10 @@ class _StaffPageState extends State<StaffPage> {
     super.dispose();
   }
 
-  Future<List<Staff>> _load() => context
-      .read<ApiService>()
-      .getStaff(role: _role, query: _search.text.trim());
+  Future<List<Staff>> _load() => context.read<ApiService>().getStaff(
+    role: _role,
+    query: _search.text.trim(),
+  );
 
   void _reload() {
     setState(() {
@@ -61,13 +62,15 @@ class _StaffPageState extends State<StaffPage> {
   }
 
   Future<void> _openForm({Staff? existing}) async {
-    final saved = await Navigator.of(context).push<Staff>(MaterialPageRoute(
-      builder: (_) => StaffFormScreen(existing: existing),
-    ));
+    final saved = await Navigator.of(context).push<Staff>(
+      MaterialPageRoute(builder: (_) => StaffFormScreen(existing: existing)),
+    );
     if (saved == null || !mounted) return;
-    _showMessage(existing == null
-        ? '${saved.roleLabel} account created for ${saved.fullName}'
-        : 'Changes saved');
+    _showMessage(
+      existing == null
+          ? '${saved.roleLabel} account created for ${saved.fullName}'
+          : 'Changes saved',
+    );
     _reload();
   }
 
@@ -76,21 +79,25 @@ class _StaffPageState extends State<StaffPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(deactivate
-            ? 'Deactivate ${s.displayName}?'
-            : 'Activate ${s.displayName}?'),
-        content: Text(deactivate
-            ? [
-                '${s.fullName} will be logged out and cannot log in. Nothing '
-                    'they entered is deleted, and you can activate the '
-                    'account again later.',
-                if (s.isDoctor && s.upcomingAppointments > 0)
-                  '\n\nThis doctor has ${s.upcomingAppointments} upcoming '
-                      'appointment${s.upcomingAppointments == 1 ? '' : 's'}. '
-                      'They will appear under Appointments, where you can '
-                      'cancel them or move them to another doctor.',
-              ].join()
-            : '${s.fullName} will be able to log in again.'),
+        title: Text(
+          deactivate
+              ? 'Deactivate ${s.displayName}?'
+              : 'Activate ${s.displayName}?',
+        ),
+        content: Text(
+          deactivate
+              ? [
+                  '${s.fullName} will be logged out and cannot log in. Nothing '
+                      'they entered is deleted, and you can activate the '
+                      'account again later.',
+                  if (s.isDoctor && s.upcomingAppointments > 0)
+                    '\n\nThis doctor has ${s.upcomingAppointments} upcoming '
+                        'appointment${s.upcomingAppointments == 1 ? '' : 's'}. '
+                        'They will appear under Appointments, where you can '
+                        'cancel them or move them to another doctor.',
+                ].join()
+              : '${s.fullName} will be able to log in again.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -106,9 +113,11 @@ class _StaffPageState extends State<StaffPage> {
     if (confirmed != true || !mounted) return;
     try {
       await context.read<ApiService>().setStaffActive(s.id, !deactivate);
-      _showMessage(deactivate
-          ? '${s.fullName} is deactivated'
-          : '${s.fullName} is active again');
+      _showMessage(
+        deactivate
+            ? '${s.fullName} is deactivated'
+            : '${s.fullName} is active again',
+      );
     } on ApiException catch (e) {
       _showMessage(e.message);
     }
@@ -116,19 +125,20 @@ class _StaffPageState extends State<StaffPage> {
   }
 
   Future<void> _openHours(Staff s) async {
-    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => WorkingHoursScreen(doctor: s),
-    ));
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => WorkingHoursScreen(doctor: s)),
+    );
     if (saved == true && mounted) {
-      _showMessage('Working hours saved for ${s.displayName}. Any bookings '
-          'outside them appear under Appointments.');
+      _showMessage(
+        'Working hours saved for ${s.displayName}. Any bookings '
+        'outside them appear under Appointments.',
+      );
     }
   }
 
   void _openLeaves(Staff s) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => LeavesScreen(doctor: s),
-    ));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => LeavesScreen(doctor: s)));
   }
 
   Future<void> _setPassword(Staff s) async {
@@ -139,8 +149,10 @@ class _StaffPageState extends State<StaffPage> {
       save: (password) => api.setStaffPassword(s.id, password),
     );
     if (saved && mounted) {
-      _showMessage('New password set for ${s.fullName}. Give it to them in '
-          'person.');
+      _showMessage(
+        'New password set for ${s.fullName}. Give it to them in '
+        'person.',
+      );
     }
   }
 
@@ -206,7 +218,9 @@ class _StaffPageState extends State<StaffPage> {
                     }
                     final staff = snapshot.data!;
                     if (staff.isEmpty) {
-                      return const Center(child: Text('No staff accounts found.'));
+                      return const Center(
+                        child: Text('No staff accounts found.'),
+                      );
                     }
                     return ListView.separated(
                       padding: const EdgeInsets.only(bottom: 88),
@@ -214,7 +228,9 @@ class _StaffPageState extends State<StaffPage> {
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, i) {
                         final s = staff[i];
-                        final muted = s.isActive ? null : theme.colorScheme.outline;
+                        final muted = s.isActive
+                            ? null
+                            : theme.colorScheme.outline;
                         return ListTile(
                           leading: Icon(
                             s.isDoctor
@@ -222,18 +238,22 @@ class _StaffPageState extends State<StaffPage> {
                                 : Icons.support_agent_outlined,
                             color: muted ?? theme.colorScheme.primary,
                           ),
-                          title: Text(s.displayName,
-                              style: TextStyle(color: muted)),
-                          subtitle: Text([
+                          title: Text(
+                            s.displayName,
+                            style: TextStyle(color: muted),
+                          ),
+                          subtitle: Text(
                             [
-                              s.roleLabel,
-                              ?s.specialization,
-                              if (s.isDoctor)
-                                '${s.upcomingAppointments} upcoming',
-                              if (!s.isActive) 'DEACTIVATED',
-                            ].join(' · '),
-                            s.contact,
-                          ].join('\n')),
+                              [
+                                s.roleLabel,
+                                ?s.specialization,
+                                if (s.isDoctor)
+                                  '${s.upcomingAppointments} upcoming',
+                                if (!s.isActive) 'DEACTIVATED',
+                              ].join(' · '),
+                              s.contact,
+                            ].join('\n'),
+                          ),
                           isThreeLine: true,
                           onTap: () => _openForm(existing: s),
                           trailing: PopupMenuButton<String>(
@@ -247,21 +267,28 @@ class _StaffPageState extends State<StaffPage> {
                             },
                             itemBuilder: (_) => [
                               const PopupMenuItem(
-                                  value: 'edit', child: Text('Edit')),
+                                value: 'edit',
+                                child: Text('Edit'),
+                              ),
                               if (s.isDoctor) ...const [
                                 PopupMenuItem(
-                                    value: 'hours',
-                                    child: Text('Working hours')),
+                                  value: 'hours',
+                                  child: Text('Working hours'),
+                                ),
                                 PopupMenuItem(
-                                    value: 'leave', child: Text('Leave')),
+                                  value: 'leave',
+                                  child: Text('Leave'),
+                                ),
                               ],
                               const PopupMenuItem(
-                                  value: 'password',
-                                  child: Text('Set new password')),
+                                value: 'password',
+                                child: Text('Set new password'),
+                              ),
                               PopupMenuItem(
                                 value: 'active',
                                 child: Text(
-                                    s.isActive ? 'Deactivate' : 'Activate'),
+                                  s.isActive ? 'Deactivate' : 'Activate',
+                                ),
                               ),
                             ],
                           ),

@@ -97,10 +97,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _save() async {
     await _saveLocally();
     if (_signedIn) {
-      await _api.updatePreferences(
-        language: _language,
-        textScale: _textScale,
-      );
+      await _api.updatePreferences(language: _language, textScale: _textScale);
     }
   }
 
@@ -118,6 +115,7 @@ class SettingsProvider extends ChangeNotifier {
   static double _validScale(double? value) {
     if (value == null) return 1.0;
     return textScales.reduce(
-        (a, b) => (a - value).abs() <= (b - value).abs() ? a : b);
+      (a, b) => (a - value).abs() <= (b - value).abs() ? a : b,
+    );
   }
 }

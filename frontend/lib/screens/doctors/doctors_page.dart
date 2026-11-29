@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/doctor.dart';
 import '../../models/patient.dart';
 import '../../services/api_service.dart';
@@ -21,7 +22,8 @@ class _DoctorsPageState extends State<DoctorsPage> {
   late Future<List<DoctorProfile>> _future = _load();
   final _search = TextEditingController();
 
-  Future<List<DoctorProfile>> _load() => context.read<ApiService>().getDoctors();
+  Future<List<DoctorProfile>> _load() =>
+      context.read<ApiService>().getDoctors();
 
   @override
   void dispose() {
@@ -44,11 +46,11 @@ class _DoctorsPageState extends State<DoctorsPage> {
                 onChanged: (_) {
                   setState(() {});
                 },
-                decoration: const InputDecoration(
-                  labelText: 'Find a doctor',
-                  hintText: 'Name or specialization',
-                  prefixIcon: Icon(Icons.search),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.t.findDoctor,
+                  hintText: context.t.findDoctorHint,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ),
@@ -64,13 +66,15 @@ class _DoctorsPageState extends State<DoctorsPage> {
                   }
                   final q = _search.text.trim().toLowerCase();
                   final doctors = snapshot.data!
-                      .where((d) =>
-                          q.isEmpty ||
-                          d.fullName.toLowerCase().contains(q) ||
-                          d.specialization.toLowerCase().contains(q))
+                      .where(
+                        (d) =>
+                            q.isEmpty ||
+                            d.fullName.toLowerCase().contains(q) ||
+                            d.specialization.toLowerCase().contains(q),
+                      )
                       .toList();
                   if (doctors.isEmpty) {
-                    return const Center(child: Text('No doctors found.'));
+                    return Center(child: Text(context.t.noDoctorsFound));
                   }
                   return RefreshIndicator(
                     onRefresh: () async {
@@ -101,8 +105,9 @@ class _DoctorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onLeaveToday =
-        d.upcomingLeaves.any((l) => l.covers(DateUtils.dateOnly(DateTime.now())));
+    final onLeaveToday = d.upcomingLeaves.any(
+      (l) => l.covers(DateUtils.dateOnly(DateTime.now())),
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -110,16 +115,18 @@ class _DoctorCard extends StatelessWidget {
           child: Text(d.fullName.isEmpty ? '?' : d.fullName[0].toUpperCase()),
         ),
         title: Text(d.displayName),
-        subtitle: Text([
-          d.specialization,
-          d.workingDaysShort,
-          if (onLeaveToday) 'On leave today',
-        ].join('\n')),
+        subtitle: Text(
+          [
+            L10n.iso(d.specialization),
+            d.workingDaysShort,
+            if (onLeaveToday) context.t.onLeaveToday,
+          ].join('\n'),
+        ),
         isThreeLine: true,
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => DoctorProfileScreen(doctor: d),
-        )),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => DoctorProfileScreen(doctor: d)),
+        ),
       ),
     );
   }
@@ -144,29 +151,31 @@ class DoctorProfileScreen extends StatelessWidget {
       return;
     }
     if (record == null) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Create your profile on the Records page first, then '
-            'you can book appointments.'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.current.createProfileFirst)),
+      );
       return;
     }
-    final booked = await navigator.push<bool>(MaterialPageRoute(
-      builder: (_) => BookAppointmentScreen(
-        patientId: record!.profile.id,
-        patientName: record.profile.fullName,
-        initialDoctorId: doctor.id,
+    final booked = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BookAppointmentScreen(
+          patientId: record!.profile.id,
+          patientName: record.profile.fullName,
+          initialDoctorId: doctor.id,
+        ),
       ),
-    ));
+    );
     if (booked == true) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Appointment booked. See it in the Appointments tab.'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(L10n.current.appointmentBookedSeeTab)),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
     final muted = TextStyle(color: theme.colorScheme.outline);
     return Scaffold(
       appBar: AppBar(title: Text(doctor.displayName)),
@@ -180,9 +189,9 @@ class DoctorProfileScreen extends StatelessWidget {
               Text(doctor.displayName, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 4),
               Text(doctor.specialization, style: theme.textTheme.titleMedium),
-              Text('Licence no. ${doctor.licenseNumber}', style: muted),
+              Text(t.licenceNo(L10n.iso(doctor.licenseNumber)), style: muted),
               const SizedBox(height: 24),
-              Text('Weekly schedule', style: theme.textTheme.titleMedium),
+              Text(t.weeklySchedule, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
                 margin: EdgeInsets.zero,
@@ -191,13 +200,13 @@ class DoctorProfileScreen extends StatelessWidget {
                     for (var day = 0; day < 7; day++)
                       ListTile(
                         dense: true,
-                        title: Text(weekdayNames[day]),
+                        title: Text(weekdayName(day)),
                         trailing: Text(
                           doctor.hours
                                   .where((h) => h.weekday == day)
                                   .firstOrNull
                                   ?.timeRange ??
-                              'Not working',
+                              t.notWorking,
                           style: doctor.hours.any((h) => h.weekday == day)
                               ? null
                               : muted,
@@ -208,20 +217,27 @@ class DoctorProfileScreen extends StatelessWidget {
               ),
               if (doctor.upcomingLeaves.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                Text('On leave', style: theme.textTheme.titleMedium),
+                Text(t.onLeave, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 for (final l in doctor.upcomingLeaves)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Row(
                       children: [
-                        Icon(Icons.event_busy_outlined,
-                            size: 18, color: theme.colorScheme.error),
+                        Icon(
+                          Icons.event_busy_outlined,
+                          size: 18,
+                          color: theme.colorScheme.error,
+                        ),
                         const SizedBox(width: 8),
-                        Text(l.startDate == l.endDate
-                            ? Dates.displayWithWeekday(l.startDate)
-                            : '${Dates.displayWithWeekday(l.startDate)} to '
-                                '${Dates.displayWithWeekday(l.endDate)}'),
+                        Text(
+                          l.startDate == l.endDate
+                              ? Dates.displayWithWeekday(l.startDate)
+                              : t.dateRange(
+                                  Dates.displayWithWeekday(l.startDate),
+                                  Dates.displayWithWeekday(l.endDate),
+                                ),
+                        ),
                       ],
                     ),
                   ),
@@ -230,9 +246,9 @@ class DoctorProfileScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: doctor.hours.isEmpty ? null : () => _book(context),
                 icon: const Icon(Icons.event_available_outlined),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Book appointment'),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(t.bookAppointment),
                 ),
               ),
             ],

@@ -62,8 +62,9 @@ class _InactivityWatcherState extends State<InactivityWatcher> {
     final idleFor = DateTime.now().difference(_lastActivity);
     if (idleFor >= AppConfig.inactivityLimit) {
       _auth.logout(
-        reason: L10n.current
-            .inactivityLogout(AppConfig.inactivityLimit.inMinutes),
+        reason: L10n.current.inactivityLogout(
+          AppConfig.inactivityLimit.inMinutes,
+        ),
       );
     }
   }

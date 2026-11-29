@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/visit.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -25,8 +26,6 @@ class _RateVisitDialog extends StatefulWidget {
 }
 
 class _RateVisitDialogState extends State<_RateVisitDialog> {
-  static const _words = ['Very poor', 'Poor', 'Okay', 'Good', 'Excellent'];
-
   int _rating = 0; // 0 = not chosen yet
   final _comment = TextEditingController();
   bool _saving = false;
@@ -46,10 +45,10 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
     try {
       final comment = _comment.text.trim();
       await context.read<ApiService>().rateVisit(
-            widget.visit.id,
-            _rating,
-            comment: comment.isEmpty ? null : comment,
-          );
+        widget.visit.id,
+        _rating,
+        comment: comment.isEmpty ? null : comment,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
@@ -64,16 +63,21 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
+    final words = [t.rate1, t.rate2, t.rate3, t.rate4, t.rate5];
     final v = widget.visit;
     return AlertDialog(
-      title: const Text('Rate this visit'),
+      title: Text(t.rateThisVisit),
       content: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${Dates.displayDateTime(v.visitDate)} · Dr. ${v.doctorName}'),
+            Text(
+              '${Dates.displayDateTime(v.visitDate)} · '
+              '${t.doctorName(L10n.iso(v.doctorName))}',
+            ),
             const SizedBox(height: 16),
             // Five large stars, easy to tap (NFR-14).
             Row(
@@ -82,7 +86,7 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
                 for (var star = 1; star <= 5; star++)
                   IconButton(
                     iconSize: 40,
-                    tooltip: '$star of 5: ${_words[star - 1]}',
+                    tooltip: t.starOfFive(star, words[star - 1]),
                     onPressed: _saving
                         ? null
                         : () {
@@ -99,7 +103,7 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
             ),
             Center(
               child: Text(
-                _rating == 0 ? 'Tap a star' : _words[_rating - 1],
+                _rating == 0 ? t.tapAStar : words[_rating - 1],
                 style: theme.textTheme.titleSmall,
               ),
             ),
@@ -107,19 +111,19 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
             TextField(
               controller: _comment,
               enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: 'Comment (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: t.commentOptional,
+                border: const OutlineInputBorder(),
               ),
               textCapitalization: TextCapitalization.sentences,
               maxLength: 2000,
               maxLines: 3,
             ),
             Text(
-              'A visit can be rated only once. Your doctor does not see '
-              'your rating; the hospital uses it to improve its service.',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline),
+              t.ratingOnceNote,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -131,7 +135,7 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         FilledButton(
           onPressed: _rating == 0 || _saving ? null : _save,
@@ -141,7 +145,7 @@ class _RateVisitDialogState extends State<_RateVisitDialog> {
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Submit rating'),
+              : Text(t.submitRating),
         ),
       ],
     );
@@ -157,7 +161,7 @@ class StarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$rating out of 5 stars',
+      label: context.t.starsOutOfFive(rating),
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,

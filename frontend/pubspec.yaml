@@ -72,9 +72,14 @@ flutter:
   # Turns lib/l10n/*.arb into AppLocalizations (settings in l10n.yaml).
   generate: true
 
-  # Urdu text is drawn with this font, bundled so it looks right on every
-  # phone and browser (SIL Open Font License, see assets/fonts/OFL.txt).
+  # Both fonts are bundled, so text looks the same on every phone and
+  # browser (a browser cannot use Windows' own fonts). Roboto draws English
+  # and numbers; Noto Nastaliq Urdu draws Urdu. Both: SIL Open Font
+  # License, see assets/fonts/*-OFL.txt.
   fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto.ttf
     - family: NotoNastaliqUrdu
       fonts:
         - asset: assets/fonts/NotoNastaliqUrdu.ttf

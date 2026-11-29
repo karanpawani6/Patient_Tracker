@@ -70,13 +70,16 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
   }
 
   void _openRecord(AdminPatient p) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(
-            title: Text('${p.fullName} · ${p.summary.patientCode}')),
-        body: PatientRecordView(patientId: p.id),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: Text('${p.fullName} · ${p.summary.patientCode}'),
+          ),
+          body: PatientRecordView(patientId: p.id),
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _setPassword(int userId, String name) async {
@@ -87,8 +90,10 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
       save: (password) => api.setAccountPassword(userId, password),
     );
     if (saved && mounted) {
-      _showMessage('New password set for $name. Give it to them only after '
-          'checking who they are.');
+      _showMessage(
+        'New password set for $name. Give it to them only after '
+        'checking who they are.',
+      );
     }
   }
 
@@ -97,16 +102,18 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Archive ${p.fullName}\'s record?'),
-        content: Text([
-          'Nothing is deleted. The record is hidden from everyone except '
-              'admins and can no longer be changed.',
-          if (p.hasAccount) 'The patient will not be able to log in.',
-          if (p.upcomingAppointments > 0)
-            'Their ${p.upcomingAppointments} upcoming '
-                'appointment${p.upcomingAppointments == 1 ? '' : 's'} will '
-                'be cancelled.',
-          'You can restore the record later.',
-        ].join('\n\n')),
+        content: Text(
+          [
+            'Nothing is deleted. The record is hidden from everyone except '
+                'admins and can no longer be changed.',
+            if (p.hasAccount) 'The patient will not be able to log in.',
+            if (p.upcomingAppointments > 0)
+              'Their ${p.upcomingAppointments} upcoming '
+                  'appointment${p.upcomingAppointments == 1 ? '' : 's'} will '
+                  'be cancelled.',
+            'You can restore the record later.',
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -123,8 +130,10 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     try {
       final cancelled = await context.read<ApiService>().archivePatient(p.id);
       if (!mounted) return;
-      _showMessage('${p.fullName}\'s record was archived'
-          '${cancelled > 0 ? ' and $cancelled appointment${cancelled == 1 ? ' was' : 's were'} cancelled' : ''}.');
+      _showMessage(
+        '${p.fullName}\'s record was archived'
+        '${cancelled > 0 ? ' and $cancelled appointment${cancelled == 1 ? ' was' : 's were'} cancelled' : ''}.',
+      );
     } on ApiException catch (e) {
       if (mounted) _showMessage(e.message);
     }
@@ -135,9 +144,11 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     try {
       await context.read<ApiService>().restorePatient(p.id);
       if (!mounted) return;
-      _showMessage('${p.fullName}\'s record was restored'
-          '${p.hasAccount ? ' and they can log in again' : ''}. Cancelled '
-          'appointments stay cancelled.');
+      _showMessage(
+        '${p.fullName}\'s record was restored'
+        '${p.hasAccount ? ' and they can log in again' : ''}. Cancelled '
+        'appointments stay cancelled.',
+      );
     } on ApiException catch (e) {
       if (mounted) _showMessage(e.message);
     }
@@ -235,15 +246,17 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     return ListTile(
       leading: CircleAvatar(child: Text(p.fullName[0].toUpperCase())),
       title: Text(p.fullName, style: TextStyle(color: muted)),
-      subtitle: Text([
-        '${p.summary.patientCode} · ${p.summary.shortInfo}',
+      subtitle: Text(
         [
-          if (!p.hasAccount) 'Walk-in, no app account',
-          if (p.upcomingAppointments > 0)
-            '${p.upcomingAppointments} upcoming',
-          if (p.isArchived) 'ARCHIVED',
-        ].join(' · '),
-      ].where((line) => line.isNotEmpty).join('\n')),
+          '${p.summary.patientCode} · ${p.summary.shortInfo}',
+          [
+            if (!p.hasAccount) 'Walk-in, no app account',
+            if (p.upcomingAppointments > 0)
+              '${p.upcomingAppointments} upcoming',
+            if (p.isArchived) 'ARCHIVED',
+          ].join(' · '),
+        ].where((line) => line.isNotEmpty).join('\n'),
+      ),
       onTap: () => _openRecord(p),
       trailing: PopupMenuButton<String>(
         tooltip: 'Options',
@@ -257,7 +270,9 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
           const PopupMenuItem(value: 'open', child: Text('Open record')),
           if (p.hasAccount && !p.isArchived)
             const PopupMenuItem(
-                value: 'password', child: Text('Set new password')),
+              value: 'password',
+              child: Text('Set new password'),
+            ),
           PopupMenuItem(
             value: p.isArchived ? 'restore' : 'archive',
             child: Text(p.isArchived ? 'Restore record' : 'Archive record'),
@@ -271,17 +286,21 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     final theme = Theme.of(context);
     final muted = c.isActive ? null : theme.colorScheme.outline;
     return ListTile(
-      leading: Icon(Icons.family_restroom_outlined,
-          color: muted ?? theme.colorScheme.primary),
+      leading: Icon(
+        Icons.family_restroom_outlined,
+        color: muted ?? theme.colorScheme.primary,
+      ),
       title: Text(c.fullName, style: TextStyle(color: muted)),
-      subtitle: Text([
+      subtitle: Text(
         [
-          'Caregiver of ${c.approvedPatients} '
-              'patient${c.approvedPatients == 1 ? '' : 's'}',
-          if (!c.isActive) 'DEACTIVATED',
-        ].join(' · '),
-        c.contact,
-      ].join('\n')),
+          [
+            'Caregiver of ${c.approvedPatients} '
+                'patient${c.approvedPatients == 1 ? '' : 's'}',
+            if (!c.isActive) 'DEACTIVATED',
+          ].join(' · '),
+          c.contact,
+        ].join('\n'),
+      ),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
         tooltip: 'Options',

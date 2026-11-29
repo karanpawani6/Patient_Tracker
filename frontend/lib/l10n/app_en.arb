@@ -1,8 +1,6 @@
 {
   "@@locale": "en",
-
   "appTitle": "Patient Tracker",
-
   "loginSubtitle": "Log in to continue",
   "emailOrPhone": "Email or phone number",
   "password": "Password",
@@ -13,7 +11,6 @@
   "forgotPasswordLink": "Forgot password?",
   "logIn": "Log in",
   "newHereCreateAccount": "New here? Create an account",
-
   "createAccountTitle": "Create an account",
   "registerSubtitle": "For patients and caregivers",
   "fullName": "Full name",
@@ -26,7 +23,6 @@
   "passwordsDontMatch": "Passwords do not match",
   "createAccountButton": "Create account",
   "haveAccountLogIn": "Already have an account? Log in",
-
   "passwordChangedTitle": "Password changed",
   "passwordChangedSubtitle": "You can now log in with your new password.",
   "backToLogIn": "Back to log in",
@@ -42,17 +38,19 @@
   "sendCode": "Send code",
   "sendNewCode": "Didn't get it? Send a new code",
   "phoneOnlyAskAdmin": "Registered with a phone number only? Ask the hospital admin to reset your password.",
-
   "valFullName": "Enter your full name",
   "valNameTooLong": "Name is too long",
   "valEmail": "Enter a valid email address",
   "valPhone": "A phone number needs 11 to 13 digits (you entered {count}). Example: 03001234567",
   "@valPhone": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "valPasswordShort": "Password must be at least 8 characters",
   "valPasswordLong": "Password is too long",
-
   "navProfile": "Profile",
   "navToday": "Today",
   "navPatients": "Patients",
@@ -64,16 +62,18 @@
   "navDoctors": "Doctors",
   "navCaregivers": "Caregivers",
   "logOut": "Log out",
-
   "profileName": "Name",
   "profileRole": "Role",
   "profilePhone": "Phone",
   "notProvided": "Not provided",
   "roleName": "{role, select, patient{Patient} caregiver{Caregiver} doctor{Doctor} receptionist{Receptionist} admin{Admin} other{User}}",
   "@roleName": {
-    "placeholders": { "role": { "type": "String" } }
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
   },
-
   "language": "Language",
   "textSize": "Text size",
   "sizeSmall": "Small",
@@ -84,22 +84,32 @@
   "textPreview": "Preview: your next appointment is on Monday at 10:30.",
   "savedOnDeviceOnly": "Saved on this device only. {message}",
   "@savedOnDeviceOnly": {
-    "placeholders": { "message": { "type": "String" } }
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
   },
-
   "sessionExpired": "Your session has expired. Please log in again.",
   "inactivityLogout": "You were logged out after {minutes} minutes of inactivity.",
   "@inactivityLogout": {
-    "placeholders": { "minutes": { "type": "int" } }
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
-
   "errNoServer": "Cannot reach the server. Check your connection and try again.",
   "errWrongLogin": "Incorrect email/phone or password",
   "errDeactivated": "This account has been deactivated",
   "errLockedTryLater": "Too many failed attempts. Please try again later.",
   "errLockedMinutes": "Too many failed attempts. Account locked for {minutes} minutes.",
   "@errLockedMinutes": {
-    "placeholders": { "minutes": { "type": "int" } }
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
   "errAccountExists": "An account with this email or phone already exists",
   "errCodeWrong": "The code is wrong or has expired. Request a new code.",
@@ -107,7 +117,6 @@
   "errSessionInvalid": "Your session is no longer valid. Please log in again.",
   "msgCodeSent": "If an account with this email exists, we have sent a 6-digit code to it. It is valid for 15 minutes.",
   "msgPasswordChanged": "Your password has been changed. You can log in now.",
-
   "errFieldPhone": "Phone number must be 11 to 13 digits.",
   "errFieldEmail": "Enter a valid email address.",
   "errFieldPassword": "Password must be 8 to 128 characters.",
@@ -123,6 +132,645 @@
   "errInvalidForm": "Some of the details are not valid. Please check the form.",
   "errGeneric": "Something went wrong (error {status}). Please try again.",
   "@errGeneric": {
-    "placeholders": { "status": { "type": "String" } }
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "remove": "Remove",
+  "edit": "Edit",
+  "options": "Options",
+  "tryAgain": "Try again",
+  "save": "Save",
+  "open": "Open",
+  "ok": "OK",
+  "doctorName": "Dr. {name}",
+  "@doctorName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dateRange": "{from} to {to}",
+  "@dateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "removeItemTitle": "Remove this {item}?",
+  "@removeItemTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedNotDeleted": "\"{title}\" will no longer appear in the record. It is archived, not deleted, so it can be recovered if needed.",
+  "@archivedNotDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "removedItem": "Removed \"{title}\"",
+  "@removedItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reportOpenFailed": "Could not open the report. If your browser blocked a pop-up, allow pop-ups for this site and try again.",
+  "removeReportTitle": "Remove this report?",
+  "recordArchivedTitle": "This record is archived",
+  "recordArchivedBody": "Only admins can see it, and nothing can be changed. Restore it from the Patients tab to make changes.",
+  "patientIdLabel": "Patient ID: {code}",
+  "@patientIdLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHistory": "Activity history",
+  "editDetails": "Edit details",
+  "dateOfBirth": "Date of birth",
+  "dobWithAge": "{date} (age {age})",
+  "@dobWithAge": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "gender": "Gender",
+  "genderName": "{gender, select, male{Male} female{Female} other{Other}}",
+  "@genderName": {
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
+  "bloodGroup": "Blood group",
+  "notKnown": "Not known",
+  "address": "Address",
+  "createdByOn": "Created by {name} on {when}",
+  "@createdByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedByOn": "Last updated by {name} on {when}",
+  "@updatedByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "addedByOn": "Added by {name} on {when}",
+  "@addedByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "editedByOn": "Edited by {name} on {when}",
+  "@editedByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownPerson": "unknown",
+  "secConditions": "Medical history",
+  "secAllergies": "Allergies",
+  "secMedications": "Current medications",
+  "itemCondition": "condition",
+  "itemAllergy": "allergy",
+  "itemMedication": "medication",
+  "addItem": "Add {item}",
+  "@addItem": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "editItem": "Edit {item}",
+  "@editItem": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingAddedYet": "Nothing added yet.",
+  "fieldLabel": "{key, select, condition_name{Condition} diagnosed_on{Diagnosed on} notes{Notes} allergen{Allergic to} reaction{Reaction} severity{Severity} name{Medicine} dosage{Dosage} frequency{How often} start_date{Started on} end_date{Ends on} other{Value}}",
+  "@fieldLabel": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "severityName": "{severity, select, mild{Mild} moderate{Moderate} severe{Severe} other{Unknown}}",
+  "@severityName": {
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "enterField": "Enter the {field}",
+  "@enterField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseField": "Choose the {field}",
+  "@chooseField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseDate": "Choose a date",
+  "notBeforeStart": "Cannot be before the start date",
+  "clearDate": "Clear date",
+  "reports": "Reports",
+  "uploadReport": "Upload report",
+  "noReportsYet": "No reports uploaded yet.",
+  "uploadedByOn": "Uploaded by {name} on {when}",
+  "@uploadedByOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "welcome": "Welcome!",
+  "welcomeBody": "Add your personal details so your doctor has your complete information before your visit.",
+  "createMyProfile": "Create my profile",
+  "thanksFeedback": "Thank you for your feedback",
+  "duplicateWarning": "These existing patients look similar. If one of them is this person, go back and use their Patient ID instead of registering them again.",
+  "matches": "Matches: {reasons}",
+  "@matches": {
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "goBack": "Go back",
+  "registerAnyway": "Register anyway",
+  "registerWalkInTitle": "Register walk-in patient",
+  "createYourProfile": "Create your profile",
+  "walkInHelp": "For patients who do not use the app. They get a Patient ID but no login. Fields marked * are required.",
+  "profileHelp": "Fields marked * are required. Your doctor will see these details before your visit.",
+  "enterDob": "Enter your date of birth",
+  "chooseGender": "Choose a gender",
+  "chooseBloodGroup": "Choose a blood group",
+  "bloodGroupHelp": "Choose \"Not known\" if you are not sure",
+  "phoneNumber": "Phone number",
+  "registerPatient": "Register patient",
+  "createProfile": "Create profile",
+  "saveChanges": "Save changes",
+  "fileOpenFailed": "Could not open that file. Please try another.",
+  "chooseFileFirst": "Choose a file first.",
+  "uploadHelp": "Upload old reports, lab results or prescriptions so your doctor can see them. JPG, PNG or PDF, up to 5 MB.",
+  "chooseFile": "Choose file",
+  "fileTapToChange": "{name} ({size}) · tap to change",
+  "@fileTapToChange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "titleField": "Title",
+  "titleHint": "e.g. Blood test, March 2025",
+  "enterTitle": "Enter a title",
+  "uploadingPercent": "Uploading… {percent}%",
+  "@uploadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "upload": "Upload",
+  "activityTitle": "Activity: {name}",
+  "@activityTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noActivityYet": "No activity yet.",
+  "deniedAccess": "was refused access to the record",
+  "actionText": "{action, select, create_profile{created the patient profile} register_walk_in{registered the patient at reception} update_profile{updated the profile} add_conditions{added a medical condition} edit_conditions{edited a medical condition} archive_conditions{removed a medical condition} add_allergies{added an allergy} edit_allergies{edited an allergy} archive_allergies{removed an allergy} add_medications{added a medication} edit_medications{edited a medication} archive_medications{removed a medication} add_visit{added a visit} book_appointment{booked an appointment} cancel_appointment{cancelled an appointment} rate_visit{rated a visit} assign_doctor{assigned the patient to a doctor} view_record{opened the record} view_visits{viewed the visit history} view_activity{viewed the activity history} view_report{opened a report} view_appointments{viewed the appointments} search_patients{searched for patients} password_reset{reset their password with an email code} create_staff{created a staff account} edit_staff{edited a staff account} deactivate_staff{deactivated a staff account} activate_staff{activated a staff account} set_staff_password{set a new password for a staff account} set_doctor_hours{changed a doctor's working hours} add_doctor_leave{added leave for a doctor} remove_doctor_leave{removed a doctor's leave} move_appointment{moved an appointment to another doctor} archive_patient{archived the whole record} restore_patient{restored the archived record} set_account_password{set a new password for the account} upload_report{uploaded a report} archive_report{removed a report} caregiver_link_request{asked for caregiver access} caregiver_link_approved{approved caregiver access} caregiver_link_rejected{rejected a caregiver request} caregiver_link_removed{removed caregiver access} other{did something}}",
+  "@actionText": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "visits": "Visits",
+  "addVisit": "Add visit",
+  "noVisitsYet": "No visits recorded yet.",
+  "addCorrection": "Add correction",
+  "doctorWithSpec": "Dr. {name} · {specialization}",
+  "@doctorWithSpec": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "specialization": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionOf": "Correction of the visit on {when}",
+  "@correctionOf": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "correctedOn": "Corrected on {when}: see the newer entry",
+  "@correctedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosis": "Diagnosis",
+  "notes": "Notes",
+  "prescription": "Prescription",
+  "rating": "Rating",
+  "rateThisVisit": "Rate this visit",
+  "durationDays": "{days} days",
+  "@durationDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "rate1": "Very poor",
+  "rate2": "Poor",
+  "rate3": "Okay",
+  "rate4": "Good",
+  "rate5": "Excellent",
+  "starOfFive": "{star} of 5: {word}",
+  "@starOfFive": {
+    "placeholders": {
+      "star": {
+        "type": "int"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "tapAStar": "Tap a star",
+  "commentOptional": "Comment (optional)",
+  "ratingOnceNote": "A visit can be rated only once. Your doctor does not see your rating; the hospital uses it to improve its service.",
+  "submitRating": "Submit rating",
+  "starsOutOfFive": "{stars} out of 5 stars",
+  "@starsOutOfFive": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "todayAt": "today at {time}",
+  "@todayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tomorrowAt": "tomorrow at {time}",
+  "@tomorrowAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderText": "Reminder: {patient} has an appointment {when} with Dr. {doctor}.",
+  "@reminderText": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "findDoctor": "Find a doctor",
+  "findDoctorHint": "Name or specialization",
+  "noDoctorsFound": "No doctors found.",
+  "onLeaveToday": "On leave today",
+  "createProfileFirst": "Create your profile on the Records page first, then you can book appointments.",
+  "appointmentBookedSeeTab": "Appointment booked. See it in the Appointments tab.",
+  "licenceNo": "Licence no. {number}",
+  "@licenceNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklySchedule": "Weekly schedule",
+  "notWorking": "Not working",
+  "onLeave": "On leave",
+  "noWorkingDaysSet": "No working days set",
+  "bookAppointment": "Book appointment",
+  "daysDoctorWorks": "Days {name} works",
+  "@daysDoctorWorks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noDoctorsAvailable": "No doctors are available.",
+  "doctor": "Doctor",
+  "reasonOptional": "Reason (optional)",
+  "reasonHint": "e.g. Follow-up, fever for 3 days",
+  "chooseDoctor": "Choose a doctor",
+  "chooseTime": "Choose a time",
+  "bookAt": "Book {day}, {time}",
+  "@bookAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noWorkingDaysAhead": "{name} has no working days in the next {days} days. Choose another doctor.",
+  "@noWorkingDaysAhead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "previousWorkingDay": "Previous working day",
+  "nextWorkingDay": "Next working day",
+  "notWorkingThisDay": "Not working this day",
+  "workingHoursSlots": "Working {range} · {minutes} minutes per appointment",
+  "@workingHoursSlots": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onLeaveThisDay": "{name} is on leave this day.",
+  "@onLeaveThisDay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noFreeTimes": "No free times on this day. Try another day.",
+  "appointmentBooked": "Appointment booked",
+  "cancelAppointmentTitle": "Cancel this appointment?",
+  "cancelAppointmentBody": "{day} at {time} with Dr. {doctor}. The time becomes free for other patients.",
+  "@cancelAppointmentBody": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "keepIt": "Keep it",
+  "cancelAppointment": "Cancel appointment",
+  "appointmentCancelled": "Appointment cancelled",
+  "upcoming": "Upcoming",
+  "noUpcoming": "No upcoming appointments.",
+  "pastAndCancelled": "Past and cancelled",
+  "reasonLine": "Reason: {reason}",
+  "@reasonLine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bookedBy": "Booked by {name}",
+  "@bookedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelShort": "Cancel",
+  "statusBooked": "Booked",
+  "statusNotAttended": "Not attended",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "statusNoShow": "No-show",
+  "caregiverBookHelp": "Once a patient approves your link request (Patients tab), you can book their appointments here.",
+  "removeCaregiverTitle": "Remove {name}?",
+  "@removeCaregiverTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectRequestTitle": "Reject this request?",
+  "removeCaregiverBody": "{name} will no longer be able to see or update your records. They can send a new request later.",
+  "@removeCaregiverBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectRequestBody": "{name} will not get access to your records.",
+  "@rejectRequestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reject": "Reject",
+  "approve": "Approve",
+  "caregiverApproved": "{name} can now manage your records",
+  "@caregiverApproved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestRejected": "Request rejected",
+  "caregiverRemoved": "{name} no longer has access",
+  "@caregiverRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letFamilyHelp": "Let a family member help you",
+  "caregiverExplain": "A caregiver can view and update your records for you. Give them your Patient ID (on your Records page). They send a request, and you decide here.",
+  "requestsWaiting": "Requests waiting for you",
+  "noNewRequests": "No new requests.",
+  "requestedOn": "Requested on {date}",
+  "@requestedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiversWithAccess": "Caregivers with access",
+  "nobodyElse": "Nobody else can see your records.",
+  "approvedOn": "Approved on {date}",
+  "@approvedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSent": "Request sent. The patient needs to approve it.",
+  "cancelRequestTitle": "Cancel this request?",
+  "stopManagingTitle": "Stop managing this patient?",
+  "requestWithdrawn": "Your request to {code} will be withdrawn.",
+  "@requestWithdrawn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stopManagingBody": "You will no longer be able to see or update the records of {name}. You can send a new request later.",
+  "@stopManagingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keep": "Keep",
+  "cancelRequest": "Cancel request",
+  "stopManaging": "Stop managing",
+  "linkPatient": "Link a patient",
+  "noPatientsYet": "No patients yet",
+  "askForPatientId": "Ask your family member for their Patient ID (for example PT-000005), then tap \"Link a patient\".",
+  "linkApproved": "Approved",
+  "linkPending": "Waiting for approval",
+  "linkRejected": "Rejected",
+  "linkRemoved": "Access removed",
+  "openRecords": "Open records",
+  "patientIdField": "Patient ID",
+  "relationshipOptional": "Your relationship (optional)",
+  "relationshipHint": "e.g. Son, Daughter, Nurse",
+  "sendRequest": "Send request",
+  "srvAppointmentNotFound": "Appointment not found",
+  "srvDoctorNotFound": "Doctor not found",
+  "srvEnterReportTitle": "Enter a title for the report",
+  "srvEntryNotFound": "Entry not found",
+  "srvLinkNotFound": "Link not found",
+  "srvNoPatientWithId": "No patient found with this ID",
+  "srvOnlyUpcomingCancel": "Only upcoming booked appointments can be cancelled",
+  "srvPatientNotFound": "Patient not found",
+  "srvReportNotFound": "Report not found",
+  "srvSlotTaken": "Sorry, this slot was just booked by someone else. Choose another.",
+  "srvFileEmpty": "The file is empty",
+  "srvPatientBusy": "The patient already has an appointment at this time",
+  "srvRateOriginal": "This entry is a correction. Rate the original visit instead.",
+  "srvNotBookable": "This is not a bookable time slot",
+  "srvLinkInvalid": "This link is invalid or has expired",
+  "srvLinkChanged": "This link was changed meanwhile. Please reload.",
+  "srvPatientNoApp": "This patient does not use the app, so they cannot approve requests",
+  "srvRecordArchived": "This record is archived. Restore it to make changes.",
+  "srvVisitNotFound": "Visit not found",
+  "srvLinkExists": "You already have a pending or approved link with this patient",
+  "srvNoAccessPatient": "You do not have access to this patient",
+  "srvAlreadyRated": "You have already rated this visit",
+  "srvNoProfileYet": "You have not created your patient profile yet",
+  "srvProfileExists": "Your profile already exists",
+  "srvChooseDayAhead": "Choose a day between today and {days} days ahead",
+  "@srvChooseDayAhead": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

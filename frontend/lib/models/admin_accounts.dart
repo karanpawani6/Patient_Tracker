@@ -25,12 +25,12 @@ class AdminPatient {
   });
 
   factory AdminPatient.fromJson(Map<String, dynamic> json) => AdminPatient(
-        summary: PatientSummary.fromJson(json),
-        isArchived: json['is_archived'] as bool,
-        userId: json['user_id'] as int?,
-        accountActive: json['account_active'] as bool?,
-        upcomingAppointments: json['upcoming_appointments'] as int,
-      );
+    summary: PatientSummary.fromJson(json),
+    isArchived: json['is_archived'] as bool,
+    userId: json['user_id'] as int?,
+    accountActive: json['account_active'] as bool?,
+    upcomingAppointments: json['upcoming_appointments'] as int,
+  );
 
   int get id => summary.id;
   String get fullName => summary.fullName;

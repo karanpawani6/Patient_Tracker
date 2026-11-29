@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/caregiver_link.dart';
 import '../../models/patient.dart';
 import '../../services/api_service.dart';
@@ -15,8 +16,9 @@ class MyAppointmentsPage extends StatefulWidget {
 }
 
 class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
-  late final Future<PatientRecord?> _record =
-      context.read<ApiService>().getMyRecord();
+  late final Future<PatientRecord?> _record = context
+      .read<ApiService>()
+      .getMyRecord();
 
   @override
   Widget build(BuildContext context) {
@@ -31,12 +33,11 @@ class _MyAppointmentsPageState extends State<MyAppointmentsPage> {
         }
         final profile = snapshot.data?.profile;
         if (profile == null) {
-          return const Center(
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'Create your profile on the Records page first, then you can '
-                'book appointments.',
+                context.t.createProfileFirst,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -62,8 +63,9 @@ class CaregiverAppointmentsPage extends StatefulWidget {
 }
 
 class _CaregiverAppointmentsPageState extends State<CaregiverAppointmentsPage> {
-  late final Future<List<CaregiverLink>> _links =
-      context.read<ApiService>().getCaregiverLinks();
+  late final Future<List<CaregiverLink>> _links = context
+      .read<ApiService>()
+      .getCaregiverLinks();
   CaregiverLink? _selected;
 
   @override
@@ -79,12 +81,11 @@ class _CaregiverAppointmentsPageState extends State<CaregiverAppointmentsPage> {
         }
         final approved = snapshot.data!.where((l) => l.isApproved).toList();
         if (approved.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'Once a patient approves your link request (Patients tab), '
-                'you can book their appointments here.',
+                context.t.caregiverBookHelp,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -99,15 +100,17 @@ class _CaregiverAppointmentsPageState extends State<CaregiverAppointmentsPage> {
                 constraints: const BoxConstraints(maxWidth: 688),
                 child: DropdownButtonFormField<int>(
                   initialValue: selected.id,
-                  decoration: const InputDecoration(
-                    labelText: 'Patient',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t.roleName('patient'),
+                    border: const OutlineInputBorder(),
                   ),
                   items: [
                     for (final l in approved)
                       DropdownMenuItem(
                         value: l.id,
-                        child: Text('${l.patientName} (${l.patientCode})'),
+                        child: Text(
+                          '${L10n.iso(l.patientName)} (${L10n.iso(l.patientCode)})',
+                        ),
                       ),
                   ],
                   onChanged: (id) => setState(() {

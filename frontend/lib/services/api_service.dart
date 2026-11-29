@@ -88,8 +88,9 @@ class ApiService {
           // 401 on a request that carried a token means the token expired or
           // the account was deactivated. (A 401 from /auth/login carries no
           // token: that is just a wrong password, not a logout.)
-          final sentToken =
-              error.requestOptions.headers.containsKey('Authorization');
+          final sentToken = error.requestOptions.headers.containsKey(
+            'Authorization',
+          );
           if (error.response?.statusCode == 401 && sentToken) {
             onUnauthorized?.call();
           }
@@ -252,8 +253,11 @@ class ApiService {
 
   /// DELETE /patients/{id}/{section}/{entryId}: archive an entry. The
   /// backend keeps the row and only hides it (FR-27).
-  Future<void> archiveEntry(int patientId, RecordSection section, int entryId) =>
-      _send('DELETE', '/patients/$patientId/${section.name}/$entryId');
+  Future<void> archiveEntry(
+    int patientId,
+    RecordSection section,
+    int entryId,
+  ) => _send('DELETE', '/patients/$patientId/${section.name}/$entryId');
 
   // ---------------- reports (Step 5C, FR-07) ----------------
 
@@ -292,8 +296,10 @@ class ApiService {
   /// file in the browser for the next 2 minutes. The backend checks access
   /// and logs it (NFR-03, FR-25) before giving the link.
   Future<String> getReportLink(int patientId, int reportId) async {
-    final data =
-        await _send('POST', '/patients/$patientId/reports/$reportId/link');
+    final data = await _send(
+      'POST',
+      '/patients/$patientId/reports/$reportId/link',
+    );
     return (data as Map<String, dynamic>)['url'] as String;
   }
 
@@ -359,15 +365,14 @@ class ApiService {
       );
       return PatientSummary.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      final detail = e.response?.data is Map ? e.response!.data['detail'] : null;
+      final detail = e.response?.data is Map
+          ? e.response!.data['detail']
+          : null;
       if (e.response?.statusCode == 409 && detail is Map) {
-        throw DuplicatePatientException(
-          detail['message'] as String,
-          [
-            for (final m in detail['matches'] as List)
-              PatientSummary.fromJson(m as Map<String, dynamic>),
-          ],
-        );
+        throw DuplicatePatientException(detail['message'] as String, [
+          for (final m in detail['matches'] as List)
+            PatientSummary.fromJson(m as Map<String, dynamic>),
+        ]);
       }
       throw _toApiException(e);
     }
@@ -445,16 +450,14 @@ class ApiService {
       );
       return Visit.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      final detail =
-          e.response?.data is Map ? e.response!.data['detail'] : null;
+      final detail = e.response?.data is Map
+          ? e.response!.data['detail']
+          : null;
       if (e.response?.statusCode == 409 && detail is Map) {
-        throw AllergyWarningException(
-          detail['message'] as String,
-          [
-            for (final w in detail['warnings'] as List)
-              AllergyWarning.fromJson(w as Map<String, dynamic>),
-          ],
-        );
+        throw AllergyWarningException(detail['message'] as String, [
+          for (final w in detail['warnings'] as List)
+            AllergyWarning.fromJson(w as Map<String, dynamic>),
+        ]);
       }
       throw _toApiException(e);
     }
@@ -625,9 +628,11 @@ class ApiService {
   }
 
   /// PUT /admin/staff/{id}/hours: the whole week; a missing day is a day off.
-  Future<void> setDoctorHours(int doctorId, List<WorkingHours> hours) =>
-      _send('PUT', '/admin/staff/$doctorId/hours',
-          [for (final h in hours) h.toJson()]);
+  Future<void> setDoctorHours(int doctorId, List<WorkingHours> hours) => _send(
+    'PUT',
+    '/admin/staff/$doctorId/hours',
+    [for (final h in hours) h.toJson()],
+  );
 
   /// GET /admin/staff/{id}/leaves: leave that has not ended yet.
   Future<List<Leave>> getLeaves(int doctorId) async {
@@ -643,12 +648,11 @@ class ApiService {
     DateTime start,
     DateTime end, {
     String? reason,
-  }) =>
-      _send('POST', '/admin/staff/$doctorId/leaves', {
-        'start_date': Dates.toApi(start),
-        'end_date': Dates.toApi(end),
-        'reason': reason,
-      });
+  }) => _send('POST', '/admin/staff/$doctorId/leaves', {
+    'start_date': Dates.toApi(start),
+    'end_date': Dates.toApi(end),
+    'reason': reason,
+  });
 
   /// POST /admin/leaves/{id}/remove (archived, not deleted).
   Future<void> removeLeave(int leaveId) =>
@@ -667,8 +671,10 @@ class ApiService {
 
   /// GET /admin/appointments/{id}/alternatives: doctors free at that time.
   Future<List<DoctorChoice>> getAlternativeDoctors(int appointmentId) async {
-    final data =
-        await _send('GET', '/admin/appointments/$appointmentId/alternatives');
+    final data = await _send(
+      'GET',
+      '/admin/appointments/$appointmentId/alternatives',
+    );
     return [
       for (final d in data as List)
         DoctorChoice.fromJson(d as Map<String, dynamic>),
@@ -676,9 +682,11 @@ class ApiService {
   }
 
   /// POST /admin/appointments/{id}/move: same time, another doctor.
-  Future<void> moveAppointment(int appointmentId, int doctorId) =>
-      _send('POST', '/admin/appointments/$appointmentId/move',
-          {'doctor_id': doctorId});
+  Future<void> moveAppointment(int appointmentId, int doctorId) => _send(
+    'POST',
+    '/admin/appointments/$appointmentId/move',
+    {'doctor_id': doctorId},
+  );
 
   // ---------------- patient and caregiver accounts (Step 8E) ----------------
 
@@ -714,7 +722,9 @@ class ApiService {
       _send('POST', '/admin/patients/$patientId/restore');
 
   /// GET /admin/caregivers: caregiver accounts.
-  Future<List<CaregiverAccount>> getCaregiverAccounts({String query = ''}) async {
+  Future<List<CaregiverAccount>> getCaregiverAccounts({
+    String query = '',
+  }) async {
     try {
       final response = await _dio.get(
         '/admin/caregivers',
@@ -732,7 +742,10 @@ class ApiService {
   /// POST /admin/accounts/{id}/password: a new password for a patient or
   /// caregiver account (also unlocks it).
   Future<void> setAccountPassword(int userId, String newPassword) => _send(
-      'POST', '/admin/accounts/$userId/password', {'new_password': newPassword});
+    'POST',
+    '/admin/accounts/$userId/password',
+    {'new_password': newPassword},
+  );
 
   // ---------------- access log viewer (Step 8, FR-26) ----------------
 

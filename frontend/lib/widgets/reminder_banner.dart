@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+
 import 'package:provider/provider.dart';
 
 import '../models/appointment.dart';
@@ -56,12 +59,14 @@ class _ReminderBannerState extends State<ReminderBanner> {
     }
   }
 
-  /// "Today at 10:30" or "Tomorrow at 10:30".
+  /// "today at 10:30" or "tomorrow at 10:30".
   static String _when(DateTime start) {
     final local = start.toLocal();
     final today = DateUtils.dateOnly(DateTime.now());
-    final day = DateUtils.isSameDay(local, today) ? 'Today' : 'Tomorrow';
-    return '$day at ${Dates.time(local)}';
+    final time = Dates.time(local);
+    return DateUtils.isSameDay(local, today)
+        ? L10n.current.todayAt(time)
+        : L10n.current.tomorrowAt(time);
   }
 
   @override
@@ -78,11 +83,16 @@ class _ReminderBannerState extends State<ReminderBanner> {
           MaterialBanner(
             key: ValueKey(a.id),
             backgroundColor: colors.tertiaryContainer,
-            leading: Icon(Icons.notifications_active_outlined,
-                color: colors.onTertiaryContainer),
+            leading: Icon(
+              Icons.notifications_active_outlined,
+              color: colors.onTertiaryContainer,
+            ),
             content: Text(
-              'Reminder: ${a.patientName} has an appointment '
-              '${_when(a.startTime)} with Dr. ${a.doctorName}.',
+              context.t.reminderText(
+                L10n.iso(a.patientName),
+                _when(a.startTime),
+                L10n.iso(a.doctorName),
+              ),
               style: TextStyle(color: colors.onTertiaryContainer),
             ),
             actions: [
@@ -92,7 +102,7 @@ class _ReminderBannerState extends State<ReminderBanner> {
                     _hidden.add(a.id);
                   });
                 },
-                child: const Text('OK'),
+                child: Text(context.t.ok),
               ),
             ],
           ),

@@ -52,7 +52,7 @@ void main() {
     await tester.pumpWidget(app(api));
     await tester.pump(); // the first check finishes
 
-    final day = DateUtils.isSameDay(soon, now) ? 'Today' : 'Tomorrow';
+    final day = DateUtils.isSameDay(soon, now) ? 'today' : 'tomorrow';
     expect(find.textContaining('Reminder: Zara has an appointment $day at'),
         findsOneWidget);
     expect(find.textContaining('Dr. Ahmed Raza'), findsOneWidget);

@@ -37,13 +37,13 @@ class DoctorRating {
   });
 
   factory DoctorRating.fromJson(Map<String, dynamic> json) => DoctorRating(
-        doctorId: json['doctor_id'] as int,
-        doctorName: json['doctor_name'] as String,
-        specialization: json['specialization'] as String,
-        isActive: json['is_active'] as bool,
-        ratings: json['ratings'] as int,
-        average: (json['average'] as num?)?.toDouble(),
-      );
+    doctorId: json['doctor_id'] as int,
+    doctorName: json['doctor_name'] as String,
+    specialization: json['specialization'] as String,
+    isActive: json['is_active'] as bool,
+    ratings: json['ratings'] as int,
+    average: (json['average'] as num?)?.toDouble(),
+  );
 }
 
 /// One patient's rating of one visit.
@@ -71,14 +71,14 @@ class FeedbackEntry {
   });
 
   factory FeedbackEntry.fromJson(Map<String, dynamic> json) => FeedbackEntry(
-        id: json['id'] as int,
-        rating: json['rating'] as int,
-        comment: json['comment'] as String?,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        visitDate: DateTime.parse(json['visit_date'] as String),
-        doctorId: json['doctor_id'] as int,
-        doctorName: json['doctor_name'] as String,
-        patientCode: json['patient_code'] as String,
-        patientName: json['patient_name'] as String,
-      );
+    id: json['id'] as int,
+    rating: json['rating'] as int,
+    comment: json['comment'] as String?,
+    createdAt: DateTime.parse(json['created_at'] as String),
+    visitDate: DateTime.parse(json['visit_date'] as String),
+    doctorId: json['doctor_id'] as int,
+    doctorName: json['doctor_name'] as String,
+    patientCode: json['patient_code'] as String,
+    patientName: json['patient_name'] as String,
+  );
 }

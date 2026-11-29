@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/visit.dart';
 import '../../utils/dates.dart';
 import 'rate_visit_dialog.dart';
@@ -44,13 +45,16 @@ class VisitsCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Visits', style: theme.textTheme.titleMedium),
+                    child: Text(
+                      context.t.visits,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                   if (onAdd != null)
                     FilledButton.tonalIcon(
                       onPressed: onAdd,
                       icon: const Icon(Icons.add),
-                      label: const Text('Add visit'),
+                      label: Text(context.t.addVisit),
                     ),
                 ],
               ),
@@ -59,15 +63,18 @@ class VisitsCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text(
-                  'No visits recorded yet.',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.outline),
+                  context.t.noVisitsYet,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
                 ),
               ),
             for (final v in visits)
               _VisitTile(
                 visit: v,
-                corrects: v.correctsVisitId == null ? null : byId[v.correctsVisitId],
+                corrects: v.correctsVisitId == null
+                    ? null
+                    : byId[v.correctsVisitId],
                 correctedBy: [
                   for (final id in v.correctedByVisitIds) ?byId[id],
                 ],
@@ -104,6 +111,7 @@ class _VisitTile extends StatelessWidget {
     final colors = theme.colorScheme;
     final v = visit;
     final muted = theme.textTheme.bodySmall?.copyWith(color: colors.outline);
+    final t = context.t;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -129,35 +137,42 @@ class _VisitTile extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onCorrect,
                   icon: const Icon(Icons.history_edu_outlined, size: 18),
-                  label: const Text('Add correction'),
+                  label: Text(t.addCorrection),
                 ),
             ],
           ),
           // FR-14: the doctor's name, recorded automatically.
-          Text('Dr. ${v.doctorName} · ${v.doctorSpecialization}', style: muted),
+          Text(
+            t.doctorWithSpec(
+              L10n.iso(v.doctorName),
+              L10n.iso(v.doctorSpecialization),
+            ),
+            style: muted,
+          ),
 
           if (corrects != null)
             _Badge(
               icon: Icons.history_edu_outlined,
-              text: 'Correction of the visit on '
-                  '${Dates.displayDateTime(corrects!.visitDate)}',
+              text: t.correctionOf(Dates.displayDateTime(corrects!.visitDate)),
               color: colors.tertiary,
             ),
           if (correctedBy.isNotEmpty)
             _Badge(
               icon: Icons.info_outline,
-              text: 'Corrected on '
-                  '${correctedBy.map((c) => Dates.displayDateTime(c.visitDate)).join(', ')}'
-                  ': see the newer entry',
+              text: t.correctedOn(
+                correctedBy
+                    .map((c) => Dates.displayDateTime(c.visitDate))
+                    .join(', '),
+              ),
               color: colors.error,
             ),
 
           const SizedBox(height: 8),
-          Text('Diagnosis', style: muted),
+          Text(t.diagnosis, style: muted),
           Text(v.diagnosis, style: theme.textTheme.bodyLarge),
           if (v.notes != null) ...[
             const SizedBox(height: 8),
-            Text('Notes', style: muted),
+            Text(t.notes, style: muted),
             Text(v.notes!),
           ],
           if (v.conditions.isNotEmpty) ...[
@@ -176,24 +191,33 @@ class _VisitTile extends StatelessWidget {
           ],
           if (v.prescriptions.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('Prescription', style: muted),
+            Text(t.prescription, style: muted),
             for (final p in v.prescriptions)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.medication_outlined,
-                        size: 18, color: colors.primary),
+                    Icon(
+                      Icons.medication_outlined,
+                      size: 18,
+                      color: colors.primary,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text.rich(TextSpan(children: [
+                      child: Text.rich(
                         TextSpan(
-                          text: p.medicineName,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          children: [
+                            TextSpan(
+                              text: p.medicineName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(text: '  ${L10n.iso(p.details)}'),
+                          ],
                         ),
-                        TextSpan(text: '  ${p.details}'),
-                      ])),
+                      ),
                     ),
                   ],
                 ),
@@ -203,7 +227,7 @@ class _VisitTile extends StatelessWidget {
           // FR-21: the patient's rating, or the button to give one.
           if (v.feedback != null) ...[
             const SizedBox(height: 8),
-            Text('Rating', style: muted),
+            Text(t.rating, style: muted),
             const SizedBox(height: 2),
             StarRow(v.feedback!.rating),
             if (v.feedback!.comment != null)
@@ -214,11 +238,11 @@ class _VisitTile extends StatelessWidget {
           ] else if (onRate != null) ...[
             const SizedBox(height: 8),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
                 onPressed: onRate,
                 icon: const Icon(Icons.star_outline),
-                label: const Text('Rate this visit'),
+                label: Text(t.rateThisVisit),
               ),
             ),
           ],
@@ -245,9 +269,7 @@ class _Badge extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
+              style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: color, fontWeight: FontWeight.w600),
             ),
           ),

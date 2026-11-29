@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/appointment.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
@@ -47,36 +48,42 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
   }
 
   Future<void> _book() async {
-    final booked = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => BookAppointmentScreen(
-        patientId: widget.patientId,
-        patientName: widget.patientName,
+    final booked = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BookAppointmentScreen(
+          patientId: widget.patientId,
+          patientName: widget.patientName,
+        ),
       ),
-    ));
+    );
     if (booked == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Appointment booked')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.appointmentBooked)));
       _reload();
     }
   }
 
   Future<void> _cancel(Appointment a) async {
+    final t = context.t;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this appointment?'),
-        content: Text('${Dates.displayWithWeekday(a.startTime)} at '
-            '${Dates.time(a.startTime)} with Dr. ${a.doctorName}. '
-            'The time becomes free for other patients.'),
+        title: Text(t.cancelAppointmentTitle),
+        content: Text(
+          t.cancelAppointmentBody(
+            Dates.displayWithWeekday(a.startTime),
+            Dates.time(a.startTime),
+            L10n.iso(a.doctorName),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
+            child: Text(t.keepIt),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel appointment'),
+            child: Text(t.cancelAppointment),
           ),
         ],
       ),
@@ -85,7 +92,7 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<ApiService>().cancelAppointment(a.id);
-      messenger.showSnackBar(const SnackBar(content: Text('Appointment cancelled')));
+      messenger.showSnackBar(SnackBar(content: Text(t.appointmentCancelled)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -95,11 +102,12 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.t;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _book,
         icon: const Icon(Icons.event_available_outlined),
-        label: const Text('Book appointment'),
+        label: Text(t.bookAppointment),
       ),
       body: FutureBuilder<List<Appointment>>(
         future: _future,
@@ -114,7 +122,7 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
                 children: [
                   Text(snapshot.error.toString()),
                   const SizedBox(height: 12),
-                  OutlinedButton(onPressed: _reload, child: const Text('Try again')),
+                  OutlinedButton(onPressed: _reload, child: Text(t.tryAgain)),
                 ],
               ),
             );
@@ -137,16 +145,21 @@ class _AppointmentsPanelState extends State<AppointmentsPanel> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: [
-                    Text('Upcoming', style: theme.textTheme.titleMedium),
+                    Text(t.upcoming, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 8),
                     if (upcoming.isEmpty)
-                      Text('No upcoming appointments.',
-                          style: TextStyle(color: theme.colorScheme.outline)),
+                      Text(
+                        t.noUpcoming,
+                        style: TextStyle(color: theme.colorScheme.outline),
+                      ),
                     for (final a in upcoming)
                       _AppointmentCard(a, onCancel: () => _cancel(a)),
                     const SizedBox(height: 24),
                     if (past.isNotEmpty) ...[
-                      Text('Past and cancelled', style: theme.textTheme.titleMedium),
+                      Text(
+                        t.pastAndCancelled,
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 8),
                       for (final a in past) _AppointmentCard(a),
                     ],
@@ -179,17 +192,24 @@ class _AppointmentCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(Icons.event_outlined, color: color),
-        title: Text('${Dates.displayWithWeekday(a.startTime)}, '
-            '${Dates.time(a.startTime)}–${Dates.time(a.endTime)}'),
-        subtitle: Text([
-          'Dr. ${a.doctorName} · ${a.statusLabel}',
-          if (a.reason != null) 'Reason: ${a.reason}',
-          'Booked by ${a.bookedByName}',
-        ].join('\n')),
+        title: Text(
+          '${Dates.displayWithWeekday(a.startTime)}, '
+          '${Dates.time(a.startTime)}–${Dates.time(a.endTime)}',
+        ),
+        subtitle: Text(
+          [
+            '${context.t.doctorName(L10n.iso(a.doctorName))} · ${a.statusLabel}',
+            if (a.reason != null) context.t.reasonLine(L10n.iso(a.reason)),
+            context.t.bookedBy(L10n.iso(a.bookedByName)),
+          ].join('\n'),
+        ),
         isThreeLine: true,
         trailing: onCancel == null
             ? null
-            : TextButton(onPressed: onCancel, child: const Text('Cancel')),
+            : TextButton(
+                onPressed: onCancel,
+                child: Text(context.t.cancelShort),
+              ),
       ),
     );
   }

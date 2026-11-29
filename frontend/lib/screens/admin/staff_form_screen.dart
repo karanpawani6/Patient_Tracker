@@ -25,10 +25,12 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
   late final _name = TextEditingController(text: widget.existing?.fullName);
   late final _email = TextEditingController(text: widget.existing?.email);
   late final _phone = TextEditingController(text: widget.existing?.phone);
-  late final _specialization =
-      TextEditingController(text: widget.existing?.specialization);
-  late final _license =
-      TextEditingController(text: widget.existing?.licenseNumber);
+  late final _specialization = TextEditingController(
+    text: widget.existing?.specialization,
+  );
+  late final _license = TextEditingController(
+    text: widget.existing?.licenseNumber,
+  );
   final _password = TextEditingController();
 
   late String _role = widget.existing?.role ?? 'doctor';
@@ -40,7 +42,14 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _specialization, _license, _password]) {
+    for (final c in [
+      _name,
+      _email,
+      _phone,
+      _specialization,
+      _license,
+      _password,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -87,9 +96,11 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit
-            ? 'Edit ${widget.existing!.roleLabel.toLowerCase()}'
-            : 'Add staff account'),
+        title: Text(
+          _isEdit
+              ? 'Edit ${widget.existing!.roleLabel.toLowerCase()}'
+              : 'Add staff account',
+        ),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -145,7 +156,8 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                     final error = Validators.email(v);
                     if (error != null) return error;
                     // The server needs an email or a phone number.
-                    if ((v ?? '').trim().isEmpty && _phone.text.trim().isEmpty) {
+                    if ((v ?? '').trim().isEmpty &&
+                        _phone.text.trim().isEmpty) {
                       return 'Enter an email or a phone number';
                     }
                     return null;
@@ -192,7 +204,8 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                     controller: _password,
                     decoration: const InputDecoration(
                       labelText: 'First password',
-                      helperText: 'Give this to the person. At least 8 '
+                      helperText:
+                          'Give this to the person. At least 8 '
                           'characters.',
                       border: OutlineInputBorder(),
                     ),
