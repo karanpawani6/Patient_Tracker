@@ -66,7 +66,7 @@ def test_nfr03_strangers_are_refused_and_logged(patient_with_profile, make_user,
     assert n >= 8
 
 
-def test_reports_upload_rules_link_and_archive(patient_with_profile, client):
+def test_reports_upload_rules_link_and_archive(patient_with_profile, client, db):
     p = patient_with_profile()
     up = lambda data, title="Blood test", name="x.png": p.post(
         f"/patients/{p.pid}/reports", data={"title": title}, files={"file": (name, data)})
@@ -82,6 +82,12 @@ def test_reports_upload_rules_link_and_archive(patient_with_profile, client):
     assert link["expires_in_seconds"] == 120
     f = client.get(link["url"].replace("http://testserver", ""))
     assert f.status_code == 200 and f.content == PNG
+    assert f.headers["content-type"] == "image/png"
+    assert f.headers["content-disposition"].startswith("inline")
+    # Migration 010: the file is in the database, not on disk.
+    row = db.execute("SELECT r.file_path, length(f.data) AS size FROM reports r "
+                     "JOIN report_files f ON f.report_id = r.id WHERE r.id = %s", (rid,)).fetchone()
+    assert row["file_path"] is None and row["size"] == len(PNG)
     # a login token is not a report link
     assert client.get("/reports/file", params={"token": p.token}).status_code == 401
     assert p.delete(f"/patients/{p.pid}/reports/{rid}").status_code == 204

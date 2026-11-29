@@ -1,0 +1,42 @@
+# Render "Blueprint": how Render builds and runs the backend.
+# Render reads this file from the GitHub repo (New > Blueprint).
+#
+# Secrets are NOT written here: entries with `sync: false` are typed into
+# Render's dashboard once, when the Blueprint is created.
+
+services:
+  - type: web
+    name: patient-tracker-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # `fastapi run` is the production server (no auto-reload). Render gives
+    # the port in $PORT.
+    startCommand: fastapi run main.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.0"
+      # The Neon database address (postgresql://...?sslmode=require).
+      - key: DATABASE_URL
+        sync: false
+      # A long random secret for signing logins, made by Render.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_MINUTES
+        value: "60"
+      # Email through Brevo's web API (Render's free plan blocks SMTP).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      # The website on GitHub Pages may call the API from a browser.
+      - key: CORS_ORIGINS
+        value: https://karanpawani6.github.io
+      # Render's proxy handles HTTPS; trust its X-Forwarded-Proto header so
+      # report links are built as https://, not http://.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: REMINDER_CHECK_SECONDS
+        value: "300"

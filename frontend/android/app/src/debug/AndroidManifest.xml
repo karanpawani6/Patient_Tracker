@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Development only: lets a debug build talk to the laptop's backend
+         over plain http://. The release APK has no such permission and
+         reaches the deployed server only over HTTPS (NFR-01). -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

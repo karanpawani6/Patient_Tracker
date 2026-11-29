@@ -8,18 +8,18 @@
 The list of reports comes back inside the patient record
 (GET /patients/{id}), so there is no separate list endpoint.
 
-Files are stored on disk in backend/uploads/ under random names. The
-database keeps only that name plus the title, type, size and uploader.
+Files are stored in the database (table report_files, migration 010), so
+they survive on hosting whose disk is wiped on restart. Reports uploaded
+before that are still read from backend/uploads/ (reports.file_path).
 """
 
 import re
 from pathlib import Path
 from typing import Annotated
-from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from access import log_access, open_patient_record, refuse_doctor
 from db import DB, DBSession
@@ -112,25 +112,20 @@ def upload_report(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Only JPG, PNG and PDF files are allowed"
         )
 
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    stored_name = f"{uuid4().hex}.{file_type}"
-    path = UPLOAD_DIR / stored_name
-    path.write_bytes(data)
-
-    try:
-        new_id = conn.execute(
-            """
-            INSERT INTO reports (patient_id, title, file_path, file_type,
-                                 file_size_bytes, uploaded_by)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            RETURNING id
-            """,
-            (patient_id, title, stored_name, file_type, len(data), user["id"]),
-        ).fetchone()["id"]
-    except Exception:
-        # The row was not saved, so do not leave an orphan file behind.
-        path.unlink(missing_ok=True)
-        raise
+    new_id = conn.execute(
+        """
+        INSERT INTO reports (patient_id, title, file_type, file_size_bytes,
+                             uploaded_by)
+        VALUES (%s, %s, %s, %s, %s)
+        RETURNING id
+        """,
+        (patient_id, title, file_type, len(data), user["id"]),
+    ).fetchone()["id"]
+    # Same transaction: either both rows are saved or neither is.
+    conn.execute(
+        "INSERT INTO report_files (report_id, data) VALUES (%s, %s)",
+        (new_id, data),
+    )
 
     log_access(conn, user["id"], patient_id, "upload_report", request, title)
     return load_report(conn, patient_id, new_id)
@@ -168,19 +163,39 @@ def open_report_file(conn: DBSession, token: str):
         )
 
     report = conn.execute(
-        "SELECT * FROM reports WHERE id = %s AND NOT is_archived", (report_id,)
+        """
+        SELECT r.title, r.file_type, r.file_path, f.data
+        FROM reports r
+        LEFT JOIN report_files f ON f.report_id = r.id
+        WHERE r.id = %s AND NOT r.is_archived
+        """,
+        (report_id,),
     ).fetchone()
-    path = UPLOAD_DIR / report["file_path"] if report else None
-    if report is None or not path.is_file():
+    if report is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found")
 
     # Keep the download name to safe characters so it cannot break the header.
     safe_title = re.sub(r"[^\w\- ]", "_", report["title"])[:100]
+    filename = f"{safe_title}.{report['file_type']}"
+    media_type = MEDIA_TYPES[report["file_type"]]
+
+    if report["data"] is not None:
+        return Response(
+            content=bytes(report["data"]),
+            media_type=media_type,
+            # inline: show it in the browser instead of downloading it.
+            headers={"Content-Disposition": f'inline; filename="{filename}"'},
+        )
+
+    # A report uploaded before migration 010: the file is on disk.
+    path = UPLOAD_DIR / report["file_path"] if report["file_path"] else None
+    if path is None or not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found")
     return FileResponse(
         path,
-        media_type=MEDIA_TYPES[report["file_type"]],
-        filename=f"{safe_title}.{report['file_type']}",
-        content_disposition_type="inline",  # show in the browser, not download
+        media_type=media_type,
+        filename=filename,
+        content_disposition_type="inline",
     )
 
 

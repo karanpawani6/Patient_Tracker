@@ -33,6 +33,7 @@ os.environ["REMINDER_CHECK_SECONDS"] = "3600"  # the background check runs once
 # load_dotenv() would put a removed SMTP_HOST back from .env, but it never
 # overwrites a variable that exists, and mailer.py treats empty as not set.
 os.environ["SMTP_HOST"] = ""
+os.environ["BREVO_API_KEY"] = ""  # same for the Brevo web API
 
 
 def _rebuild_test_database() -> None:
