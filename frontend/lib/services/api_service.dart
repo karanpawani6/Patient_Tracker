@@ -156,6 +156,19 @@ class ApiService {
   }
 
   /// GET /auth/me: who does the current token belong to?
+  /// PUT /auth/me/preferences: the user's language ('en' or 'ur') and
+  /// text size (NFR-13, NFR-14).
+  Future<User> updatePreferences({
+    required String language,
+    required double textScale,
+  }) async {
+    final data = await _send('PUT', '/auth/me/preferences', {
+      'preferred_language': language,
+      'text_scale': textScale,
+    });
+    return User.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<User> getMe() async {
     try {
       final response = await _dio.get('/auth/me');

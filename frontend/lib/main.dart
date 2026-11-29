@@ -6,6 +6,7 @@ import 'router.dart';
 import 'services/api_service.dart';
 import 'services/token_storage.dart';
 import 'state/auth_provider.dart';
+import 'state/settings_provider.dart';
 import 'widgets/inactivity_watcher.dart';
 
 void main() {
@@ -24,22 +25,26 @@ class PatientTrackerApp extends StatefulWidget {
 class _PatientTrackerAppState extends State<PatientTrackerApp> {
   late final ApiService _api;
   late final AuthProvider _auth;
+  late final SettingsProvider _settings;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     _api = ApiService();
-    _auth = AuthProvider(_api, TokenStorage());
+    _settings = SettingsProvider(_api);
+    _auth = AuthProvider(_api, TokenStorage(), _settings);
     _router = buildRouter(_auth);
-    // Stay logged in: look for a saved token and validate it.
-    _auth.loadSavedSession();
+    // First this device's language and text size, then the saved login
+    // (whose account settings replace them).
+    _settings.load().then((_) => _auth.loadSavedSession());
   }
 
   @override
   void dispose() {
     _router.dispose();
     _auth.dispose();
+    _settings.dispose();
     super.dispose();
   }
 
@@ -51,6 +56,7 @@ class _PatientTrackerAppState extends State<PatientTrackerApp> {
       providers: [
         Provider<ApiService>.value(value: _api),
         ChangeNotifierProvider<AuthProvider>.value(value: _auth),
+        ChangeNotifierProvider<SettingsProvider>.value(value: _settings),
       ],
       child: MaterialApp.router(
         title: 'Patient Tracker',
@@ -59,11 +65,13 @@ class _PatientTrackerAppState extends State<PatientTrackerApp> {
         routerConfig: _router,
         // `builder` wraps every screen, so these two apply app-wide.
         builder: (context, child) {
-          // NFR-14: apply the user's saved text size (1.0 = normal).
-          final scale = context.watch<AuthProvider>().user?.textScale ?? 1.0;
+          // NFR-14: the text size chosen in the app, on top of the
+          // phone's own accessibility text size (1.0 = normal).
+          final scale = context.watch<SettingsProvider>().textScale;
+          final system = MediaQuery.textScalerOf(context).scale(14) / 14;
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(scale),
+              textScaler: TextScaler.linear((system * scale).clamp(0.8, 2.5)),
             ),
             // NFR-02: automatic logout after 15 minutes of inactivity.
             child: InactivityWatcher(child: child!),

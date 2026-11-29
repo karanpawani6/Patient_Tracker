@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/user.dart';
 import '../state/auth_provider.dart';
+import '../widgets/display_settings.dart';
 import '../widgets/reminder_banner.dart';
 import 'admin/admin_patients_page.dart';
 import 'admin/affected_appointments_page.dart';
@@ -191,7 +192,8 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// Shows the logged-in user's own details, straight from AuthProvider.
+/// Shows the logged-in user's own details, straight from AuthProvider,
+/// and their language and text size settings (NFR-13, NFR-14).
 class _ProfilePage extends StatelessWidget {
   const _ProfilePage();
 
@@ -228,6 +230,8 @@ class _ProfilePage extends StatelessWidget {
               title: const Text('Phone'),
               subtitle: Text(user.phone ?? 'Not provided'),
             ),
+            const SizedBox(height: 16),
+            const DisplaySettings(),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => auth.logout(),

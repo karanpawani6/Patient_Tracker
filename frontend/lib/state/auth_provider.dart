@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
 import '../services/token_storage.dart';
+import 'settings_provider.dart';
 
 /// The three situations the app can be in.
 enum AuthStatus {
@@ -21,11 +22,14 @@ class AuthProvider extends ChangeNotifier {
   final ApiService _api;
   final TokenStorage _storage;
 
+  /// Gets the account's language and text size after login (NFR-13, NFR-14).
+  final SettingsProvider? _settings;
+
   AuthStatus _status = AuthStatus.loading;
   User? _user;
   String? _notice;
 
-  AuthProvider(this._api, this._storage) {
+  AuthProvider(this._api, this._storage, [this._settings]) {
     // If any request comes back 401 while we are logged in, log out.
     _api.onUnauthorized = () {
       if (_status == AuthStatus.signedIn) {
@@ -53,6 +57,7 @@ class AuthProvider extends ChangeNotifier {
     _api.setToken(token);
     try {
       _user = await _api.getMe();
+      _settings?.applyFromUser(_user!);
       _status = AuthStatus.signedIn;
       notifyListeners();
     } on ApiException catch (e) {
@@ -74,6 +79,7 @@ class AuthProvider extends ChangeNotifier {
     _api.setToken(result.token);
     await _storage.save(result.token);
     _user = result.user;
+    _settings?.applyFromUser(result.user);
     _notice = null;
     _status = AuthStatus.signedIn;
     notifyListeners();
@@ -112,6 +118,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _setSignedOut({String? notice}) {
+    _settings?.signedOut();
     _user = null;
     _notice = notice;
     _status = AuthStatus.signedOut;

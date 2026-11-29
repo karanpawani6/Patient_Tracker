@@ -10,6 +10,7 @@ from mailer import send_email
 from schemas import (
     ForgotPasswordRequest,
     LoginRequest,
+    PreferencesIn,
     RegisterRequest,
     ResetPasswordRequest,
     TokenResponse,
@@ -121,6 +122,27 @@ def login(data: LoginRequest, conn: DBSession):
 @router.get("/me", response_model=UserOut)
 def me(user: dict = Depends(get_current_user)):
     return user
+
+
+@router.put("/me/preferences", response_model=UserOut)
+def update_preferences(
+    conn: DBSession,
+    data: PreferencesIn,
+    user: dict = Depends(get_current_user),
+):
+    """NFR-13, NFR-14: saves the language and text size on the account, so
+    they follow the user to any phone or browser they log in on. Any role
+    may change their own. Not written to access_logs: it is not about a
+    patient record."""
+    return conn.execute(
+        """
+        UPDATE users SET preferred_language = %s, text_scale = %s
+        WHERE id = %s
+        RETURNING id, full_name, email, phone, role,
+                  preferred_language, text_scale, created_at
+        """,
+        (data.preferred_language, round(data.text_scale, 2), user["id"]),
+    ).fetchone()
 
 
 # ---------------- forgot password (email code) ----------------

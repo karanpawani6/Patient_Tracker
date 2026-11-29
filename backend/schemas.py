@@ -46,6 +46,14 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
+class PreferencesIn(BaseModel):
+    """The user's own display settings (NFR-13, NFR-14): the app's
+    language and text size (1.0 = normal)."""
+
+    preferred_language: Literal["en", "ur"]
+    text_scale: float = Field(ge=0.8, le=1.6)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
