@@ -49,3 +49,7 @@ app.*.map.json
 
 # Kotlin compiler cache (Android builds)
 /android/.kotlin/
+
+# Java crash files from out-of-memory builds
+/android/*.hprof
+/android/hs_err_pid*.log
