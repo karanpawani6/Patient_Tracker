@@ -38,8 +38,12 @@ class PhoneReminders {
   /// notification id so the two reminders of one appointment differ.
   static const _offsets = {24: 0, 2: 1};
 
+  /// Widget tests run as "Android" but have no notification plugin, so
+  /// they set this to false.
+  static bool enabled = true;
+
   static bool get _supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      enabled && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Starts the plugin once. Times are given to Android in UTC, so the
   /// phone's own time zone does not matter.

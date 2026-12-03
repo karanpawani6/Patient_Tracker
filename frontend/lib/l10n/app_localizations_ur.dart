@@ -176,7 +176,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navDoctors => 'ڈاکٹر';
 
   @override
-  String get navCaregivers => 'نگہداشت کرنے والے';
+  String get navCaregivers => 'نگہبان';
 
   @override
   String get logOut => 'لاگ آؤٹ';

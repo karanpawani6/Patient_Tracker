@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import 'package:patient_tracker/l10n/l10n.dart';
 import 'package:patient_tracker/models/appointment.dart';
+import 'package:patient_tracker/services/phone_reminders.dart';
 import 'package:patient_tracker/models/caregiver_link.dart';
 import 'package:patient_tracker/models/admin_accounts.dart';
 import 'package:patient_tracker/models/doctor.dart';
@@ -261,7 +262,10 @@ Future<void> _draw(
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(() async {
+    PhoneReminders.enabled = false;
+    await _loadFonts();
+  });
 
   testWidgets('login', (t) => _shot(t, 'login', 'none', const LoginScreen()));
   testWidgets(
