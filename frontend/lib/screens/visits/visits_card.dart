@@ -51,20 +51,33 @@ class VisitsCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
-              child: Row(
+              // A Wrap, so on a narrow phone or with large text the buttons
+              // move under the title instead of overflowing.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  Expanded(
-                    child: Text(
-                      context.t.visits,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                  Text(context.t.visits, style: theme.textTheme.titleMedium),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      // Opens the visits in a window with a doctor filter.
+                      OutlinedButton.icon(
+                        onPressed: () => showVisitsDialog(context, visits),
+                        icon: const Icon(Icons.manage_search),
+                        label: Text(context.t.visits),
+                      ),
+                      if (onAdd != null)
+                        FilledButton.tonalIcon(
+                          onPressed: onAdd,
+                          icon: const Icon(Icons.add),
+                          label: Text(context.t.addVisit),
+                        ),
+                    ],
                   ),
-                  if (onAdd != null)
-                    FilledButton.tonalIcon(
-                      onPressed: onAdd,
-                      icon: const Icon(Icons.add),
-                      label: Text(context.t.addVisit),
-                    ),
                 ],
               ),
             ),
@@ -343,6 +356,153 @@ class _VisitBody extends StatelessWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// The "Visits" window: the same visits, read-only, with a searchable
+/// "Doctor" dropdown. It lists each doctor the patient has visited once;
+/// typing narrows the list (and the visits) by name, choosing a doctor
+/// shows only their visits, and "All doctors" shows everything again.
+Future<void> showVisitsDialog(BuildContext context, List<Visit> visits) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => _VisitsDialog(visits: visits),
+  );
+}
+
+class _VisitsDialog extends StatefulWidget {
+  final List<Visit> visits;
+  const _VisitsDialog({required this.visits});
+
+  @override
+  State<_VisitsDialog> createState() => _VisitsDialogState();
+}
+
+class _VisitsDialogState extends State<_VisitsDialog> {
+  /// "All doctors" in the dropdown (doctor ids start at 1).
+  static const _all = 0;
+
+  final _search = TextEditingController();
+  late final List<VisitChain> _chains = VisitChain.group(widget.visits);
+
+  /// Each doctor once (id -> name), sorted by name.
+  late final Map<int, String> _doctors = Map.fromEntries(
+    {for (final c in _chains) c.original.doctorId: c.original.doctorName}
+        .entries
+        .toList()
+      ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase())),
+  );
+
+  int _doctorId = _all;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The visits to show. An empty box means all doctors. A chosen doctor
+  /// wins while the box still shows their name; otherwise whatever is
+  /// typed filters by doctor name.
+  List<VisitChain> get _shown {
+    final text = _search.text.trim();
+    if (_doctorId != _all && text == _doctors[_doctorId]) {
+      return _chains.where((c) => c.original.doctorId == _doctorId).toList();
+    }
+    if (text.isEmpty || text == context.t.allDoctors) return _chains;
+    final q = text.toLowerCase();
+    return _chains
+        .where((c) => c.original.doctorName.toLowerCase().contains(q))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 640,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(t.visits, style: theme.textTheme.titleLarge),
+                  ),
+                  IconButton(
+                    tooltip: t.close,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: LayoutBuilder(
+                builder: (context, box) => DropdownMenu<int>(
+                  controller: _search,
+                  width: box.maxWidth,
+                  label: Text(t.doctorFilter),
+                  hintText: t.searchDoctorHint,
+                  leadingIcon: const Icon(Icons.search),
+                  enableFilter: true,
+                  requestFocusOnTap: true,
+                  menuHeight: 300,
+                  dropdownMenuEntries: [
+                    DropdownMenuEntry(value: _all, label: t.allDoctors),
+                    for (final d in _doctors.entries)
+                      DropdownMenuEntry(value: d.key, label: d.value),
+                  ],
+                  onSelected: (id) {
+                    setState(() {
+                      _doctorId = id ?? _all;
+                    });
+                  },
+                ),
+              ),
+            ),
+            // Redraw the list as the user types in the search box.
+            Flexible(
+              child: ListenableBuilder(
+                listenable: _search,
+                builder: (context, _) {
+                  final list = _shown;
+                  if (list.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        t.noResultsFound,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    children: [
+                      for (final chain in list) _VisitTile(chain: chain),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

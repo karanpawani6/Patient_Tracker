@@ -421,6 +421,10 @@
   "noVisitsYet": "No visits recorded yet.",
   "addCorrection": "Add correction",
   "editVisit": "Edit visit",
+  "doctorFilter": "Doctor",
+  "allDoctors": "All doctors",
+  "searchDoctorHint": "Type a doctor's name",
+  "noResultsFound": "No results found.",
   "editedOn": "Edited on {when}",
   "@editedOn": {
     "placeholders": {

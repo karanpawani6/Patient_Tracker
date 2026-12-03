@@ -10,13 +10,15 @@ Map<String, dynamic> visitJson({
   List<int> correctedBy = const [],
   String diagnosis = 'Viral fever',
   String date = '2026-11-29T10:30:00+05:00',
+  int doctorId = 4,
+  String doctorName = 'Ahmed Raza',
 }) =>
     {
       'id': id,
       'patient_id': 7,
       'visit_date': date,
-      'doctor_id': 4,
-      'doctor_name': 'Ahmed Raza',
+      'doctor_id': doctorId,
+      'doctor_name': doctorName,
       'doctor_specialization': 'General physician',
       'diagnosis': diagnosis,
       'notes': null,
@@ -114,5 +116,58 @@ void main() {
     ));
     expect(find.text('Add visit'), findsOneWidget);
     expect(find.text('Edit visit'), findsNothing);
+  });
+
+  testWidgets('Visits window filters by doctor (searchable dropdown)',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final visits = [
+      Visit.fromJson(visitJson(id: 3, diagnosis: 'Migraine',
+          doctorId: 5, doctorName: 'Sara Ali')),
+      Visit.fromJson(visitJson(id: 2, diagnosis: 'Cough')),
+      Visit.fromJson(visitJson(id: 1, diagnosis: 'Viral fever')),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(child: VisitsCard(visits: visits)),
+      ),
+    ));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Visits'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(Dialog);
+    expect(dialog, findsOneWidget);
+    // The dropdown keeps a hidden copy of its items; count the visible ones.
+    Finder menuItem(String text) =>
+        find.widgetWithText(MenuItemButton, text).hitTestable();
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('Migraine'), findsOneWidget);
+    expect(inDialog('Cough'), findsOneWidget);
+
+    // the menu lists each doctor once, plus "All doctors"
+    await tester.tap(find.byType(DropdownMenu<int>));
+    await tester.pumpAndSettle();
+    expect(menuItem('Ahmed Raza'), findsOneWidget);
+    expect(menuItem('Sara Ali'), findsOneWidget);
+    expect(menuItem('All doctors'), findsOneWidget);
+
+    // choose a doctor: only their visits
+    await tester.tap(menuItem('Sara Ali'));
+    await tester.pumpAndSettle();
+    expect(inDialog('Migraine'), findsOneWidget);
+    expect(inDialog('Cough'), findsNothing);
+
+    // typing a name nobody has: a clear message
+    await tester.enterText(find.byType(TextField).last, 'Zubair');
+    await tester.pumpAndSettle();
+    expect(inDialog('No results found.'), findsOneWidget);
+
+    // typing part of a name filters too
+    await tester.enterText(find.byType(TextField).last, 'ahm');
+    await tester.pumpAndSettle();
+    expect(inDialog('Cough'), findsOneWidget);
+    expect(inDialog('Migraine'), findsNothing);
   });
 }

@@ -292,7 +292,8 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                       ),
                     ),
                   ),
-                  NextAppointmentCard(next: _next),
+                  // A reminder for the patient; not shown to doctors.
+                  if (!_isDoctor) NextAppointmentCard(next: _next),
                   HealthSummaryCard(record: record),
                   _ProfileCard(profile: record.profile),
                   VisitsCard(

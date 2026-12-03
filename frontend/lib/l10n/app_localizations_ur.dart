@@ -731,6 +731,18 @@ class AppLocalizationsUr extends AppLocalizations {
   String get editVisit => 'معائنے میں ترمیم';
 
   @override
+  String get doctorFilter => 'ڈاکٹر';
+
+  @override
+  String get allDoctors => 'تمام ڈاکٹر';
+
+  @override
+  String get searchDoctorHint => 'ڈاکٹر کا نام لکھیں';
+
+  @override
+  String get noResultsFound => 'کوئی نتیجہ نہیں ملا۔';
+
+  @override
   String editedOn(String when) {
     return '$when کو ترمیم کی گئی';
   }

@@ -731,6 +731,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editVisit => 'Edit visit';
 
   @override
+  String get doctorFilter => 'Doctor';
+
+  @override
+  String get allDoctors => 'All doctors';
+
+  @override
+  String get searchDoctorHint => 'Type a doctor\'s name';
+
+  @override
+  String get noResultsFound => 'No results found.';
+
+  @override
   String editedOn(String when) {
     return 'Edited on $when';
   }

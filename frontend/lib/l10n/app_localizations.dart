@@ -1220,6 +1220,30 @@ abstract class AppLocalizations {
   /// **'Edit visit'**
   String get editVisit;
 
+  /// No description provided for @doctorFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get doctorFilter;
+
+  /// No description provided for @allDoctors.
+  ///
+  /// In en, this message translates to:
+  /// **'All doctors'**
+  String get allDoctors;
+
+  /// No description provided for @searchDoctorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a doctor\'s name'**
+  String get searchDoctorHint;
+
+  /// No description provided for @noResultsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No results found.'**
+  String get noResultsFound;
+
   /// No description provided for @editedOn.
   ///
   /// In en, this message translates to:
