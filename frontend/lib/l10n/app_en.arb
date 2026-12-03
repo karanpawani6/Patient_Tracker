@@ -417,6 +417,14 @@
     }
   },
   "visits": "Visits",
+  "visitsCount": "Visits ({count})",
+  "@visitsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "addVisit": "Add visit",
   "noVisitsYet": "No visits recorded yet.",
   "addCorrection": "Add correction",

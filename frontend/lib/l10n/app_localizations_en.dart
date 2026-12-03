@@ -719,6 +719,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visits => 'Visits';
 
   @override
+  String visitsCount(int count) {
+    return 'Visits ($count)';
+  }
+
+  @override
   String get addVisit => 'Add visit';
 
   @override

@@ -719,6 +719,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get visits => 'معائنے';
 
   @override
+  String visitsCount(int count) {
+    return 'معائنے ($count)';
+  }
+
+  @override
   String get addVisit => 'معائنہ شامل کریں';
 
   @override

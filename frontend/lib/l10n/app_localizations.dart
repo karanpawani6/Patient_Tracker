@@ -1196,6 +1196,12 @@ abstract class AppLocalizations {
   /// **'Visits'**
   String get visits;
 
+  /// No description provided for @visitsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits ({count})'**
+  String visitsCount(int count);
+
   /// No description provided for @addVisit.
   ///
   /// In en, this message translates to:

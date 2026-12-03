@@ -5,11 +5,16 @@ import '../../models/visit.dart';
 import '../../utils/dates.dart';
 import 'rate_visit_dialog.dart';
 
-/// The visit history on a patient's record, newest first (FR-13, US-15).
+/// The "Visits" card on a patient's record (FR-13, US-15).
+///
+/// The card itself stays short: a title, a "Visits (n)" button and, for a
+/// doctor, "Add visit". The visit history is shown only in the window the
+/// "Visits" button opens (newest first, with a doctor filter), so a long
+/// history does not make the record page long.
 ///
 /// One booked appointment has one visit. When a doctor edits a visit, the
 /// server keeps the old text and stores a new version linked to it (FR-15:
-/// saved visits are never changed). This card shows each visit once, with
+/// saved visits are never changed). The window shows each visit once, with
 /// its latest version, an "Edited on ..." label, and the earlier versions
 /// folded underneath.
 ///
@@ -41,7 +46,7 @@ class VisitsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final chains = VisitChain.group(visits);
+    final count = VisitChain.group(visits).length;
 
     return Card(
       child: Padding(
@@ -66,9 +71,17 @@ class VisitsCard extends StatelessWidget {
                     children: [
                       // Opens the visits in a window with a doctor filter.
                       OutlinedButton.icon(
-                        onPressed: () => showVisitsDialog(context, visits),
+                        onPressed: visits.isEmpty
+                            ? null
+                            : () => showVisitsDialog(
+                                context,
+                                visits,
+                                onEdit: onEdit,
+                                editorId: editorId,
+                                onRate: onRate,
+                              ),
                         icon: const Icon(Icons.manage_search),
-                        label: Text(context.t.visits),
+                        label: Text(context.t.visitsCount(count)),
                       ),
                       if (onAdd != null)
                         FilledButton.tonalIcon(
@@ -100,16 +113,6 @@ class VisitsCard extends StatelessWidget {
                     color: theme.colorScheme.outline,
                   ),
                 ),
-              ),
-            for (final chain in chains)
-              _VisitTile(
-                chain: chain,
-                onEdit: onEdit == null || chain.latest.doctorId != editorId
-                    ? null
-                    : () => onEdit!(chain.latest),
-                onRate: onRate == null || !chain.original.canBeRated
-                    ? null
-                    : () => onRate!(chain.original),
               ),
           ],
         ),
@@ -364,16 +367,38 @@ class _VisitBody extends StatelessWidget {
 /// "Doctor" dropdown. It lists each doctor the patient has visited once;
 /// typing narrows the list (and the visits) by name, choosing a doctor
 /// shows only their visits, and "All doctors" shows everything again.
-Future<void> showVisitsDialog(BuildContext context, List<Visit> visits) {
+///
+/// "Edit visit" and "Rate this visit" work as described on [VisitsCard].
+/// They close the window first, because the record reloads afterwards.
+Future<void> showVisitsDialog(
+  BuildContext context,
+  List<Visit> visits, {
+  void Function(Visit latest)? onEdit,
+  int? editorId,
+  void Function(Visit)? onRate,
+}) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _VisitsDialog(visits: visits),
+    builder: (_) => _VisitsDialog(
+      visits: visits,
+      onEdit: onEdit,
+      editorId: editorId,
+      onRate: onRate,
+    ),
   );
 }
 
 class _VisitsDialog extends StatefulWidget {
   final List<Visit> visits;
-  const _VisitsDialog({required this.visits});
+  final void Function(Visit latest)? onEdit;
+  final int? editorId;
+  final void Function(Visit)? onRate;
+  const _VisitsDialog({
+    required this.visits,
+    this.onEdit,
+    this.editorId,
+    this.onRate,
+  });
 
   @override
   State<_VisitsDialog> createState() => _VisitsDialogState();
@@ -415,6 +440,20 @@ class _VisitsDialogState extends State<_VisitsDialog> {
     return _chains
         .where((c) => c.original.doctorName.toLowerCase().contains(q))
         .toList();
+  }
+
+  /// A button action that closes this window and then calls [callback]
+  /// with [visit]; null (no button) when not [allowed].
+  VoidCallback? _action(
+    void Function(Visit)? callback,
+    Visit visit, {
+    required bool allowed,
+  }) {
+    if (callback == null || !allowed) return null;
+    return () {
+      Navigator.of(context).pop();
+      callback(visit);
+    };
   }
 
   @override
@@ -494,7 +533,20 @@ class _VisitsDialogState extends State<_VisitsDialog> {
                     shrinkWrap: true,
                     padding: const EdgeInsets.only(bottom: 12),
                     children: [
-                      for (final chain in list) _VisitTile(chain: chain),
+                      for (final chain in list)
+                        _VisitTile(
+                          chain: chain,
+                          onEdit: _action(
+                            widget.onEdit,
+                            chain.latest,
+                            allowed: chain.latest.doctorId == widget.editorId,
+                          ),
+                          onRate: _action(
+                            widget.onRate,
+                            chain.original,
+                            allowed: chain.original.canBeRated,
+                          ),
+                        ),
                     ],
                   );
                 },

@@ -39,6 +39,12 @@ Map<String, dynamic> visitJson({
       'corrected_by_visit_ids': correctedBy,
     };
 
+/// Taps the card's "Visits (n)" button and waits for the window.
+Future<void> openVisits(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.manage_search));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('Visit.fromJson reads prescriptions, conditions and corrections', () {
     final v = Visit.fromJson(visitJson(correctedBy: [2]));
@@ -57,9 +63,29 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Viral fever'), findsOneWidget);
+    // the record page shows only the button, not the visits themselves
+    expect(find.text('Visits (1)'), findsOneWidget);
+    expect(find.text('Viral fever'), findsNothing);
     expect(find.text('Add visit'), findsNothing);
+
+    await openVisits(tester);
+    expect(find.text('Viral fever'), findsOneWidget);
     expect(find.text('Edit visit'), findsNothing);
+  });
+
+  testWidgets('no visits: the button is off and a message is shown',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: VisitsCard(visits: [])),
+    ));
+    expect(find.text('No visits recorded yet.'), findsOneWidget);
+    final button = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text('Visits (0)'),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ),
+    );
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('an edited visit shows once, latest version first (FR-15)',
@@ -83,22 +109,27 @@ void main() {
         ),
       ),
     ));
+    // one visit in the button count, and no "Add visit" without a booking
+    expect(find.text('Visits (1)'), findsOneWidget);
+    expect(find.text('Add visit'), findsNothing);
+
+    await openVisits(tester);
     // one visit, showing the edit; the old text is folded away
     expect(find.text('Dengue fever'), findsOneWidget);
     expect(find.text('Viral fever'), findsNothing);
     expect(find.textContaining('Edited on'), findsOneWidget);
     expect(find.text('Earlier versions (1)'), findsOneWidget);
-    // no booking today: no "Add visit"
-    expect(find.text('Add visit'), findsNothing);
 
     await tester.tap(find.text('Earlier versions (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Viral fever'), findsOneWidget);
 
-    // "Edit visit" edits the latest version
+    // "Edit visit" closes the window and edits the latest version
     expect(find.text('Edit visit'), findsOneWidget);
     await tester.tap(find.text('Edit visit'));
+    await tester.pumpAndSettle();
     expect(edited?.id, 2);
+    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('another doctor cannot edit the visit', (tester) async {
@@ -115,6 +146,7 @@ void main() {
       ),
     ));
     expect(find.text('Add visit'), findsOneWidget);
+    await openVisits(tester);
     expect(find.text('Edit visit'), findsNothing);
   });
 
@@ -134,8 +166,7 @@ void main() {
         body: SingleChildScrollView(child: VisitsCard(visits: visits)),
       ),
     ));
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Visits'));
-    await tester.pumpAndSettle();
+    await openVisits(tester);
     final dialog = find.byType(Dialog);
     expect(dialog, findsOneWidget);
     // The dropdown keeps a hidden copy of its items; count the visible ones.
