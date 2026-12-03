@@ -1148,6 +1148,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get srvPatientBusy => 'اس وقت مریض کی پہلے سے ایک اپائنٹمنٹ ہے';
 
   @override
+  String get srvSameDayDoctor =>
+      'اس دن اس ڈاکٹر کے ساتھ مریض کی پہلے سے ایک اپائنٹمنٹ ہے';
+
+  @override
   String get srvRateOriginal =>
       'یہ اندراج ایک تصحیح ہے۔ اصل معائنے کو ریٹ کریں۔';
 

@@ -80,6 +80,8 @@ class L10n {
       'The file is larger than 5 MB': () => t.errFileTooBig,
       'The patient already has an appointment at this time': () =>
           t.srvPatientBusy,
+      'The patient already has an appointment with this doctor on this day':
+          () => t.srvSameDayDoctor,
       'This entry is a correction. Rate the original visit instead': () =>
           t.srvRateOriginal,
       'This is not a bookable time slot': () => t.srvNotBookable,

@@ -1149,6 +1149,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The patient already has an appointment at this time';
 
   @override
+  String get srvSameDayDoctor =>
+      'The patient already has an appointment with this doctor on this day';
+
+  @override
   String get srvRateOriginal =>
       'This entry is a correction. Rate the original visit instead.';
 

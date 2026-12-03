@@ -61,7 +61,15 @@ from deps import require_roles
 from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
 from routers.reception import SUMMARY_COLUMNS
-from schedule import WEEKDAYS, clinic_today, clock, is_bookable_slot, show_time
+from schedule import (
+    WEEKDAYS,
+    clinic_today,
+    clock,
+    has_booking_that_day,
+    is_bookable_slot,
+    lock_patient,
+    show_time,
+)
 from schemas import (
     AdminPatientOut,
     AffectedAppointmentOut,
@@ -502,7 +510,11 @@ def alternative_doctors(
         """,
         {"old": appt["doctor_id"], "start": appt["start_time"]},
     ).fetchall()
-    return [c for c in candidates if is_bookable_slot(conn, c["id"], appt["start_time"])]
+    return [
+        c for c in candidates
+        if is_bookable_slot(conn, c["id"], appt["start_time"])
+        and not has_booking_that_day(conn, appt["patient_id"], c["id"], appt["start_time"])
+    ]
 
 
 @router.post("/appointments/{appointment_id}/move", response_model=AppointmentOut)
@@ -531,6 +543,13 @@ def move_appointment(
     if not is_bookable_slot(conn, new["id"], appt["start_time"]):
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This doctor does not work at that time"
+        )
+    # One appointment per doctor per day, as in booking.
+    lock_patient(conn, appt["patient_id"])
+    if has_booking_that_day(conn, appt["patient_id"], new["id"], appt["start_time"]):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "The patient already has an appointment with this doctor on this day",
         )
     try:
         conn.execute(

@@ -1928,6 +1928,12 @@ abstract class AppLocalizations {
   /// **'The patient already has an appointment at this time'**
   String get srvPatientBusy;
 
+  /// No description provided for @srvSameDayDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient already has an appointment with this doctor on this day'**
+  String get srvSameDayDoctor;
+
   /// No description provided for @srvRateOriginal.
   ///
   /// In en, this message translates to:

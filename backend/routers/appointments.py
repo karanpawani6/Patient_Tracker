@@ -32,8 +32,10 @@ from schedule import (
     SLOT_MINUTES,
     clinic_today,
     free_slots,
+    has_booking_that_day,
     is_bookable_slot,
     load_doctor,
+    lock_patient,
     on_leave,
     show_time,
     working_hours,
@@ -183,6 +185,15 @@ def book_appointment(
     if not is_bookable_slot(conn, doctor["id"], start):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "This is not a bookable time slot"
+        )
+
+    # One appointment per doctor per day for each patient. The lock makes
+    # a second request for this patient wait until this one has finished.
+    lock_patient(conn, patient_id)
+    if has_booking_that_day(conn, patient_id, doctor["id"], start):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "The patient already has an appointment with this doctor on this day",
         )
 
     # The same patient cannot be in two places at once.

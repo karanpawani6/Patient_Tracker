@@ -49,6 +49,21 @@ def test_booking_rules(patient_with_profile, make_user, db):
     assert book(p, p.pid, doc2.id, slot(5)).status_code == 422
 
 
+def test_one_booking_per_doctor_per_day(patient_with_profile, make_user):
+    p = patient_with_profile()
+    doc = make_user("doctor")
+    first = book(p, p.pid, doc.id, slot(4, 10))
+    assert first.status_code == 201
+    r = book(p, p.pid, doc.id, slot(4, 15))                          # same doctor, same day
+    assert r.status_code == 409 and "on this day" in r.json()["detail"]
+    assert book(p, p.pid, doc.id, slot(5, 15)).status_code == 201    # next day is fine
+    doc2 = make_user("doctor")
+    assert book(p, p.pid, doc2.id, slot(4, 15)).status_code == 201   # other doctor, same day
+    # after cancelling, the same day can be booked again
+    assert p.post(f"/appointments/{first.json()['id']}/cancel").status_code == 200
+    assert book(p, p.pid, doc.id, slot(4, 16)).status_code == 201
+
+
 def test_cancel_and_doctor_access_follows_booking(patient_with_profile, make_user):
     p = patient_with_profile()
     doc = make_user("doctor")

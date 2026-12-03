@@ -122,3 +122,25 @@ def is_bookable_slot(conn: DB, doctor_id: int, start: datetime) -> bool:
         and start.date() <= clinic_today() + timedelta(days=BOOK_AHEAD_DAYS)
         and start in day_slots(conn, doctor_id, start.date())
     )
+
+
+def has_booking_that_day(conn: DB, patient_id: int, doctor_id: int, start: datetime) -> bool:
+    """True if the patient already has a (not cancelled) appointment with
+    this doctor on the same clinic day: one booking per doctor per day.
+    Callers lock the patient's row first (lock_patient), so two requests
+    sent at the same moment cannot both pass this check."""
+    day_start = datetime.combine(start.astimezone(CLINIC_TZ).date(), time(0, 0), CLINIC_TZ)
+    return conn.execute(
+        """
+        SELECT 1 FROM appointments
+        WHERE patient_id = %s AND doctor_id = %s AND status <> 'cancelled'
+          AND start_time >= %s AND start_time < %s
+        """,
+        (patient_id, doctor_id, day_start, day_start + timedelta(days=1)),
+    ).fetchone() is not None
+
+
+def lock_patient(conn: DB, patient_id: int) -> None:
+    """Hold the patient's row until this request commits. A second booking
+    for the same patient waits here, then sees the first one."""
+    conn.execute("SELECT 1 FROM patients WHERE id = %s FOR UPDATE", (patient_id,))

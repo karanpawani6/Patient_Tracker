@@ -61,6 +61,13 @@ def test_hours_leave_and_affected_appointments(make_user, patient_with_profile):
     assert affected.get(a1["id"]) == "The doctor is on leave that day" and a2["id"] not in affected
     alts = [d["id"] for d in admin.get(f"/admin/appointments/{a1['id']}/alternatives").json()]
     assert doc2.id in alts and doc.id not in alts
+    # a doctor the patient already sees that day is not offered, and a move to them is refused
+    doc3 = make_user("doctor")
+    a3 = book(p, p.pid, doc3.id, slot(3, 14)).json()
+    alts = [d["id"] for d in admin.get(f"/admin/appointments/{a1['id']}/alternatives").json()]
+    assert doc3.id not in alts
+    assert admin.post(f"/admin/appointments/{a1['id']}/move", json={"doctor_id": doc3.id}).status_code == 409
+    assert p.post(f"/appointments/{a3['id']}/cancel").status_code == 200
     m = admin.post(f"/admin/appointments/{a1['id']}/move", json={"doctor_id": doc2.id})
     assert m.status_code == 200 and m.json()["doctor_id"] == doc2.id
     assert doc2.get(f"/patients/{p.pid}").status_code == 200
