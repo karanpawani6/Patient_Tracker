@@ -12,8 +12,9 @@ import '../../widgets/auth_form_layout.dart' show MessageBox;
 /// conditions it dealt with (US-16, FR-14). The date and the doctor are
 /// recorded by the server.
 ///
-/// [correcting] set: this new visit corrects that one (FR-15). Its text is
-/// copied in as a starting point; the old visit stays unchanged.
+/// [correcting] set: "Edit visit". The form starts with that version's
+/// text; saving stores a new version linked to it (FR-15: saved visits are
+/// never changed), and the record then shows the new version.
 ///
 /// The patient's allergies are shown at the top (US-17), and the server
 /// warns again if a medicine matches one (FR-16). Pops `true` when saved.
@@ -320,7 +321,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(old == null ? context.t.newVisit : context.t.correctVisit),
+        title: Text(old == null ? context.t.newVisit : context.t.editVisit),
       ),
       body: Align(
         alignment: Alignment.topCenter,

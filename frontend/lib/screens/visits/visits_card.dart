@@ -7,31 +7,41 @@ import 'rate_visit_dialog.dart';
 
 /// The visit history on a patient's record, newest first (FR-13, US-15).
 ///
-/// Everyone who may open the record sees it; only the doctor gets the add
-/// and correct buttons ([onAdd] and [onCorrect] are null for everyone
-/// else), so patients and caregivers can read but not change it (FR-17).
+/// One booked appointment has one visit. When a doctor edits a visit, the
+/// server keeps the old text and stores a new version linked to it (FR-15:
+/// saved visits are never changed). This card shows each visit once, with
+/// its latest version, an "Edited on ..." label, and the earlier versions
+/// folded underneath.
 ///
-/// [onRate] is set only for the patient: visits they have not rated yet get
-/// a "Rate this visit" button (FR-21). A rating already given is shown to
-/// whoever receives it from the server (never the doctor).
+/// Everyone who may open the record sees it. Buttons:
+/// - [onAdd] (doctor, only while a booking today has no visit yet);
+///   otherwise [addHint] explains when a visit can be added.
+/// - [onEdit] (doctor): shown on visits written by [editorId], and called
+///   with the latest version.
+/// - [onRate] (patient): visits not rated yet get "Rate this visit" (FR-21).
+///   A rating already given is shown to whoever receives it (never doctors).
 class VisitsCard extends StatelessWidget {
   final List<Visit> visits;
   final VoidCallback? onAdd;
-  final void Function(Visit)? onCorrect;
+  final String? addHint;
+  final void Function(Visit latest)? onEdit;
+  final int? editorId;
   final void Function(Visit)? onRate;
 
   const VisitsCard({
     super.key,
     required this.visits,
     this.onAdd,
-    this.onCorrect,
+    this.addHint,
+    this.onEdit,
+    this.editorId,
     this.onRate,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final byId = {for (final v in visits) v.id: v};
+    final chains = VisitChain.group(visits);
 
     return Card(
       child: Padding(
@@ -40,7 +50,7 @@ class VisitsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
               child: Row(
                 children: [
                   Expanded(
@@ -58,6 +68,16 @@ class VisitsCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onAdd == null && addHint != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  addHint!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ),
             if (visits.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -68,19 +88,15 @@ class VisitsCard extends StatelessWidget {
                   ),
                 ),
               ),
-            for (final v in visits)
+            for (final chain in chains)
               _VisitTile(
-                visit: v,
-                corrects: v.correctsVisitId == null
+                chain: chain,
+                onEdit: onEdit == null || chain.latest.doctorId != editorId
                     ? null
-                    : byId[v.correctsVisitId],
-                correctedBy: [
-                  for (final id in v.correctedByVisitIds) ?byId[id],
-                ],
-                onCorrect: onCorrect == null ? null : () => onCorrect!(v),
-                onRate: onRate == null || !v.canBeRated
+                    : () => onEdit!(chain.latest),
+                onRate: onRate == null || !chain.original.canBeRated
                     ? null
-                    : () => onRate!(v),
+                    : () => onRate!(chain.original),
               ),
           ],
         ),
@@ -89,26 +105,60 @@ class VisitsCard extends StatelessWidget {
   }
 }
 
+/// One visit with all its versions: the [original] (which holds the
+/// appointment and the rating), the [latest] edit, and the versions in
+/// between and before, newest first ([earlier]).
+class VisitChain {
+  final Visit original;
+  final Visit latest;
+  final List<Visit> earlier;
+
+  const VisitChain(this.original, this.latest, this.earlier);
+
+  /// Groups a newest-first visit list into chains, newest visit first.
+  static List<VisitChain> group(List<Visit> visits) {
+    final byId = {for (final v in visits) v.id: v};
+    final chains = <VisitChain>[];
+    for (final v in visits) {
+      if (v.correctsVisitId != null && byId.containsKey(v.correctsVisitId)) {
+        continue; // a later version; shown inside its chain
+      }
+      final versions = [v];
+      var current = v;
+      while (current.correctedByVisitIds.isNotEmpty) {
+        // Old data may have two edits of one version: follow the newest.
+        final next = byId[current.correctedByVisitIds.reduce(
+          (a, b) => a > b ? a : b,
+        )];
+        if (next == null || versions.contains(next)) break;
+        versions.add(next);
+        current = next;
+      }
+      chains.add(
+        VisitChain(
+          v,
+          versions.last,
+          versions.sublist(0, versions.length - 1).reversed.toList(),
+        ),
+      );
+    }
+    return chains;
+  }
+}
+
 class _VisitTile extends StatelessWidget {
-  final Visit visit;
-  final Visit? corrects;
-  final List<Visit> correctedBy;
-  final VoidCallback? onCorrect;
+  final VisitChain chain;
+  final VoidCallback? onEdit;
   final VoidCallback? onRate;
 
-  const _VisitTile({
-    required this.visit,
-    this.corrects,
-    required this.correctedBy,
-    this.onCorrect,
-    this.onRate,
-  });
+  const _VisitTile({required this.chain, this.onEdit, this.onRate});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final v = visit;
+    final original = chain.original;
+    final latest = chain.latest;
     final muted = theme.textTheme.bodySmall?.copyWith(color: colors.outline);
     final t = context.t;
 
@@ -117,8 +167,6 @@ class _VisitTile extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.all(color: colors.outlineVariant),
         borderRadius: BorderRadius.circular(12),
-        // A visit that was corrected later is drawn faded.
-        color: v.isCorrected ? colors.surfaceContainerHighest : null,
       ),
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -128,111 +176,83 @@ class _VisitTile extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  Dates.displayDateTime(v.visitDate),
+                  Dates.displayDateTime(original.visitDate),
                   style: theme.textTheme.titleSmall,
                 ),
               ),
-              if (onCorrect != null)
+              if (onEdit != null)
                 TextButton.icon(
-                  onPressed: onCorrect,
-                  icon: const Icon(Icons.history_edu_outlined, size: 18),
-                  label: Text(t.addCorrection),
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(t.editVisit),
                 ),
             ],
           ),
           // FR-14: the doctor's name, recorded automatically.
           Text(
             t.doctorWithSpec(
-              L10n.iso(v.doctorName),
-              L10n.iso(v.doctorSpecialization),
+              L10n.iso(original.doctorName),
+              L10n.iso(original.doctorSpecialization),
             ),
             style: muted,
           ),
-
-          if (corrects != null)
+          if (chain.earlier.isNotEmpty)
             _Badge(
-              icon: Icons.history_edu_outlined,
-              text: t.correctionOf(Dates.displayDateTime(corrects!.visitDate)),
+              icon: Icons.edit_note,
+              text: t.editedOn(Dates.displayDateTime(latest.visitDate)),
               color: colors.tertiary,
             ),
-          if (correctedBy.isNotEmpty)
-            _Badge(
-              icon: Icons.info_outline,
-              text: t.correctedOn(
-                correctedBy
-                    .map((c) => Dates.displayDateTime(c.visitDate))
-                    .join(', '),
-              ),
-              color: colors.error,
-            ),
 
-          const SizedBox(height: 8),
-          Text(t.diagnosis, style: muted),
-          Text(v.diagnosis, style: theme.textTheme.bodyLarge),
-          if (v.notes != null) ...[
-            const SizedBox(height: 8),
-            Text(t.notes, style: muted),
-            Text(v.notes!),
-          ],
-          if (v.conditions.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final c in v.conditions)
-                  Chip(
-                    label: Text(c.conditionName),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
-          if (v.prescriptions.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(t.prescription, style: muted),
-            for (final p in v.prescriptions)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.medication_outlined,
-                      size: 18,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: p.medicineName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            TextSpan(text: '  ${L10n.iso(p.details)}'),
-                          ],
-                        ),
+          _VisitBody(visit: latest),
+
+          if (chain.earlier.isNotEmpty)
+            Theme(
+              // No divider lines around the folded section.
+              data: theme.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsetsDirectional.only(start: 8),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text(
+                  t.earlierVersions(chain.earlier.length),
+                  style: theme.textTheme.bodyMedium,
+                ),
+                children: [
+                  for (final old in chain.earlier)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.versionFrom(Dates.displayDateTime(old.visitDate)),
+                            style: muted,
+                          ),
+                          _VisitBody(visit: old),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
-          ],
+            ),
 
-          // FR-21: the patient's rating, or the button to give one.
-          if (v.feedback != null) ...[
+          // FR-21: the patient's rating (kept on the original visit), or
+          // the button to give one.
+          if (original.feedback != null) ...[
             const SizedBox(height: 8),
             Text(t.rating, style: muted),
             const SizedBox(height: 2),
-            StarRow(v.feedback!.rating),
-            if (v.feedback!.comment != null)
+            StarRow(original.feedback!.rating),
+            if (original.feedback!.comment != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('"${v.feedback!.comment!}"'),
+                child: Text('"${original.feedback!.comment!}"'),
               ),
           ] else if (onRate != null) ...[
             const SizedBox(height: 8),
@@ -247,6 +267,82 @@ class _VisitTile extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// What the doctor wrote in one version: diagnosis, notes, linked
+/// conditions and prescriptions.
+class _VisitBody extends StatelessWidget {
+  final Visit visit;
+  const _VisitBody({required this.visit});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: colors.outline);
+    final t = context.t;
+    final v = visit;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Text(t.diagnosis, style: muted),
+        Text(v.diagnosis, style: theme.textTheme.bodyLarge),
+        if (v.notes != null) ...[
+          const SizedBox(height: 8),
+          Text(t.notes, style: muted),
+          Text(v.notes!),
+        ],
+        if (v.conditions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in v.conditions)
+                Chip(
+                  label: Text(c.conditionName),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ],
+        if (v.prescriptions.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(t.prescription, style: muted),
+          for (final p in v.prescriptions)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.medication_outlined,
+                    size: 18,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: p.medicineName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(text: '  ${L10n.iso(p.details)}'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

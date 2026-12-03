@@ -43,6 +43,10 @@ class _PatientRecordViewState extends State<PatientRecordView> {
   /// The soonest booked appointment, for the overview card.
   Appointment? _next;
 
+  /// Doctors: true while the patient has a booking with them today that
+  /// has no visit yet. Only then is "Add visit" shown (one visit per booking).
+  bool _canAddVisit = false;
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +62,7 @@ class _PatientRecordViewState extends State<PatientRecordView> {
     if (record != null) {
       _visits = await api.getVisits(record.profile.id);
       _next = await _nextAppointment(api, record.profile.id);
+      _canAddVisit = _isDoctor && await _doctorCanAddVisit(api, record.profile.id);
     }
     return record;
   }
@@ -74,6 +79,14 @@ class _PatientRecordViewState extends State<PatientRecordView> {
       return upcoming.isEmpty ? null : upcoming.first;
     } on ApiException {
       return null;
+    }
+  }
+
+  Future<bool> _doctorCanAddVisit(ApiService api, int patientId) async {
+    try {
+      return await api.canAddVisit(patientId);
+    } on ApiException {
+      return false;
     }
   }
 
@@ -284,10 +297,12 @@ class _PatientRecordViewState extends State<PatientRecordView> {
                   _ProfileCard(profile: record.profile),
                   VisitsCard(
                     visits: _visits,
-                    onAdd: _isDoctor ? () => _openVisitForm(record) : null,
-                    onCorrect: _isDoctor
+                    onAdd: _canAddVisit ? () => _openVisitForm(record) : null,
+                    addHint: _isDoctor ? context.t.addVisitHint : null,
+                    onEdit: _isDoctor
                         ? (v) => _openVisitForm(record, correcting: v)
                         : null,
+                    editorId: context.read<AuthProvider?>()?.user?.id,
                     onRate: _isPatient ? _rateVisit : null,
                   ),
                   for (final section in RecordSection.values)

@@ -20,6 +20,16 @@ def book(acc, pid, doctor_id, when):
     return acc.post(f"/patients/{pid}/appointments", json={"doctor_id": doctor_id, "start_time": when})
 
 
+def book_now(db, acc, doctor_id) -> int:
+    """A booked appointment starting right now (today, clinic time), put
+    straight into the test database so visit tests work at any hour."""
+    return db.execute(
+        "INSERT INTO appointments (patient_id, doctor_id, start_time, end_time, booked_by) "
+        "VALUES (%s, %s, now(), now() + interval '30 minutes', %s) RETURNING id",
+        (acc.pid, doctor_id, acc.id),
+    ).fetchone()["id"]
+
+
 def test_booking_rules(patient_with_profile, make_user, db):
     p = patient_with_profile()
     doc = make_user("doctor")
@@ -64,6 +74,41 @@ def test_one_booking_per_doctor_per_day(patient_with_profile, make_user):
     assert book(p, p.pid, doc.id, slot(4, 16)).status_code == 201
 
 
+def test_one_visit_per_booking_and_edit(patient_with_profile, make_user, db):
+    p = patient_with_profile()
+    doc = make_user("doctor")
+    book(p, p.pid, doc.id, slot(6))                       # booked, but not today
+    assert doc.get(f"/patients/{p.pid}/visits/open-appointment").json()["appointment_id"] is None
+    r = doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "Flu"})
+    assert r.status_code == 409 and "no booked appointment today" in r.json()["detail"]
+
+    appt_id = book_now(db, p, doc.id)
+    assert doc.get(f"/patients/{p.pid}/visits/open-appointment").json()["appointment_id"] == appt_id
+    assert p.get(f"/patients/{p.pid}/visits/open-appointment").status_code == 403  # doctors only
+    vid = doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "Flu"}).json()["id"]
+    # the booking is used up: no "Add visit", and a second visit is refused
+    assert doc.get(f"/patients/{p.pid}/visits/open-appointment").json()["appointment_id"] is None
+    assert doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "Again"}).status_code == 409
+    assert db.execute("SELECT count(*) c FROM visits WHERE appointment_id=%s",
+                      (appt_id,)).fetchone()["c"] == 1
+
+    # edit = a new version linked to the old one; only the latest can be edited
+    e1 = doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "Viral flu", "corrects_visit_id": vid})
+    assert e1.status_code == 201
+    old = doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "x", "corrects_visit_id": vid})
+    assert old.status_code == 409
+    e2 = doc.post(f"/patients/{p.pid}/visits",
+                  json={"diagnosis": "Viral flu, mild", "corrects_visit_id": e1.json()["id"]})
+    assert e2.status_code == 201
+    # another doctor the patient booked may read, but not edit this doctor's visit
+    doc2 = make_user("doctor")
+    assert book(p, p.pid, doc2.id, slot(6, 12)).status_code == 201
+    assert doc2.get(f"/patients/{p.pid}/visits").status_code == 200
+    r = doc2.post(f"/patients/{p.pid}/visits",
+                  json={"diagnosis": "y", "corrects_visit_id": e2.json()["id"]})
+    assert r.status_code == 403
+
+
 def test_cancel_and_doctor_access_follows_booking(patient_with_profile, make_user):
     p = patient_with_profile()
     doc = make_user("doctor")
@@ -94,16 +139,8 @@ def test_doctor_limits_on_record(patient_with_profile, make_user):
 def test_visits_allergy_warning_correction_append_only(patient_with_profile, make_user, db):
     p = patient_with_profile()
     doc = make_user("doctor")
-    # booked today, a little later: the visit completes it
-    now = datetime.now(KHI)
-    start = (now + timedelta(minutes=30 - now.minute % 30)).replace(second=0, microsecond=0)
-    appt = None
-    if start.date() == now.date():
-        r = book(p, p.pid, doc.id, start.isoformat())
-        assert r.status_code == 201, r.text
-        appt = r.json()
-    else:
-        book(p, p.pid, doc.id, slot(1))
+    # booked today: the visit completes it
+    appt_id = book_now(db, p, doc.id)
     p.post(f"/patients/{p.pid}/allergies", json={"allergen": "Penicillin", "severity": "severe"})
     cid = p.post(f"/patients/{p.pid}/conditions", json={"condition_name": "Asthma"}).json()["id"]
     visit = {"diagnosis": "Chest infection",
@@ -117,8 +154,7 @@ def test_visits_allergy_warning_correction_append_only(patient_with_profile, mak
     assert v.status_code == 201
     vid = v.json()["id"]
     assert v.json()["conditions"][0]["id"] == cid
-    if appt:
-        assert db.execute("SELECT status FROM appointments WHERE id=%s", (appt["id"],)).fetchone()["status"] == "completed"
+    assert db.execute("SELECT status FROM appointments WHERE id=%s", (appt_id,)).fetchone()["status"] == "completed"
     other = patient_with_profile(full_name="Someone Else")
     ocid = other.post(f"/patients/{other.pid}/conditions", json={"condition_name": "X"}).json()["id"]
     assert doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "d", "condition_ids": [ocid]}).status_code == 422

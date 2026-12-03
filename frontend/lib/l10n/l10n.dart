@@ -80,6 +80,12 @@ class L10n {
       'The file is larger than 5 MB': () => t.errFileTooBig,
       'The patient already has an appointment at this time': () =>
           t.srvPatientBusy,
+      'There is no booked appointment today to add a visit for': () =>
+          t.srvNoBookingToday,
+      'Only the doctor who wrote this visit can edit it': () =>
+          t.srvOnlyAuthorEdits,
+      'This visit was already edited. Reload and edit the latest version':
+          () => t.srvAlreadyEdited,
       'The patient already has an appointment with this doctor on this day':
           () => t.srvSameDayDoctor,
       'This entry is a correction. Rate the original visit instead': () =>

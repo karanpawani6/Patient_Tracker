@@ -432,6 +432,17 @@ class ApiService {
     ];
   }
 
+  /// GET /patients/{id}/visits/open-appointment (doctors): true when the
+  /// patient has a booked appointment with this doctor today that has no
+  /// visit yet. Only then may a new visit be added (one visit per booking).
+  Future<bool> canAddVisit(int patientId) async {
+    final data = await _send(
+      'GET',
+      '/patients/$patientId/visits/open-appointment',
+    );
+    return (data as Map<String, dynamic>)['appointment_id'] != null;
+  }
+
   /// POST /patients/{id}/visits: the doctor adds a visit (FR-14). Throws
   /// [AllergyWarningException] if a medicine matches an allergy (FR-16);
   /// call again with [acknowledgeAllergyWarning] true to save anyway.

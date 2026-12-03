@@ -3,10 +3,19 @@
     GET  /doctor/patients?q=...    patients who booked this doctor (FR-12)
     GET  /patients/{id}/visits     visit history, newest first (FR-13, FR-17)
     POST /patients/{id}/visits     a doctor adds a visit (FR-14, FR-15, FR-16)
+    GET  /patients/{id}/visits/open-appointment
+                                   the booking today a new visit would complete
+
+One booked appointment gets exactly one visit. A new visit (not a
+correction) needs a booked appointment of this patient with this doctor
+today; saving the visit marks it completed, so a second visit is refused.
+To change a visit the doctor edits it, which the app shows as "Edit visit".
 
 Visits, prescriptions and visit_conditions are append-only: database
-triggers reject UPDATE and DELETE (FR-15). A correction is a new visit with
-corrects_visit_id pointing at the visit it corrects; both stay visible.
+triggers reject UPDATE and DELETE (FR-15). An edit is stored as a new visit with
+corrects_visit_id pointing at the version it replaces; the app shows the
+latest version and keeps the earlier ones viewable. Only the latest version
+can be edited, and only by the doctor who wrote the visit.
 
 A visit, its prescriptions and its linked conditions are saved in one
 transaction (get_db commits only if the whole request succeeds), so a
@@ -25,7 +34,7 @@ from access import log_access, open_patient_record
 from db import DB, DBSession
 from deps import require_roles, get_current_user
 from routers.reception import SUMMARY_COLUMNS
-from schemas import AllergyWarning, PatientSummary, VisitIn, VisitOut
+from schemas import AllergyWarning, OpenAppointmentOut, PatientSummary, VisitIn, VisitOut
 
 router = APIRouter(tags=["Visits"])
 
@@ -100,6 +109,24 @@ def allergy_warnings(conn: DB, patient_id: int, data: VisitIn) -> list[dict]:
     return warnings
 
 
+def todays_booking(conn: DB, patient_id: int, doctor_id: int, lock: bool = False) -> dict | None:
+    """The booked (not yet completed) appointment of this patient with this
+    doctor today, the one nearest to now. A new visit completes it. With
+    lock=True the row stays locked until the request commits, so two
+    "Save" presses at once cannot both use the same booking."""
+    return conn.execute(
+        """
+        SELECT id, start_time FROM appointments
+        WHERE patient_id = %s AND doctor_id = %s AND status = 'booked'
+          AND (start_time AT TIME ZONE 'Asia/Karachi')::date
+              = (now() AT TIME ZONE 'Asia/Karachi')::date
+        ORDER BY abs(extract(epoch FROM start_time - now()))
+        LIMIT 1
+        """ + (" FOR UPDATE" if lock else ""),
+        (patient_id, doctor_id),
+    ).fetchone()
+
+
 def load_visit(conn: DB, visit_id: int) -> dict:
     return conn.execute(VISIT_SELECT + " WHERE v.id = %s", (visit_id,)).fetchone()
 
@@ -164,6 +191,23 @@ def list_visits(
     return visits
 
 
+@router.get(
+    "/patients/{patient_id}/visits/open-appointment", response_model=OpenAppointmentOut
+)
+def open_appointment(
+    conn: DBSession,
+    patient_id: int,
+    request: Request,
+    user: dict = Depends(require_roles("doctor")),
+):
+    """Whether the doctor may add a new visit now: the app shows "Add visit"
+    only when there is a booked appointment today that has no visit yet."""
+    open_patient_record(conn, user, patient_id, "view_visits", request, log=False)
+    booking = todays_booking(conn, patient_id, user["id"])
+    return {"appointment_id": booking["id"] if booking else None,
+            "start_time": booking["start_time"] if booking else None}
+
+
 @router.post(
     "/patients/{patient_id}/visits",
     response_model=VisitOut,
@@ -187,17 +231,35 @@ def add_visit(
             "Your doctor profile is incomplete. Ask an admin to finish it.",
         )
 
-    # FR-15: a correction must point at a visit of the same patient.
+    # FR-15: an edit (correction) must point at a visit of the same
+    # patient. The row is locked so two edits at once cannot both pass the
+    # "latest version" check below.
     corrected = None
     if data.corrects_visit_id is not None:
         corrected = conn.execute(
-            "SELECT id, visit_date FROM visits WHERE id = %s AND patient_id = %s",
+            """
+            SELECT id, visit_date, doctor_id FROM visits
+            WHERE id = %s AND patient_id = %s
+            FOR UPDATE
+            """,
             (data.corrects_visit_id, patient_id),
         ).fetchone()
         if corrected is None:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "The visit to correct was not found for this patient",
+            )
+        if corrected["doctor_id"] != user["id"]:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Only the doctor who wrote this visit can edit it",
+            )
+        if conn.execute(
+            "SELECT 1 FROM visits WHERE corrects_visit_id = %s", (corrected["id"],)
+        ).fetchone():
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "This visit was already edited. Reload and edit the latest version",
             )
 
     # Linked conditions must be this patient's own, current conditions.
@@ -230,22 +292,17 @@ def add_visit(
         )
 
     # The checkup this visit belongs to: today's booked appointment of this
-    # patient with this doctor, the one nearest to now. It is marked
-    # completed. (Walk-ins without an appointment and corrections have none.)
+    # patient with this doctor. It is marked completed below, so it can
+    # never get a second visit. No booking today, no new visit. (An edit
+    # has no appointment of its own; the original visit keeps it.)
     appointment = None
     if corrected is None:
-        appointment = conn.execute(
-            """
-            SELECT id FROM appointments
-            WHERE patient_id = %s AND doctor_id = %s AND status = 'booked'
-              AND (start_time AT TIME ZONE 'Asia/Karachi')::date
-                  = (now() AT TIME ZONE 'Asia/Karachi')::date
-            ORDER BY abs(extract(epoch FROM start_time - now()))
-            LIMIT 1
-            FOR UPDATE
-            """,
-            (patient_id, user["id"]),
-        ).fetchone()
+        appointment = todays_booking(conn, patient_id, user["id"], lock=True)
+        if appointment is None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "There is no booked appointment today to add a visit for",
+            )
 
     visit_id = conn.execute(
         """

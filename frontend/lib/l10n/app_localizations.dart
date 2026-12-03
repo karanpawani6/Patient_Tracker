@@ -1214,6 +1214,36 @@ abstract class AppLocalizations {
   /// **'Add correction'**
   String get addCorrection;
 
+  /// No description provided for @editVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit visit'**
+  String get editVisit;
+
+  /// No description provided for @editedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited on {when}'**
+  String editedOn(String when);
+
+  /// No description provided for @earlierVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions ({count})'**
+  String earlierVersions(int count);
+
+  /// No description provided for @versionFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Version saved on {when}'**
+  String versionFrom(String when);
+
+  /// No description provided for @addVisitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add a visit on the day of a booked appointment with you. To change a saved visit, use Edit visit.'**
+  String get addVisitHint;
+
   /// No description provided for @doctorWithSpec.
   ///
   /// In en, this message translates to:
@@ -1927,6 +1957,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The patient already has an appointment at this time'**
   String get srvPatientBusy;
+
+  /// No description provided for @srvNoBookingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no booked appointment today to add a visit for'**
+  String get srvNoBookingToday;
+
+  /// No description provided for @srvOnlyAuthorEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the doctor who wrote this visit can edit it'**
+  String get srvOnlyAuthorEdits;
+
+  /// No description provided for @srvAlreadyEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'This visit was already edited. Reload and edit the latest version'**
+  String get srvAlreadyEdited;
 
   /// No description provided for @srvSameDayDoctor.
   ///

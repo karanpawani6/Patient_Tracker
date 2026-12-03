@@ -728,6 +728,28 @@ class AppLocalizationsUr extends AppLocalizations {
   String get addCorrection => 'تصحیح شامل کریں';
 
   @override
+  String get editVisit => 'معائنے میں ترمیم';
+
+  @override
+  String editedOn(String when) {
+    return '$when کو ترمیم کی گئی';
+  }
+
+  @override
+  String earlierVersions(int count) {
+    return 'پچھلے نسخے ($count)';
+  }
+
+  @override
+  String versionFrom(String when) {
+    return '$when کو محفوظ کیا گیا نسخہ';
+  }
+
+  @override
+  String get addVisitHint =>
+      'آپ کے ساتھ بک شدہ اپائنٹمنٹ کے دن معائنہ شامل کیا جا سکتا ہے۔ محفوظ معائنہ بدلنے کے لیے \"معائنے میں ترمیم\" استعمال کریں۔';
+
+  @override
   String doctorWithSpec(String name, String specialization) {
     return 'ڈاکٹر $name · $specialization';
   }
@@ -1146,6 +1168,18 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get srvPatientBusy => 'اس وقت مریض کی پہلے سے ایک اپائنٹمنٹ ہے';
+
+  @override
+  String get srvNoBookingToday =>
+      'آج کوئی بک شدہ اپائنٹمنٹ نہیں جس کا معائنہ شامل کیا جائے';
+
+  @override
+  String get srvOnlyAuthorEdits =>
+      'صرف وہی ڈاکٹر اس معائنے میں ترمیم کر سکتا ہے جس نے اسے لکھا';
+
+  @override
+  String get srvAlreadyEdited =>
+      'اس معائنے میں پہلے ہی ترمیم ہو چکی ہے۔ صفحہ دوبارہ کھولیں اور تازہ نسخے میں ترمیم کریں';
 
   @override
   String get srvSameDayDoctor =>

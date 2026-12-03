@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from conftest import PASSWORD, PROFILE, unique_email
-from test_care import book, slot
+from test_care import book, book_now, slot
 
 
 def test_double_submit_register_only_one_account(client, db):
@@ -30,7 +30,7 @@ def test_double_submit_booking_only_one_appointment(patient_with_profile, make_u
 def test_double_submit_rating_only_one(patient_with_profile, make_user, db):
     p = patient_with_profile()
     doc = make_user("doctor")
-    book(p, p.pid, doc.id, slot(8))
+    book_now(db, p, doc.id)
     vid = doc.post(f"/patients/{p.pid}/visits", json={"diagnosis": "Flu"}).json()["id"]
     with ThreadPoolExecutor(3) as pool:
         codes = sorted(pool.map(lambda _: p.post(f"/visits/{vid}/feedback", json={"rating": 5}).status_code, range(3)))

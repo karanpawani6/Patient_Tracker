@@ -310,6 +310,13 @@ class VisitIn(BaseModel):
     acknowledge_allergy_warning: bool = False
 
 
+class OpenAppointmentOut(BaseModel):
+    """Today's booking a new visit would complete, or nulls if none."""
+
+    appointment_id: int | None
+    start_time: datetime | None
+
+
 class PrescriptionOut(PrescriptionIn):
     id: int
 

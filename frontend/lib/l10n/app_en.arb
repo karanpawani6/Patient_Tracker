@@ -420,6 +420,32 @@
   "addVisit": "Add visit",
   "noVisitsYet": "No visits recorded yet.",
   "addCorrection": "Add correction",
+  "editVisit": "Edit visit",
+  "editedOn": "Edited on {when}",
+  "@editedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersions": "Earlier versions ({count})",
+  "@earlierVersions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "versionFrom": "Version saved on {when}",
+  "@versionFrom": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "addVisitHint": "You can add a visit on the day of a booked appointment with you. To change a saved visit, use Edit visit.",
   "doctorWithSpec": "Dr. {name} · {specialization}",
   "@doctorWithSpec": {
     "placeholders": {
@@ -755,6 +781,9 @@
   "srvSlotTaken": "Sorry, this slot was just booked by someone else. Choose another.",
   "srvFileEmpty": "The file is empty",
   "srvPatientBusy": "The patient already has an appointment at this time",
+  "srvNoBookingToday": "There is no booked appointment today to add a visit for",
+  "srvOnlyAuthorEdits": "Only the doctor who wrote this visit can edit it",
+  "srvAlreadyEdited": "This visit was already edited. Reload and edit the latest version",
   "srvSameDayDoctor": "The patient already has an appointment with this doctor on this day",
   "srvRateOriginal": "This entry is a correction. Rate the original visit instead.",
   "srvNotBookable": "This is not a bookable time slot",

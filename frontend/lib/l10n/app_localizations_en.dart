@@ -728,6 +728,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCorrection => 'Add correction';
 
   @override
+  String get editVisit => 'Edit visit';
+
+  @override
+  String editedOn(String when) {
+    return 'Edited on $when';
+  }
+
+  @override
+  String earlierVersions(int count) {
+    return 'Earlier versions ($count)';
+  }
+
+  @override
+  String versionFrom(String when) {
+    return 'Version saved on $when';
+  }
+
+  @override
+  String get addVisitHint =>
+      'You can add a visit on the day of a booked appointment with you. To change a saved visit, use Edit visit.';
+
+  @override
   String doctorWithSpec(String name, String specialization) {
     return 'Dr. $name · $specialization';
   }
@@ -1147,6 +1169,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get srvPatientBusy =>
       'The patient already has an appointment at this time';
+
+  @override
+  String get srvNoBookingToday =>
+      'There is no booked appointment today to add a visit for';
+
+  @override
+  String get srvOnlyAuthorEdits =>
+      'Only the doctor who wrote this visit can edit it';
+
+  @override
+  String get srvAlreadyEdited =>
+      'This visit was already edited. Reload and edit the latest version';
 
   @override
   String get srvSameDayDoctor =>

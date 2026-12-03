@@ -8,15 +8,17 @@ Map<String, dynamic> visitJson({
   int id = 1,
   int? corrects,
   List<int> correctedBy = const [],
+  String diagnosis = 'Viral fever',
+  String date = '2026-11-29T10:30:00+05:00',
 }) =>
     {
       'id': id,
       'patient_id': 7,
-      'visit_date': '2026-11-29T10:30:00+05:00',
+      'visit_date': date,
       'doctor_id': 4,
       'doctor_name': 'Ahmed Raza',
       'doctor_specialization': 'General physician',
-      'diagnosis': 'Viral fever',
+      'diagnosis': diagnosis,
       'notes': null,
       'prescriptions': [
         {
@@ -55,22 +57,62 @@ void main() {
     ));
     expect(find.text('Viral fever'), findsOneWidget);
     expect(find.text('Add visit'), findsNothing);
-    expect(find.text('Add correction'), findsNothing);
+    expect(find.text('Edit visit'), findsNothing);
   });
 
-  testWidgets('a corrected visit is labelled on both entries (FR-15)',
+  testWidgets('an edited visit shows once, latest version first (FR-15)',
       (tester) async {
     final original = Visit.fromJson(visitJson(id: 1, correctedBy: [2]));
-    final fix = Visit.fromJson(visitJson(id: 2, corrects: 1));
+    final edit = Visit.fromJson(visitJson(
+      id: 2,
+      corrects: 1,
+      diagnosis: 'Dengue fever',
+      date: '2026-11-29T11:00:00+05:00',
+    ));
+    Visit? edited;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: VisitsCard(visits: [fix, original], onAdd: () {}),
+          child: VisitsCard(
+            visits: [edit, original],
+            onEdit: (v) => edited = v,
+            editorId: 4, // the doctor who wrote it
+          ),
+        ),
+      ),
+    ));
+    // one visit, showing the edit; the old text is folded away
+    expect(find.text('Dengue fever'), findsOneWidget);
+    expect(find.text('Viral fever'), findsNothing);
+    expect(find.textContaining('Edited on'), findsOneWidget);
+    expect(find.text('Earlier versions (1)'), findsOneWidget);
+    // no booking today: no "Add visit"
+    expect(find.text('Add visit'), findsNothing);
+
+    await tester.tap(find.text('Earlier versions (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Viral fever'), findsOneWidget);
+
+    // "Edit visit" edits the latest version
+    expect(find.text('Edit visit'), findsOneWidget);
+    await tester.tap(find.text('Edit visit'));
+    expect(edited?.id, 2);
+  });
+
+  testWidgets('another doctor cannot edit the visit', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: VisitsCard(
+            visits: [Visit.fromJson(visitJson())],
+            onAdd: () {},
+            onEdit: (_) {},
+            editorId: 99,
+          ),
         ),
       ),
     ));
     expect(find.text('Add visit'), findsOneWidget);
-    expect(find.textContaining('Correction of the visit on'), findsOneWidget);
-    expect(find.textContaining('Corrected on'), findsOneWidget);
+    expect(find.text('Edit visit'), findsNothing);
   });
 }
