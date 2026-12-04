@@ -1187,7 +1187,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionText.
   ///
   /// In en, this message translates to:
-  /// **'{action, select, create_profile{created the patient profile} register_walk_in{registered the patient at reception} update_profile{updated the profile} add_conditions{added a medical condition} edit_conditions{edited a medical condition} archive_conditions{removed a medical condition} add_allergies{added an allergy} edit_allergies{edited an allergy} archive_allergies{removed an allergy} add_medications{added a medication} edit_medications{edited a medication} archive_medications{removed a medication} add_visit{added a visit} book_appointment{booked an appointment} cancel_appointment{cancelled an appointment} rate_visit{rated a visit} assign_doctor{assigned the patient to a doctor} view_record{opened the record} view_visits{viewed the visit history} view_activity{viewed the activity history} view_report{opened a report} view_appointments{viewed the appointments} search_patients{searched for patients} password_reset{reset their password with an email code} create_staff{created a staff account} edit_staff{edited a staff account} deactivate_staff{deactivated a staff account} activate_staff{activated a staff account} set_staff_password{set a new password for a staff account} set_doctor_hours{changed a doctor\'s working hours} add_doctor_leave{added leave for a doctor} remove_doctor_leave{removed a doctor\'s leave} move_appointment{moved an appointment to another doctor} archive_patient{archived the whole record} restore_patient{restored the archived record} set_account_password{set a new password for the account} upload_report{uploaded a report} archive_report{removed a report} caregiver_link_request{asked for caregiver access} caregiver_link_approved{approved caregiver access} caregiver_link_rejected{rejected a caregiver request} caregiver_link_removed{removed caregiver access} other{did something}}'**
+  /// **'{action, select, create_profile{created the patient profile} register_walk_in{registered the patient at reception} update_profile{updated the profile} add_conditions{added a medical condition} edit_conditions{edited a medical condition} archive_conditions{removed a medical condition} add_allergies{added an allergy} edit_allergies{edited an allergy} archive_allergies{removed an allergy} add_medications{added a medication} edit_medications{edited a medication} archive_medications{removed a medication} add_visit{added a visit} book_appointment{booked an appointment} cancel_appointment{cancelled an appointment} rate_visit{rated a visit} assign_doctor{assigned the patient to a doctor} view_record{opened the record} view_visits{viewed the visit history} view_activity{viewed the activity history} view_report{opened a report} view_appointments{viewed the appointments} search_patients{searched for patients} password_reset{reset their password with an email code} create_staff{created a staff account} edit_staff{edited a staff account} deactivate_staff{deactivated a staff account} activate_staff{activated a staff account} set_staff_password{set a new password for a staff account} set_doctor_hours{changed a doctor\'s working hours} add_doctor_leave{added leave for a doctor} remove_doctor_leave{removed a doctor\'s leave} move_appointment{moved an appointment to another doctor} archive_patient{archived the whole record} restore_patient{restored the archived record} set_account_password{set a new password for the account} upload_report{uploaded a report} archive_report{removed a report} caregiver_link_request{asked for caregiver access} caregiver_link_approved{approved caregiver access} caregiver_link_rejected{rejected a caregiver request} caregiver_link_removed{removed caregiver access} change_email{changed the login email} change_phone{changed the login phone number} set_account_email{set a new login email for the account} other{did something}}'**
   String actionText(String action);
 
   /// No description provided for @visits.
@@ -3443,6 +3443,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This caregiver link is no longer active. Please reload.'**
   String get srvNoCaregiverLink;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @changeLoginEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change login email'**
+  String get changeLoginEmail;
+
+  /// No description provided for @changeLoginEmailHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new email and your current password. We will send a 6-digit code to the new email; your login changes only after you enter it.'**
+  String get changeLoginEmailHelp;
+
+  /// No description provided for @newEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'New email'**
+  String get newEmail;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @loginEmailChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login email is now {email}'**
+  String loginEmailChanged(String email);
+
+  /// No description provided for @changeLoginPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Change login phone'**
+  String get changeLoginPhone;
+
+  /// No description provided for @changeLoginPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new phone number and your current password. You will log in with the new number from now on.'**
+  String get changeLoginPhoneHelp;
+
+  /// No description provided for @loginPhoneChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login phone is now {phone}'**
+  String loginPhoneChanged(String phone);
+
+  /// No description provided for @adminChangeEmailHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A new login email for {name} (now: {current}). Use this only after checking who they are. The old address is told about the change.'**
+  String adminChangeEmailHelp(String name, String current);
+
+  /// No description provided for @adminEmailSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now logs in with the new email'**
+  String adminEmailSet(String name);
+
+  /// No description provided for @loginEmailLockedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the login email. The patient changes it in Profile > Change (with a code), or an admin does.'**
+  String get loginEmailLockedHelp;
+
+  /// No description provided for @srvWrongCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is wrong.'**
+  String get srvWrongCurrentPassword;
+
+  /// No description provided for @srvAlreadyYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your email.'**
+  String get srvAlreadyYourEmail;
+
+  /// No description provided for @srvAlreadyYourPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your phone number.'**
+  String get srvAlreadyYourPhone;
+
+  /// No description provided for @srvWaitForNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a minute before asking for a new code.'**
+  String get srvWaitForNewCode;
+
+  /// No description provided for @srvChangeCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We have sent a 6-digit code to {email}. It is valid for 10 minutes.'**
+  String srvChangeCodeSent(String email);
 }
 
 class _AppLocalizationsDelegate

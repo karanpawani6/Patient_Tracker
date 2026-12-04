@@ -69,6 +69,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
   bool get _isNew => widget.existing == null && widget.walkInPatient == null;
 
+  /// The profile belongs to an account with a login email: that email is
+  /// the profile's email and is changed only with a code (Profile > Change
+  /// email) or by an admin, so here it is read-only.
+  late final bool _emailLocked;
+
   /// Any receptionist mode: registering or correcting a walk-in.
   bool get _reception => widget.walkIn || widget.walkInPatient != null;
 
@@ -85,8 +90,10 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     _phone = TextEditingController(
       text: _isNew ? account?.phone : (w?.phone ?? p?.phone),
     );
+    final loginEmail = _isNew ? account?.email : p?.accountEmail;
+    _emailLocked = !_reception && loginEmail != null;
     _email = TextEditingController(
-      text: _isNew ? account?.email : (w?.email ?? p?.email),
+      text: loginEmail ?? (_isNew ? account?.email : (w?.email ?? p?.email)),
     );
     _address = TextEditingController(text: w?.address ?? p?.address);
     _dateOfBirth = w?.dateOfBirth ?? p?.dateOfBirth;
@@ -319,9 +326,15 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _email,
+                  readOnly: _emailLocked,
                   decoration: InputDecoration(
                     labelText: t.email,
                     border: const OutlineInputBorder(),
+                    suffixIcon: _emailLocked
+                        ? const Icon(Icons.lock_outline)
+                        : null,
+                    helperText: _emailLocked ? t.loginEmailLockedHelp : null,
+                    helperMaxLines: 3,
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,

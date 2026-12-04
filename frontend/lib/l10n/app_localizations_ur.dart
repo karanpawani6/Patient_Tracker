@@ -710,6 +710,9 @@ class AppLocalizationsUr extends AppLocalizations {
       'caregiver_link_approved': 'نے نگہداشت کی رسائی منظور کی',
       'caregiver_link_rejected': 'نے نگہداشت کی درخواست مسترد کی',
       'caregiver_link_removed': 'نے نگہداشت کی رسائی ختم کی',
+      'change_email': 'نے لاگ اِن ای میل تبدیل کی',
+      'change_phone': 'نے لاگ اِن فون نمبر تبدیل کیا',
+      'set_account_email': 'نے اکاؤنٹ کے لیے نئی لاگ اِن ای میل مقرر کی',
       'other': 'نے کچھ کیا',
     });
     return '$_temp0';
@@ -2080,4 +2083,68 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get srvNoCaregiverLink =>
       'یہ نگہبان لنک اب فعال نہیں۔ براہِ کرم دوبارہ لوڈ کریں۔';
+
+  @override
+  String get change => 'تبدیل کریں';
+
+  @override
+  String get changeLoginEmail => 'لاگ اِن ای میل تبدیل کریں';
+
+  @override
+  String get changeLoginEmailHelp =>
+      'اپنی نئی ای میل اور موجودہ پاس ورڈ درج کریں۔ ہم نئی ای میل پر 6 ہندسوں کا کوڈ بھیجیں گے؛ آپ کا لاگ اِن صرف کوڈ درج کرنے کے بعد تبدیل ہوگا۔';
+
+  @override
+  String get newEmail => 'نئی ای میل';
+
+  @override
+  String get currentPassword => 'موجودہ پاس ورڈ';
+
+  @override
+  String loginEmailChanged(String email) {
+    return 'آپ کی لاگ اِن ای میل اب $email ہے';
+  }
+
+  @override
+  String get changeLoginPhone => 'لاگ اِن فون تبدیل کریں';
+
+  @override
+  String get changeLoginPhoneHelp =>
+      'اپنا نیا فون نمبر اور موجودہ پاس ورڈ درج کریں۔ اب سے آپ نئے نمبر سے لاگ اِن کریں گے۔';
+
+  @override
+  String loginPhoneChanged(String phone) {
+    return 'آپ کا لاگ اِن فون اب $phone ہے';
+  }
+
+  @override
+  String adminChangeEmailHelp(String name, String current) {
+    return '$name کے لیے نئی لاگ اِن ای میل (ابھی: $current)۔ یہ صرف ان کی شناخت کی تصدیق کے بعد کریں۔ پرانی ای میل پر تبدیلی کی اطلاع بھیجی جائے گی۔';
+  }
+
+  @override
+  String adminEmailSet(String name) {
+    return '$name اب نئی ای میل سے لاگ اِن کریں گے';
+  }
+
+  @override
+  String get loginEmailLockedHelp =>
+      'یہ لاگ اِن ای میل ہے۔ مریض اسے پروفائل > تبدیل کریں (کوڈ کے ساتھ) سے بدلتا ہے، یا ایڈمن بدلتا ہے۔';
+
+  @override
+  String get srvWrongCurrentPassword => 'آپ کا موجودہ پاس ورڈ غلط ہے۔';
+
+  @override
+  String get srvAlreadyYourEmail => 'یہ پہلے سے آپ کی ای میل ہے۔';
+
+  @override
+  String get srvAlreadyYourPhone => 'یہ پہلے سے آپ کا فون نمبر ہے۔';
+
+  @override
+  String get srvWaitForNewCode => 'نیا کوڈ مانگنے سے پہلے ایک منٹ انتظار کریں۔';
+
+  @override
+  String srvChangeCodeSent(String email) {
+    return 'ہم نے $email پر 6 ہندسوں کا کوڈ بھیج دیا ہے۔ یہ 10 منٹ تک کارآمد ہے۔';
+  }
 }

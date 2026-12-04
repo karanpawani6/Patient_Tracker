@@ -46,6 +46,27 @@ class ResendVerificationRequest(BaseModel):
     email: EmailStr
 
 
+class ChangeEmailRequest(BaseModel):
+    """Step 1 of changing the login email: the current password proves it
+    is the account's owner; the code goes to new_email."""
+
+    new_email: EmailStr
+    password: str
+
+
+class ConfirmEmailChange(BaseModel):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class ChangePhoneRequest(BaseModel):
+    new_phone: str = Field(pattern=PHONE_PATTERN)
+    password: str
+
+
+class AdminSetEmail(BaseModel):
+    email: EmailStr
+
+
 class UserOut(BaseModel):
     id: int
     full_name: str
@@ -125,6 +146,9 @@ class PatientOut(BaseModel):
     registered_by_name: str
     # Who last changed the profile; None if never changed since 004.
     updated_by_name: str | None = None
+    # The patient's login email, if they have one. The profile's email is
+    # this one and is changed only through /auth/me/change-email or an admin.
+    account_email: str | None = None
 
 
 class ConditionIn(BaseModel):

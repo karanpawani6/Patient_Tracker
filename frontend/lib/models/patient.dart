@@ -28,6 +28,10 @@ class PatientProfile {
   /// FR-27: archived by an admin. Only admins can still open it, read-only.
   final bool isArchived;
 
+  /// The patient's login email, if they have an account with one. The
+  /// profile's email is then this one, and the form shows it read-only.
+  final String? accountEmail;
+
   const PatientProfile({
     required this.id,
     required this.patientCode,
@@ -44,6 +48,7 @@ class PatientProfile {
     this.updatedByName,
     required this.updatedAt,
     this.isArchived = false,
+    this.accountEmail,
   });
 
   factory PatientProfile.fromJson(Map<String, dynamic> json) {
@@ -63,6 +68,7 @@ class PatientProfile {
       updatedByName: json['updated_by_name'] as String?,
       updatedAt: DateTime.parse(json['updated_at'] as String),
       isArchived: json['is_archived'] as bool? ?? false,
+      accountEmail: json['account_email'] as String?,
     );
   }
 }

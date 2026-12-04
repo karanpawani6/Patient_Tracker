@@ -210,6 +210,42 @@ class ApiService {
     return (data as Map)['message'] as String;
   }
 
+  /// POST /auth/me/change-email: checks the password and emails a code to
+  /// the new address. Returns the server's message.
+  Future<String> requestEmailChange({
+    required String newEmail,
+    required String password,
+  }) async {
+    final data = await _send('POST', '/auth/me/change-email', {
+      'new_email': newEmail,
+      'password': password,
+    });
+    return (data as Map)['message'] as String;
+  }
+
+  /// POST /auth/me/confirm-email: the code from the new address. Returns
+  /// the user with the new login email.
+  Future<User> confirmEmailChange(String code) async {
+    final data = await _send('POST', '/auth/me/confirm-email', {'code': code});
+    return User.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /auth/me/change-phone: a new login phone, with the password.
+  Future<User> changePhone({
+    required String newPhone,
+    required String password,
+  }) async {
+    final data = await _send('POST', '/auth/me/change-phone', {
+      'new_phone': newPhone,
+      'password': password,
+    });
+    return User.fromJson(data as Map<String, dynamic>);
+  }
+
+  /// POST /admin/accounts/{id}/email: the admin sets a new login email.
+  Future<void> setAccountEmail(int userId, String email) =>
+      _send('POST', '/admin/accounts/$userId/email', {'email': email});
+
   /// POST /auth/forgot-password: email a 6-digit code. The reply is the
   /// same whether or not the email has an account.
   Future<String> forgotPassword(String email) async {

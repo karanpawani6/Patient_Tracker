@@ -48,6 +48,7 @@ SECTIONS: dict[str, tuple[str, type[BaseModel], type[BaseModel]]] = {
 
 PROFILE_SELECT = """
     SELECT p.*, date_part('year', age(p.date_of_birth))::int AS age,
+           (SELECT email FROM users WHERE id = p.user_id) AS account_email,
            reg.full_name AS registered_by_name,
            upd.full_name AS updated_by_name
     FROM patients p
@@ -123,7 +124,8 @@ def create_my_profile(
     user: dict = Depends(require_roles("patient")),
 ):
     """FR-05, FR-09: the patient fills in their details once. The database
-    gives them a patient code like PT-000001."""
+    gives them a patient code like PT-000001. An account with a login email
+    uses it as the profile's email (one email per patient)."""
     try:
         row = conn.execute(
             """
@@ -134,7 +136,8 @@ def create_my_profile(
             """,
             (
                 user["id"], data.full_name, data.date_of_birth, data.gender,
-                data.blood_group, data.phone, data.email, data.address, user["id"],
+                data.blood_group, data.phone, user["email"] or data.email,
+                data.address, user["id"],
             ),
         ).fetchone()
     except errors.UniqueViolation:
@@ -177,6 +180,16 @@ def update_profile(
     old = open_patient_record(conn, user, patient_id, "update_profile", request, log=False)
     refuse_doctor(conn, user, patient_id, "update_profile", request,
                   "Doctors cannot change a patient's personal details")
+    # A patient with a login email keeps it as the profile's email: it is
+    # changed only by the owner with a code (/auth/me/change-email) or by
+    # an admin, never from this form.
+    new = data.model_dump()
+    login = conn.execute(
+        "SELECT u.email FROM patients p JOIN users u ON u.id = p.user_id WHERE p.id = %s",
+        (patient_id,),
+    ).fetchone()
+    if login and login["email"]:
+        new["email"] = login["email"]
     conn.execute(
         """
         UPDATE patients
@@ -187,12 +200,12 @@ def update_profile(
         """,
         (
             data.full_name, data.date_of_birth, data.gender, data.blood_group,
-            data.phone, data.email, data.address, user["id"], patient_id,
+            data.phone, new["email"], data.address, user["id"], patient_id,
         ),
     )
     # Activity history: who changed which fields, from what to what.
     log_access(conn, user["id"], patient_id, "update_profile", request,
-               describe_changes(old, data.model_dump()) or "no changes")
+               describe_changes(old, new) or "no changes")
     return conn.execute(PROFILE_SELECT, (patient_id,)).fetchone()
 
 

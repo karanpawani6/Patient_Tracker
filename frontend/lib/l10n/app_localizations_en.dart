@@ -710,6 +710,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'caregiver_link_approved': 'approved caregiver access',
       'caregiver_link_rejected': 'rejected a caregiver request',
       'caregiver_link_removed': 'removed caregiver access',
+      'change_email': 'changed the login email',
+      'change_phone': 'changed the login phone number',
+      'set_account_email': 'set a new login email for the account',
       'other': 'did something',
     });
     return '$_temp0';
@@ -2112,4 +2115,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get srvNoCaregiverLink =>
       'This caregiver link is no longer active. Please reload.';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get changeLoginEmail => 'Change login email';
+
+  @override
+  String get changeLoginEmailHelp =>
+      'Enter your new email and your current password. We will send a 6-digit code to the new email; your login changes only after you enter it.';
+
+  @override
+  String get newEmail => 'New email';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String loginEmailChanged(String email) {
+    return 'Your login email is now $email';
+  }
+
+  @override
+  String get changeLoginPhone => 'Change login phone';
+
+  @override
+  String get changeLoginPhoneHelp =>
+      'Enter your new phone number and your current password. You will log in with the new number from now on.';
+
+  @override
+  String loginPhoneChanged(String phone) {
+    return 'Your login phone is now $phone';
+  }
+
+  @override
+  String adminChangeEmailHelp(String name, String current) {
+    return 'A new login email for $name (now: $current). Use this only after checking who they are. The old address is told about the change.';
+  }
+
+  @override
+  String adminEmailSet(String name) {
+    return '$name now logs in with the new email';
+  }
+
+  @override
+  String get loginEmailLockedHelp =>
+      'This is the login email. The patient changes it in Profile > Change (with a code), or an admin does.';
+
+  @override
+  String get srvWrongCurrentPassword => 'Your current password is wrong.';
+
+  @override
+  String get srvAlreadyYourEmail => 'This is already your email.';
+
+  @override
+  String get srvAlreadyYourPhone => 'This is already your phone number.';
+
+  @override
+  String get srvWaitForNewCode =>
+      'Please wait a minute before asking for a new code.';
+
+  @override
+  String srvChangeCodeSent(String email) {
+    return 'We have sent a 6-digit code to $email. It is valid for 10 minutes.';
+  }
 }

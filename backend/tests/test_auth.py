@@ -219,3 +219,100 @@ def test_staff_and_walk_ins_need_no_code(make_user):
     """Accounts made by others keep working as before (default TRUE)."""
     for role in ("doctor", "receptionist", "admin"):
         assert make_user(role).user["email_verified"] is True
+
+
+# ---------------- changing the login email or phone ----------------
+
+def _change_code(capsys) -> str:
+    return capsys.readouterr().out.split("confirm this as your new login email is: ")[1][:6]
+
+
+def test_change_login_email_with_code(client, patient_with_profile, make_user, db, capsys):
+    p = patient_with_profile()
+    old, new = p.user["email"], unique_email("new")
+    assert p.patient["email"] == old          # the profile uses the login email
+
+    # wrong password, own email, taken email
+    assert p.post("/auth/me/change-email", json={"new_email": new, "password": "wrong-pass"}).status_code == 400
+    assert p.post("/auth/me/change-email", json={"new_email": old.upper(), "password": PASSWORD}).status_code == 400
+    other = make_user("patient")
+    assert p.post("/auth/me/change-email", json={"new_email": other.user["email"], "password": PASSWORD}).status_code == 409
+
+    capsys.readouterr()
+    r = p.post("/auth/me/change-email", json={"new_email": new, "password": PASSWORD})
+    assert r.status_code == 200
+    out = capsys.readouterr().out
+    assert f"To: {new}" in out
+    code = out.split("confirm this as your new login email is: ")[1][:6]
+    # a second request within a minute is refused
+    assert p.post("/auth/me/change-email", json={"new_email": new, "password": PASSWORD}).status_code == 429
+    # nothing changes before the code
+    assert login(client, old).user["email"] == old
+
+    wrong = "000000" if code != "000000" else "111111"
+    assert p.post("/auth/me/confirm-email", json={"code": wrong}).status_code == 400
+    ok = p.post("/auth/me/confirm-email", json={"code": code})
+    assert ok.status_code == 200 and ok.json()["email"] == new
+    out = capsys.readouterr().out
+    assert f"To: {old}" in out and "login email was changed" in out
+
+    # log in with the new email only; the profile shows it; the old one is free
+    assert login(client, new).id == p.id
+    assert client.post("/auth/login", json={"identifier": old, "password": PASSWORD}).status_code == 401
+    assert p.get(f"/patients/{p.pid}").json()["profile"]["email"] == new
+    assert client.post("/auth/register", json={"full_name": "Someone", "email": old,
+                                               "password": PASSWORD, "role": "patient"}).status_code == 201
+    activity = p.get(f"/patients/{p.pid}/activity").json()
+    assert any(a["description"] == "changed the login email" for a in activity)
+    # the code works once
+    assert p.post("/auth/me/confirm-email", json={"code": code}).status_code == 400
+
+
+def test_profile_form_cannot_change_login_email(patient_with_profile, make_user):
+    p = patient_with_profile()
+    record = p.get(f"/patients/{p.pid}").json()["profile"]
+    body = {k: record[k] for k in ("full_name", "date_of_birth", "gender", "blood_group",
+                                    "phone", "address")}
+    r = p.put(f"/patients/{p.pid}", json={**body, "email": unique_email("other")})
+    assert r.status_code == 200 and r.json()["email"] == p.user["email"]
+
+
+def test_change_email_code_expires_and_others_cannot(patient_with_profile, make_user, db, capsys):
+    p = patient_with_profile()
+    for role in ("doctor", "receptionist", "admin"):
+        assert make_user(role).post("/auth/me/change-email",
+                                    json={"new_email": unique_email(), "password": PASSWORD}).status_code == 403
+    capsys.readouterr()
+    p.post("/auth/me/change-email", json={"new_email": unique_email(), "password": PASSWORD})
+    code = _change_code(capsys)
+    db.execute("UPDATE email_changes SET expires_at = now() - interval '1 second' WHERE user_id = %s", (p.id,))
+    assert p.post("/auth/me/confirm-email", json={"code": code}).status_code == 400
+
+
+def test_change_login_phone(client, patient_with_profile, make_user):
+    p = patient_with_profile()
+    phone = unique_phone()
+    assert p.post("/auth/me/change-phone", json={"new_phone": phone, "password": "wrong-pass"}).status_code == 400
+    r = p.post("/auth/me/change-phone", json={"new_phone": phone, "password": PASSWORD})
+    assert r.status_code == 200 and r.json()["phone"] == phone
+    assert login(client, phone).id == p.id
+    assert p.get(f"/patients/{p.pid}").json()["profile"]["phone"] == phone
+    other = make_user("caregiver")
+    assert other.post("/auth/me/change-phone", json={"new_phone": phone, "password": PASSWORD}).status_code == 409
+
+
+def test_admin_sets_login_email(client, make_user, patient_with_profile, capsys):
+    admin = make_user("admin")
+    p = patient_with_profile()
+    cg = make_user("caregiver")
+    doc = make_user("doctor")
+    new = unique_email("admin-set")
+    assert p.post(f"/admin/accounts/{p.id}/email", json={"email": new}).status_code == 403
+    assert admin.post(f"/admin/accounts/{doc.id}/email", json={"email": new}).status_code == 404
+    assert admin.post(f"/admin/accounts/{cg.id}/email", json={"email": p.user["email"]}).status_code == 409
+    capsys.readouterr()
+    assert admin.post(f"/admin/accounts/{p.id}/email", json={"email": new}).status_code == 204
+    assert f"To: {p.user['email']}" in capsys.readouterr().out
+    assert login(client, new).id == p.id
+    assert p.get(f"/patients/{p.pid}").json()["profile"]["email"] == new
+    assert admin.post(f"/admin/accounts/{cg.id}/email", json={"email": unique_email()}).status_code == 204

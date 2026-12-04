@@ -8,6 +8,7 @@ import '../widgets/display_settings.dart';
 import '../widgets/reminder_banner.dart';
 import 'admin/admin_patients_page.dart';
 import 'admin/admin_appointments_page.dart';
+import 'account/change_login_dialogs.dart';
 import 'admin/feedback_page.dart';
 import 'admin/logs_page.dart';
 import 'admin/staff_page.dart';
@@ -226,6 +227,9 @@ class _ProfilePage extends StatelessWidget {
     final user = auth.user;
     if (user == null) return const SizedBox.shrink();
     final t = context.t;
+    // Patients and caregivers change their own login; staff accounts are
+    // managed by the admin.
+    final canChange = user.role == 'patient' || user.role == 'caregiver';
 
     return Align(
       alignment: Alignment.topCenter,
@@ -242,12 +246,30 @@ class _ProfilePage extends StatelessWidget {
                     leading: const Icon(Icons.email_outlined),
                     title: Text(t.email),
                     subtitle: Text(user.email ?? t.notProvided),
+                    trailing: canChange
+                        ? TextButton(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => const ChangeEmailDialog(),
+                            ),
+                            child: Text(t.change),
+                          )
+                        : null,
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
                     leading: const Icon(Icons.phone_outlined),
                     title: Text(t.profilePhone),
                     subtitle: Text(user.phone ?? t.notProvided),
+                    trailing: canChange
+                        ? TextButton(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => const ChangePhoneDialog(),
+                            ),
+                            child: Text(t.change),
+                          )
+                        : null,
                   ),
                 ],
               ),

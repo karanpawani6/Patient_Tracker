@@ -97,7 +97,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   }
 
   Future<void> _resend() async {
-    if (Validators.email(_email.text) != null) {
+    if (_email.text.trim().isEmpty || Validators.email(_email.text) != null) {
       _formKey.currentState?.validate();
       return;
     }
@@ -203,7 +203,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 ),
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
-                validator: Validators.email,
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? t.valEmail : Validators.email(v),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),

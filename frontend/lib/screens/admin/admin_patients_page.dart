@@ -10,6 +10,7 @@ import '../../models/caregiver_link.dart';
 import '../../services/api_service.dart';
 import '../records/patient_record_view.dart';
 import 'password_dialog.dart';
+import '../account/change_login_dialogs.dart';
 
 /// The admin's Patients tab (Step 8E).
 ///
@@ -107,6 +108,20 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
       builder: (_) => CaregiverAccessDialog(caregiver: c),
     );
     if (mounted) _reload();
+  }
+
+  /// A new login email for someone who lost the old address (no code).
+  Future<void> _setEmail(int userId, String name, String? current) async {
+    final saved = await showAdminEmailDialog(
+      context,
+      userId: userId,
+      name: name,
+      current: current,
+    );
+    if (saved && mounted) {
+      _showMessage(context.t.adminEmailSet(L10n.iso(name)));
+      _reload();
+    }
   }
 
   Future<void> _archive(AdminPatient p) async {
@@ -278,6 +293,7 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
         onSelected: (choice) => switch (choice) {
           'open' => _openRecord(p),
           'password' => _setPassword(p.userId!, p.fullName),
+          'email' => _setEmail(p.userId!, p.fullName, p.summary.email),
           'archive' => _archive(p),
           _ => _restore(p),
         },
@@ -287,6 +303,11 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
             PopupMenuItem(
               value: 'password',
               child: Text(context.t.setNewPassword),
+            ),
+          if (p.hasAccount && !p.isArchived)
+            PopupMenuItem(
+              value: 'email',
+              child: Text(context.t.changeLoginEmail),
             ),
           PopupMenuItem(
             value: p.isArchived ? 'restore' : 'archive',
@@ -323,9 +344,11 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
       onTap: () => _caregiverAccess(c),
       trailing: PopupMenuButton<String>(
         tooltip: context.t.options,
-        onSelected: (value) => value == 'access'
-            ? _caregiverAccess(c)
-            : _setPassword(c.id, c.fullName),
+        onSelected: (value) => switch (value) {
+          'access' => _caregiverAccess(c),
+          'email' => _setEmail(c.id, c.fullName, c.email),
+          _ => _setPassword(c.id, c.fullName),
+        },
         itemBuilder: (_) => [
           PopupMenuItem(
             value: 'access',
@@ -334,6 +357,10 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
           PopupMenuItem(
             value: 'password',
             child: Text(context.t.setNewPassword),
+          ),
+          PopupMenuItem(
+            value: 'email',
+            child: Text(context.t.changeLoginEmail),
           ),
         ],
       ),

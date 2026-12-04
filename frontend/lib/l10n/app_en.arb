@@ -408,7 +408,7 @@
   },
   "noActivityYet": "No activity yet.",
   "deniedAccess": "was refused access to the record",
-  "actionText": "{action, select, create_profile{created the patient profile} register_walk_in{registered the patient at reception} update_profile{updated the profile} add_conditions{added a medical condition} edit_conditions{edited a medical condition} archive_conditions{removed a medical condition} add_allergies{added an allergy} edit_allergies{edited an allergy} archive_allergies{removed an allergy} add_medications{added a medication} edit_medications{edited a medication} archive_medications{removed a medication} add_visit{added a visit} book_appointment{booked an appointment} cancel_appointment{cancelled an appointment} rate_visit{rated a visit} assign_doctor{assigned the patient to a doctor} view_record{opened the record} view_visits{viewed the visit history} view_activity{viewed the activity history} view_report{opened a report} view_appointments{viewed the appointments} search_patients{searched for patients} password_reset{reset their password with an email code} create_staff{created a staff account} edit_staff{edited a staff account} deactivate_staff{deactivated a staff account} activate_staff{activated a staff account} set_staff_password{set a new password for a staff account} set_doctor_hours{changed a doctor's working hours} add_doctor_leave{added leave for a doctor} remove_doctor_leave{removed a doctor's leave} move_appointment{moved an appointment to another doctor} archive_patient{archived the whole record} restore_patient{restored the archived record} set_account_password{set a new password for the account} upload_report{uploaded a report} archive_report{removed a report} caregiver_link_request{asked for caregiver access} caregiver_link_approved{approved caregiver access} caregiver_link_rejected{rejected a caregiver request} caregiver_link_removed{removed caregiver access} other{did something}}",
+  "actionText": "{action, select, create_profile{created the patient profile} register_walk_in{registered the patient at reception} update_profile{updated the profile} add_conditions{added a medical condition} edit_conditions{edited a medical condition} archive_conditions{removed a medical condition} add_allergies{added an allergy} edit_allergies{edited an allergy} archive_allergies{removed an allergy} add_medications{added a medication} edit_medications{edited a medication} archive_medications{removed a medication} add_visit{added a visit} book_appointment{booked an appointment} cancel_appointment{cancelled an appointment} rate_visit{rated a visit} assign_doctor{assigned the patient to a doctor} view_record{opened the record} view_visits{viewed the visit history} view_activity{viewed the activity history} view_report{opened a report} view_appointments{viewed the appointments} search_patients{searched for patients} password_reset{reset their password with an email code} create_staff{created a staff account} edit_staff{edited a staff account} deactivate_staff{deactivated a staff account} activate_staff{activated a staff account} set_staff_password{set a new password for a staff account} set_doctor_hours{changed a doctor's working hours} add_doctor_leave{added leave for a doctor} remove_doctor_leave{removed a doctor's leave} move_appointment{moved an appointment to another doctor} archive_patient{archived the whole record} restore_patient{restored the archived record} set_account_password{set a new password for the account} upload_report{uploaded a report} archive_report{removed a report} caregiver_link_request{asked for caregiver access} caregiver_link_approved{approved caregiver access} caregiver_link_rejected{rejected a caregiver request} caregiver_link_removed{removed caregiver access} change_email{changed the login email} change_phone{changed the login phone number} set_account_email{set a new login email for the account} other{did something}}",
   "@actionText": {
     "placeholders": {
       "action": {
@@ -1476,5 +1476,60 @@
     }
   },
   "accessRemoved": "Caregiver access removed",
-  "srvNoCaregiverLink": "This caregiver link is no longer active. Please reload."
+  "srvNoCaregiverLink": "This caregiver link is no longer active. Please reload.",
+  "change": "Change",
+  "changeLoginEmail": "Change login email",
+  "changeLoginEmailHelp": "Enter your new email and your current password. We will send a 6-digit code to the new email; your login changes only after you enter it.",
+  "newEmail": "New email",
+  "currentPassword": "Current password",
+  "loginEmailChanged": "Your login email is now {email}",
+  "@loginEmailChanged": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "changeLoginPhone": "Change login phone",
+  "changeLoginPhoneHelp": "Enter your new phone number and your current password. You will log in with the new number from now on.",
+  "loginPhoneChanged": "Your login phone is now {phone}",
+  "@loginPhoneChanged": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "adminChangeEmailHelp": "A new login email for {name} (now: {current}). Use this only after checking who they are. The old address is told about the change.",
+  "@adminChangeEmailHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "adminEmailSet": "{name} now logs in with the new email",
+  "@adminEmailSet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loginEmailLockedHelp": "This is the login email. The patient changes it in Profile > Change (with a code), or an admin does.",
+  "srvWrongCurrentPassword": "Your current password is wrong.",
+  "srvAlreadyYourEmail": "This is already your email.",
+  "srvAlreadyYourPhone": "This is already your phone number.",
+  "srvWaitForNewCode": "Please wait a minute before asking for a new code.",
+  "srvChangeCodeSent": "We have sent a 6-digit code to {email}. It is valid for 10 minutes.",
+  "@srvChangeCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  }
 }

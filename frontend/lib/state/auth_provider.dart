@@ -122,6 +122,12 @@ class AuthProvider extends ChangeNotifier {
     if (reason == null) await PhoneReminders.clear();
   }
 
+  /// The account's details changed (new login email or phone).
+  void updateUser(User user) {
+    _user = user;
+    notifyListeners();
+  }
+
   void clearNotice() {
     if (_notice == null) return;
     _notice = null;

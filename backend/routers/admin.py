@@ -44,6 +44,8 @@ Patient and caregiver accounts (Step 8E):
                                            admin help when they cannot)
     POST /admin/accounts/{id}/password     new password for a patient or
                                            caregiver (phone-only accounts)
+    POST /admin/accounts/{id}/email        new login email, no code (the
+                                           person lost the old address)
 
 Access logs, E6 (FR-26):
 
@@ -63,7 +65,7 @@ shows who changed what.
 
 from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from psycopg import errors
 
 from access import describe_changes, log_access
@@ -71,6 +73,7 @@ from db import DB, DBSession
 from deps import require_roles
 from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
+from routers.auth import apply_new_email, tell_old_address
 from routers.caregivers import LINK_SELECT
 from routers.reception import SUMMARY_COLUMNS
 from schedule import (
@@ -85,6 +88,7 @@ from schedule import (
 )
 from schemas import (
     AdminPatientOut,
+    AdminSetEmail,
     AffectedAppointmentOut,
     AppointmentOut,
     ArchivePatientOut,
@@ -843,6 +847,36 @@ def set_account_password(
     # activity history; a caregiver's is an account action (patient NULL).
     log_access(conn, admin["id"], account["patient_id"], "set_account_password", request,
                f"{account['role']} {account['full_name']}")
+
+
+@router.post("/accounts/{user_id}/email", status_code=status.HTTP_204_NO_CONTENT)
+def set_account_email(
+    conn: DBSession,
+    user_id: int,
+    data: AdminSetEmail,
+    request: Request,
+    background: BackgroundTasks,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """A new login email for a patient or caregiver who can no longer use
+    the old one, after the admin has checked who they are. Counts as
+    verified. The patient's profile email changes with it, and the old
+    address is told (routers/auth.py)."""
+    account = conn.execute(
+        """
+        SELECT u.id, u.full_name, u.role, u.email, p.id AS patient_id
+        FROM users u LEFT JOIN patients p ON p.user_id = u.id
+        WHERE u.id = %s AND u.role IN ('patient', 'caregiver')
+        """,
+        (user_id,),
+    ).fetchone()
+    if account is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient or caregiver account not found")
+    apply_new_email(conn, user_id, data.email)
+    log_access(conn, admin["id"], account["patient_id"], "set_account_email", request,
+               f"{account['role']} {account['full_name']}: "
+               f"{account['email'] or '(none)'} → {data.email}")
+    tell_old_address(background, account["email"], data.email, account["full_name"])
 
 
 # ---------------- access log viewer (FR-26) ----------------

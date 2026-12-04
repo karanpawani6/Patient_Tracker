@@ -68,6 +68,11 @@ class L10n {
       'Your email is verified. You can log in now': () => t.srvEmailVerified,
       'No approved or pending caregiver link with this id': () =>
           t.srvNoCaregiverLink,
+      'Your current password is wrong': () => t.srvWrongCurrentPassword,
+      'This is already your email': () => t.srvAlreadyYourEmail,
+      'This is already your phone number': () => t.srvAlreadyYourPhone,
+      'Please wait a minute before asking for a new code': () =>
+          t.srvWaitForNewCode,
       'If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes':
           () => t.srvVerifyCodeResent,
       'Appointment not found': () => t.srvAppointmentNotFound,
@@ -159,6 +164,10 @@ class L10n {
     if (dayAhead != null) {
       return t.srvChooseDayAhead(int.parse(dayAhead.group(1)!));
     }
+    final codeSent = RegExp(
+      r'^We have sent a 6-digit code to (\S+)\. It is valid for 10 minutes$',
+    ).firstMatch(key);
+    if (codeSent != null) return t.srvChangeCodeSent(iso(codeSent.group(1)));
 
     return message;
   }

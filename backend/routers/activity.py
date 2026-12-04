@@ -69,6 +69,9 @@ DESCRIPTIONS = {
     "caregiver_link_approved": "approved caregiver access",
     "caregiver_link_rejected": "rejected a caregiver request",
     "caregiver_link_removed": "removed caregiver access",
+    "change_email": "changed the login email",
+    "change_phone": "changed the login phone number",
+    "set_account_email": "set a new login email for the account",
 }
 
 
@@ -99,7 +102,9 @@ def kind(action: str) -> str:
         return "create"
     if action == "cancel_appointment":
         return "archive"
-    if action in ("move_appointment", "restore_patient"):
+    if action in ("set_account_email",):
+        return "admin"
+    if action in ("move_appointment", "restore_patient", "change_email", "change_phone"):
         return "edit"
     for prefix in ("add_", "edit_", "archive_", "upload_", "create_", "update_"):
         if action.startswith(prefix):

@@ -5,9 +5,12 @@ from psycopg import errors
 
 from access import log_access
 from db import DB, DBSession
-from deps import get_current_user
+from deps import get_current_user, require_roles
 from mailer import send_email
 from schemas import (
+    ChangeEmailRequest,
+    ChangePhoneRequest,
+    ConfirmEmailChange,
     ForgotPasswordRequest,
     LoginRequest,
     PreferencesIn,
@@ -386,3 +389,191 @@ def resend_verification(
     if user is not None:
         send_verification_code(conn, user, background)
     return RESEND_REPLY
+
+
+# ---------------- changing the login email or phone ----------------
+# Added by request. Only the owner of the account (patient or caregiver)
+# can do it, with their current password; a caregiver or doctor cannot
+# change a patient's login. The new email must be confirmed with a code
+# sent to it. The patient's profile always shows the login email, so the
+# two cannot drift apart (routers/patients.py). Admins can set a new
+# login email without a code (POST /admin/accounts/{id}/email).
+
+USER_COLUMNS = """id, full_name, email, phone, role, preferred_language,
+                  text_scale, created_at, email_verified"""
+
+CHANGE_CODE_MINUTES = 10
+CHANGE_MAX_ATTEMPTS = 5
+CHANGE_RESEND_SECONDS = 60
+
+
+def check_current_password(conn: DB, user: dict, password: str) -> None:
+    row = conn.execute("SELECT password_hash FROM users WHERE id = %s", (user["id"],)).fetchone()
+    if not verify_password(password, row["password_hash"]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your current password is wrong")
+
+
+def email_taken(conn: DB, email: str, user_id: int) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM users WHERE lower(email) = lower(%s) AND id <> %s", (email, user_id)
+    ).fetchone() is not None
+
+
+def own_patient_id(conn: DB, user_id: int) -> int | None:
+    row = conn.execute("SELECT id FROM patients WHERE user_id = %s", (user_id,)).fetchone()
+    return row["id"] if row else None
+
+
+def apply_new_email(conn: DB, user_id: int, new_email: str) -> dict:
+    """Sets the login email (verified) and the patient profile's email."""
+    try:
+        user = conn.execute(
+            "UPDATE users SET email = %s, email_verified = TRUE WHERE id = %s RETURNING "
+            + USER_COLUMNS,
+            (new_email, user_id),
+        ).fetchone()
+    except errors.UniqueViolation:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "An account with this email or phone already exists"
+        )
+    conn.execute(
+        "UPDATE patients SET email = %s, updated_at = now() WHERE user_id = %s",
+        (new_email, user_id),
+    )
+    return user
+
+
+def tell_old_address(background: BackgroundTasks, old: str | None, new: str, name: str) -> None:
+    """A short notice to the old address, so a change the owner did not
+    make is noticed at once."""
+    if old and old.lower() != new.lower():
+        background.add_task(
+            send_email, old,
+            "Your Patient Tracker login email was changed",
+            f"Hello {name},\n\n"
+            f"The login email of your Patient Tracker account was changed "
+            f"from {old} to {new}. From now on, log in with {new}.\n\n"
+            f"If you did not do this, contact the hospital admin at once.\n\n"
+            f"Patient Tracker",
+        )
+
+
+@router.post("/me/change-email")
+def request_email_change(
+    conn: DBSession,
+    data: ChangeEmailRequest,
+    background: BackgroundTasks,
+    user: dict = Depends(require_roles("patient", "caregiver")),
+):
+    """Step 1: checks the password and emails a code to the new address."""
+    check_current_password(conn, user, data.password)
+    if user["email"] and user["email"].lower() == data.new_email.lower():
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This is already your email")
+    if email_taken(conn, data.new_email, user["id"]):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "An account with this email or phone already exists"
+        )
+    recent = conn.execute(
+        """
+        SELECT 1 FROM email_changes
+        WHERE user_id = %s AND created_at > now() - make_interval(secs => %s)
+        """,
+        (user["id"], CHANGE_RESEND_SECONDS),
+    ).fetchone()
+    if recent:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Please wait a minute before asking for a new code",
+        )
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    conn.execute(
+        "UPDATE email_changes SET used_at = now() WHERE user_id = %s AND used_at IS NULL",
+        (user["id"],),
+    )
+    conn.execute(
+        """
+        INSERT INTO email_changes (user_id, new_email, code_hash, expires_at)
+        VALUES (%s, %s, %s, now() + make_interval(mins => %s))
+        """,
+        (user["id"], data.new_email, hash_password(code), CHANGE_CODE_MINUTES),
+    )
+    background.add_task(
+        send_email, data.new_email,
+        "Confirm your new Patient Tracker email",
+        f"Hello {user['full_name']},\n\n"
+        f"Your code to confirm this as your new login email is: {code}\n\n"
+        f"It is valid for {CHANGE_CODE_MINUTES} minutes. If you did not ask "
+        f"for this, ignore this email.\n\nPatient Tracker",
+    )
+    return {"message": f"We have sent a 6-digit code to {data.new_email}. "
+                       f"It is valid for {CHANGE_CODE_MINUTES} minutes."}
+
+
+@router.post("/me/confirm-email", response_model=UserOut)
+def confirm_email_change(
+    conn: DBSession,
+    data: ConfirmEmailChange,
+    request: Request,
+    background: BackgroundTasks,
+    user: dict = Depends(require_roles("patient", "caregiver")),
+):
+    """Step 2: the code from the new address. Changes the login email (and
+    the profile's), frees the old one, and tells the old address."""
+    invalid = HTTPException(
+        status.HTTP_400_BAD_REQUEST,
+        "The code is wrong or has expired. Request a new code.",
+    )
+    change = conn.execute(
+        """
+        SELECT id, new_email, code_hash, attempts FROM email_changes
+        WHERE user_id = %s AND used_at IS NULL AND expires_at > now()
+        ORDER BY created_at DESC LIMIT 1
+        """,
+        (user["id"],),
+    ).fetchone()
+    if change is None or change["attempts"] >= CHANGE_MAX_ATTEMPTS:
+        raise invalid
+    if not verify_password(data.code, change["code_hash"]):
+        conn.execute(
+            "UPDATE email_changes SET attempts = attempts + 1 WHERE id = %s", (change["id"],)
+        )
+        conn.commit()  # keep the count; get_db rolls back on raise
+        raise invalid
+
+    conn.execute("UPDATE email_changes SET used_at = now() WHERE id = %s", (change["id"],))
+    updated = apply_new_email(conn, user["id"], change["new_email"])
+    log_access(conn, user["id"], own_patient_id(conn, user["id"]), "change_email", request,
+               f"{user['email'] or '(none)'} → {change['new_email']}")
+    tell_old_address(background, user["email"], change["new_email"], user["full_name"])
+    return updated
+
+
+@router.post("/me/change-phone", response_model=UserOut)
+def change_phone(
+    conn: DBSession,
+    data: ChangePhoneRequest,
+    request: Request,
+    user: dict = Depends(require_roles("patient", "caregiver")),
+):
+    """The login phone, with the current password (no SMS code: there is
+    no SMS service). The patient profile's phone changes with it."""
+    check_current_password(conn, user, data.password)
+    if data.new_phone == user["phone"]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This is already your phone number")
+    try:
+        updated = conn.execute(
+            "UPDATE users SET phone = %s WHERE id = %s RETURNING " + USER_COLUMNS,
+            (data.new_phone, user["id"]),
+        ).fetchone()
+    except errors.UniqueViolation:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "An account with this email or phone already exists"
+        )
+    conn.execute(
+        "UPDATE patients SET phone = %s, updated_at = now() WHERE user_id = %s",
+        (data.new_phone, user["id"]),
+    )
+    log_access(conn, user["id"], own_patient_id(conn, user["id"]), "change_phone", request,
+               f"{user['phone'] or '(none)'} → {data.new_phone}")
+    return updated
