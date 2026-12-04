@@ -29,7 +29,12 @@ import 'package:patient_tracker/models/staff.dart';
 import 'package:patient_tracker/models/patient.dart';
 import 'package:patient_tracker/models/user.dart';
 import 'package:patient_tracker/models/visit.dart';
+import 'package:patient_tracker/screens/account/change_login_dialogs.dart';
+import 'package:patient_tracker/screens/admin/admin_patients_page.dart';
+import 'package:patient_tracker/screens/appointments/book_appointment_screen.dart';
 import 'package:patient_tracker/screens/home_shell.dart';
+import 'package:patient_tracker/screens/verify_email_screen.dart';
+import 'package:patient_tracker/screens/visits/visit_form_screen.dart';
 import 'package:patient_tracker/screens/login_screen.dart';
 import 'package:patient_tracker/screens/register_screen.dart';
 import 'package:patient_tracker/services/api_service.dart';
@@ -120,7 +125,61 @@ class FakeApi extends ApiService {
   }) async => [for (final p in patientsJson()) AdminPatient.fromJson(p)];
 
   @override
-  Future<List<AffectedAppointment>> getAffectedAppointments() async => [];
+  Future<List<AffectedAppointment>> getAffectedAppointments() async => [
+    AffectedAppointment.fromJson({
+      ...appointmentJson(1, hoursFromNow: 26),
+      'problem': 'The doctor is on leave that day',
+    }),
+    AffectedAppointment.fromJson({
+      ...appointmentJson(2, hoursFromNow: 50),
+      'problem': "Outside the doctor's working hours",
+    }),
+  ];
+
+  @override
+  Future<List<Appointment>> getTodaysAppointments() async => [
+    Appointment.fromJson(
+      appointmentJson(3, hoursFromNow: -2, status: 'completed'),
+    ),
+    Appointment.fromJson(appointmentJson(1, hoursFromNow: 1)),
+    Appointment.fromJson(
+      appointmentJson(2, hoursFromNow: 2, status: 'cancelled'),
+    ),
+  ];
+
+  @override
+  Future<Slots> getDoctorSlots(int doctorId, DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day, 9);
+    return Slots.fromJson({
+      'doctor_id': doctorId,
+      'doctor_name': 'Ayesha Khan',
+      'slot_minutes': 30,
+      'start_time': '09:00:00',
+      'end_time': '13:00:00',
+      'on_leave': false,
+      'free': [
+        for (final m in [0, 30, 90, 120, 150, 210])
+          start.add(Duration(minutes: m)).toIso8601String(),
+      ],
+    });
+  }
+
+  @override
+  Future<List<CaregiverLink>> getCaregiverLinksForAdmin(int caregiverId) async =>
+      [
+        for (final c in caregiverLinksJson())
+          CaregiverLink.fromJson({...c, 'patient_name': 'Amina Siddiqui'}),
+      ];
+
+  @override
+  Future<Visit> addVisit(
+    int patientId,
+    Map<String, dynamic> visit, {
+    bool acknowledgeAllergyWarning = false,
+  }) async => throw AllergyWarningException(
+    'A prescribed medicine matches a recorded allergy',
+    [AllergyWarning('Penicillin V', 'Penicillin', 'severe', 'Skin rash')],
+  );
 
   @override
   Future<FeedbackOverview> getFeedbackOverview({int? doctorId}) async =>
@@ -208,13 +267,14 @@ Future<void> _shot(
   bool wide = false,
   String language = 'en',
   double scroll = 0,
+  Future<void> Function(WidgetTester)? action,
 }) async {
   _size(tester, wide: wide);
   // flutter_test normally draws shadows as black outlines; draw real ones
   // for the pictures, and switch back at the end (the test checks that).
   debugDisableShadows = false;
   try {
-    await _draw(tester, name, role, home, tab, language, scroll);
+    await _draw(tester, name, role, home, tab, language, scroll, action);
   } finally {
     debugDisableShadows = true;
   }
@@ -228,6 +288,7 @@ Future<void> _draw(
   int tab,
   String language,
   double scroll,
+  Future<void> Function(WidgetTester)? action,
 ) async {
   await tester.runAsync(() async {
     await tester.pumpWidget(await _app(role, home, language: language));
@@ -254,6 +315,14 @@ Future<void> _draw(
   if (scroll != 0) {
     await tester.drag(find.byType(Scrollable).last, Offset(0, -scroll));
     await tester.pump(const Duration(milliseconds: 300));
+  }
+  // Extra steps for a picture: tap a tab, open a dialog, fill a form.
+  if (action != null) {
+    await action(tester);
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
   await expectLater(
     find.byType(MaterialApp),
@@ -321,5 +390,99 @@ void main() {
     'admin wide',
     (t) =>
         _shot(t, 'wide_admin_staff', 'admin', const HomeShell(), wide: true),
+  );
+
+  // ---- newer screens (email verification, admin tabs, account changes,
+  // caregiver access, visit form with the allergy warning, booking) ----
+  Future<void> openDialog(WidgetTester t, Widget dialog) async {
+    showDialog<void>(
+      context: t.element(find.byType(Scaffold).first),
+      builder: (_) => dialog,
+    );
+  }
+
+  testWidgets(
+    'verify email',
+    (t) => _shot(t, 'verify_email', 'none',
+        const VerifyEmailScreen(email: 'amina@example.com')),
+  );
+  testWidgets(
+    'admin needs attention',
+    (t) => _shot(t, 'admin_2_appointments_attention', 'admin',
+        const HomeShell(), tab: 2,
+        action: (t) => t.tap(find.text('Needs attention'))),
+  );
+  testWidgets(
+    'patient change email',
+    (t) => _shot(t, 'patient_change_email', 'patient', const HomeShell(),
+        tab: 4, action: (t) => openDialog(t, const ChangeEmailDialog())),
+  );
+  testWidgets(
+    'admin caregiver access',
+    (t) => _shot(t, 'admin_caregiver_access', 'admin', const HomeShell(),
+        tab: 1,
+        action: (t) => openDialog(
+              t,
+              CaregiverAccessDialog(
+                caregiver: CaregiverAccount.fromJson({
+                  'id': 9,
+                  'full_name': 'Omar Siddiqui',
+                  'email': 'omar@example.com',
+                  'phone': '03111234567',
+                  'is_active': true,
+                  'created_at': '2026-11-29T10:00:00+05:00',
+                  'approved_patients': 1,
+                }),
+              ),
+            )),
+  );
+  testWidgets(
+    'book appointment',
+    (t) => _shot(t, 'patient_book_appointment', 'patient',
+        const BookAppointmentScreen(
+          patientId: 7,
+          patientName: 'Amina Siddiqui',
+          initialDoctorId: 4,
+        )),
+  );
+  Widget visitForm() {
+    final record = PatientRecord.fromJson(recordJson());
+    return VisitFormScreen(
+      patientId: 7,
+      patientName: 'Amina Siddiqui',
+      conditions: record.entries[RecordSection.conditions]!,
+      allergies: record.entries[RecordSection.allergies]!,
+    );
+  }
+
+  Future<void> fillVisit(WidgetTester t) async {
+    await t.enterText(find.byType(TextFormField).at(0), 'Throat infection');
+    await t.tap(find.text('Add medicine'));
+    await t.pump(const Duration(milliseconds: 300));
+    final boxes = find.byType(TextFormField);
+    await t.enterText(boxes.at(2), 'Penicillin V');
+    await t.enterText(boxes.at(3), '250 mg');
+    await t.enterText(boxes.at(4), 'Twice a day');
+    await t.pump(const Duration(milliseconds: 300));
+  }
+
+  testWidgets(
+    'doctor visit form',
+    (t) => _shot(t, 'doctor_visit_form', 'doctor', visitForm(),
+        action: fillVisit),
+  );
+  testWidgets(
+    'doctor allergy warning',
+    (t) => _shot(t, 'doctor_allergy_warning', 'doctor', visitForm(),
+        action: (t) async {
+          await fillVisit(t);
+          final save = find.text('Save visit');
+          await t.dragUntilVisible(
+            save,
+            find.byType(Scrollable).first,
+            const Offset(0, -250),
+          );
+          await t.tap(save);
+        }),
   );
 }
