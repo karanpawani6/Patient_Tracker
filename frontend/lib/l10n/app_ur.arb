@@ -547,5 +547,13 @@
   "tabNeedsAttention": "توجہ طلب",
   "todaysAppointments": "آج کی اپائنٹمنٹس",
   "todaysAppointmentsHelp": "آج کی تمام اپائنٹمنٹس، وقت کی ترتیب سے۔ آنے والی بک شدہ اپائنٹمنٹس منسوخ کی جا سکتی ہیں۔",
-  "noAppointmentsToday": "آج کوئی اپائنٹمنٹ نہیں۔"
+  "noAppointmentsToday": "آج کوئی اپائنٹمنٹ نہیں۔",
+  "caregiverAccess": "مریض اور رسائی",
+  "caregiverAccessTitle": "{name} کے مریض",
+  "noCaregiverLinks": "یہ نگہبان کسی مریض کو نہیں سنبھالتا اور اس کی کوئی زیرِ التوا درخواست نہیں۔",
+  "removeAccess": "رسائی ختم کریں",
+  "removeAccessTitle": "نگہبان کی رسائی ختم کریں؟",
+  "removeAccessBody": "{caregiver} اب {patient} ({code}) کا ریکارڈ نہیں کھول سکے گا۔ کچھ بھی حذف نہیں ہوگا، اور نگہبان بعد میں نئی درخواست بھیج سکتا ہے۔",
+  "accessRemoved": "نگہبان کی رسائی ختم کر دی گئی",
+  "srvNoCaregiverLink": "یہ نگہبان لنک اب فعال نہیں۔ براہِ کرم دوبارہ لوڈ کریں۔"
 }

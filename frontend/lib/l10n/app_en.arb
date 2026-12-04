@@ -1448,5 +1448,33 @@
   "tabNeedsAttention": "Needs attention",
   "todaysAppointments": "Today's appointments",
   "todaysAppointmentsHelp": "Every appointment for today, in time order. Booked ones that are still to come can be cancelled.",
-  "noAppointmentsToday": "No appointments today."
+  "noAppointmentsToday": "No appointments today.",
+  "caregiverAccess": "Patients and access",
+  "caregiverAccessTitle": "{name}'s patients",
+  "@caregiverAccessTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noCaregiverLinks": "This caregiver manages no patients and has no waiting requests.",
+  "removeAccess": "Remove access",
+  "removeAccessTitle": "Remove caregiver access?",
+  "removeAccessBody": "{caregiver} will no longer be able to open the record of {patient} ({code}). Nothing is deleted, and the caregiver can send a new request later.",
+  "@removeAccessBody": {
+    "placeholders": {
+      "caregiver": {
+        "type": "String"
+      },
+      "patient": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "accessRemoved": "Caregiver access removed",
+  "srvNoCaregiverLink": "This caregiver link is no longer active. Please reload."
 }

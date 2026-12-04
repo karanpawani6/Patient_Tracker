@@ -37,6 +37,11 @@ Patient and caregiver accounts (Step 8E):
     POST /admin/patients/{id}/archive      archive a whole record (FR-27)
     POST /admin/patients/{id}/restore      bring it back
     GET  /admin/caregivers?q=              caregiver accounts
+    GET  /admin/caregivers/{id}/links      their approved and pending links
+    POST /admin/caregiver-links/{id}/remove   take a caregiver's access away
+                                           (added by request; FR-04 lets
+                                           the patient do it, this lets an
+                                           admin help when they cannot)
     POST /admin/accounts/{id}/password     new password for a patient or
                                            caregiver (phone-only accounts)
 
@@ -66,6 +71,7 @@ from db import DB, DBSession
 from deps import require_roles
 from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
+from routers.caregivers import LINK_SELECT
 from routers.reception import SUMMARY_COLUMNS
 from schedule import (
     CLINIC_TZ,
@@ -83,6 +89,7 @@ from schemas import (
     AppointmentOut,
     ArchivePatientOut,
     CaregiverAccountOut,
+    CaregiverLinkOut,
     DoctorChoice,
     LeaveIn,
     LeaveOut,
@@ -746,6 +753,59 @@ def list_caregivers(
         """,
         {"q": q, "like": like_pattern(q)},
     ).fetchall()
+
+
+@router.get("/caregivers/{user_id}/links", response_model=list[CaregiverLinkOut])
+def caregiver_links(
+    conn: DBSession,
+    user_id: int,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """The patients this caregiver manages (approved) or has asked to
+    manage (pending), so the admin can remove one. Approved first."""
+    found = conn.execute(
+        "SELECT 1 FROM users WHERE id = %s AND role = 'caregiver'", (user_id,)
+    ).fetchone()
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient or caregiver account not found")
+    return conn.execute(
+        LINK_SELECT
+        + """
+        WHERE l.caregiver_id = %s AND l.status IN ('approved', 'pending')
+        ORDER BY l.status = 'approved' DESC, p.full_name
+        """,
+        (user_id,),
+    ).fetchall()
+
+
+@router.post("/caregiver-links/{link_id}/remove", response_model=CaregiverLinkOut)
+def remove_caregiver_link(
+    conn: DBSession,
+    link_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Sets an approved or pending link to 'removed' (never deleted, so
+    the history stays). The caregiver loses access on their next request,
+    because access.py reads the link status every time. Logged against
+    the patient, so it shows in the record's activity history too."""
+    link = conn.execute(
+        """
+        UPDATE caregiver_links SET status = 'removed', responded_at = now()
+        WHERE id = %s AND status IN ('approved', 'pending')
+        RETURNING id
+        """,
+        (link_id,),
+    ).fetchone()
+    if link is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "No approved or pending caregiver link with this id"
+        )
+    row = conn.execute(LINK_SELECT + " WHERE l.id = %s", (link_id,)).fetchone()
+    who = row["caregiver_name"] + (f" ({row['relationship']})" if row["relationship"] else "")
+    log_access(conn, admin["id"], row["patient_id"], "caregiver_link_removed", request,
+               f"{who}, removed by an admin")
+    return row
 
 
 @router.post("/accounts/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)

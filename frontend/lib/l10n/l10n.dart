@@ -66,6 +66,8 @@ class L10n {
       'Please verify your email first. Enter the code we sent to it': () =>
           t.srvVerifyEmailFirst,
       'Your email is verified. You can log in now': () => t.srvEmailVerified,
+      'No approved or pending caregiver link with this id': () =>
+          t.srvNoCaregiverLink,
       'If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes':
           () => t.srvVerifyCodeResent,
       'Appointment not found': () => t.srvAppointmentNotFound,

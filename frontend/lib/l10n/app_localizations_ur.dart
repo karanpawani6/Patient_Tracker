@@ -2050,4 +2050,34 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get noAppointmentsToday => 'آج کوئی اپائنٹمنٹ نہیں۔';
+
+  @override
+  String get caregiverAccess => 'مریض اور رسائی';
+
+  @override
+  String caregiverAccessTitle(String name) {
+    return '$name کے مریض';
+  }
+
+  @override
+  String get noCaregiverLinks =>
+      'یہ نگہبان کسی مریض کو نہیں سنبھالتا اور اس کی کوئی زیرِ التوا درخواست نہیں۔';
+
+  @override
+  String get removeAccess => 'رسائی ختم کریں';
+
+  @override
+  String get removeAccessTitle => 'نگہبان کی رسائی ختم کریں؟';
+
+  @override
+  String removeAccessBody(String caregiver, String patient, String code) {
+    return '$caregiver اب $patient ($code) کا ریکارڈ نہیں کھول سکے گا۔ کچھ بھی حذف نہیں ہوگا، اور نگہبان بعد میں نئی درخواست بھیج سکتا ہے۔';
+  }
+
+  @override
+  String get accessRemoved => 'نگہبان کی رسائی ختم کر دی گئی';
+
+  @override
+  String get srvNoCaregiverLink =>
+      'یہ نگہبان لنک اب فعال نہیں۔ براہِ کرم دوبارہ لوڈ کریں۔';
 }

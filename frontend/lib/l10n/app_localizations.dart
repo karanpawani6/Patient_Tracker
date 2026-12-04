@@ -3395,6 +3395,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No appointments today.'**
   String get noAppointmentsToday;
+
+  /// No description provided for @caregiverAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients and access'**
+  String get caregiverAccess;
+
+  /// No description provided for @caregiverAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s patients'**
+  String caregiverAccessTitle(String name);
+
+  /// No description provided for @noCaregiverLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'This caregiver manages no patients and has no waiting requests.'**
+  String get noCaregiverLinks;
+
+  /// No description provided for @removeAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove access'**
+  String get removeAccess;
+
+  /// No description provided for @removeAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove caregiver access?'**
+  String get removeAccessTitle;
+
+  /// No description provided for @removeAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{caregiver} will no longer be able to open the record of {patient} ({code}). Nothing is deleted, and the caregiver can send a new request later.'**
+  String removeAccessBody(String caregiver, String patient, String code);
+
+  /// No description provided for @accessRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Caregiver access removed'**
+  String get accessRemoved;
+
+  /// No description provided for @srvNoCaregiverLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This caregiver link is no longer active. Please reload.'**
+  String get srvNoCaregiverLink;
 }
 
 class _AppLocalizationsDelegate

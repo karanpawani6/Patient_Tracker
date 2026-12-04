@@ -2082,4 +2082,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAppointmentsToday => 'No appointments today.';
+
+  @override
+  String get caregiverAccess => 'Patients and access';
+
+  @override
+  String caregiverAccessTitle(String name) {
+    return '$name\'s patients';
+  }
+
+  @override
+  String get noCaregiverLinks =>
+      'This caregiver manages no patients and has no waiting requests.';
+
+  @override
+  String get removeAccess => 'Remove access';
+
+  @override
+  String get removeAccessTitle => 'Remove caregiver access?';
+
+  @override
+  String removeAccessBody(String caregiver, String patient, String code) {
+    return '$caregiver will no longer be able to open the record of $patient ($code). Nothing is deleted, and the caregiver can send a new request later.';
+  }
+
+  @override
+  String get accessRemoved => 'Caregiver access removed';
+
+  @override
+  String get srvNoCaregiverLink =>
+      'This caregiver link is no longer active. Please reload.';
 }

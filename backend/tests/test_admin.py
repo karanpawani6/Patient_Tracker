@@ -181,3 +181,41 @@ def test_today_tab_and_admin_cancel(make_user, patient_with_profile, db, capsys)
     capsys.readouterr()
     assert p.post(f"/appointments/{tomorrow}/cancel").status_code == 200
     assert "cancelled by the clinic" not in capsys.readouterr().out
+
+
+def test_admin_removes_caregiver_access(make_user, patient_with_profile, db):
+    admin = make_user("admin")
+    p = patient_with_profile()
+    p2 = patient_with_profile(full_name="Other Patient")
+    cg = make_user("caregiver")
+    lid = cg.post("/caregiver-links", json={"patient_code": p.patient["patient_code"],
+                                            "relationship": "son"}).json()["id"]
+    assert p.patch(f"/caregiver-links/{lid}", json={"status": "approved"}).status_code == 200
+    pending = cg.post("/caregiver-links", json={"patient_code": p2.patient["patient_code"]}).json()["id"]
+    assert cg.get(f"/patients/{p.pid}").status_code == 200
+
+    # only admins
+    for acc in (p, cg):
+        assert acc.get(f"/admin/caregivers/{cg.id}/links").status_code == 403
+        assert acc.post(f"/admin/caregiver-links/{lid}/remove").status_code == 403
+
+    links = admin.get(f"/admin/caregivers/{cg.id}/links").json()
+    assert [(l["id"], l["status"]) for l in links] == [(lid, "approved"), (pending, "pending")]
+    assert admin.get(f"/admin/caregivers/{p.id}/links").status_code == 404   # not a caregiver
+
+    r = admin.post(f"/admin/caregiver-links/{lid}/remove")
+    assert r.status_code == 200 and r.json()["status"] == "removed"
+    # access is gone at once
+    assert cg.get(f"/patients/{p.pid}").status_code == 403
+    # cannot remove twice; a pending request can be removed too
+    assert admin.post(f"/admin/caregiver-links/{lid}/remove").status_code == 404
+    assert admin.post(f"/admin/caregiver-links/{pending}/remove").status_code == 200
+    assert admin.get(f"/admin/caregivers/{cg.id}/links").json() == []
+    # the row stays (removed, not deleted) and the patient's history shows it
+    assert db.execute("SELECT status FROM caregiver_links WHERE id = %s", (lid,)).fetchone()["status"] == "removed"
+    activity = p.get(f"/patients/{p.pid}/activity").json()
+    assert any(a["description"] == "removed caregiver access" and a["user_role"] == "admin"
+               for a in activity)
+    # the caregiver can ask again later
+    again = cg.post("/caregiver-links", json={"patient_code": p.patient["patient_code"]})
+    assert again.status_code == 201

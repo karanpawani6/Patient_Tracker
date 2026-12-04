@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/admin_accounts.dart';
+import '../../models/caregiver_link.dart';
 import '../../services/api_service.dart';
 import '../records/patient_record_view.dart';
 import 'password_dialog.dart';
@@ -96,6 +97,16 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
     if (saved && mounted) {
       _showMessage(context.t.adminPasswordSet(L10n.iso(name)));
     }
+  }
+
+  /// The caregiver's patients, each with "Remove access". Reloads the
+  /// list afterwards, because the patient count may have changed.
+  Future<void> _caregiverAccess(CaregiverAccount c) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => CaregiverAccessDialog(caregiver: c),
+    );
+    if (mounted) _reload();
   }
 
   Future<void> _archive(AdminPatient p) async {
@@ -309,16 +320,156 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
         ].join('\n'),
       ),
       isThreeLine: true,
+      onTap: () => _caregiverAccess(c),
       trailing: PopupMenuButton<String>(
         tooltip: context.t.options,
-        onSelected: (_) => _setPassword(c.id, c.fullName),
+        onSelected: (value) => value == 'access'
+            ? _caregiverAccess(c)
+            : _setPassword(c.id, c.fullName),
         itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'access',
+            child: Text(context.t.caregiverAccess),
+          ),
           PopupMenuItem(
             value: 'password',
             child: Text(context.t.setNewPassword),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Admin: the patients one caregiver manages (approved) or asked to manage
+/// (waiting), each with "Remove access" (added by request; FR-04 lets the
+/// patient remove a caregiver, this lets an admin help when they cannot).
+class CaregiverAccessDialog extends StatefulWidget {
+  final CaregiverAccount caregiver;
+  const CaregiverAccessDialog({super.key, required this.caregiver});
+
+  @override
+  State<CaregiverAccessDialog> createState() => _CaregiverAccessDialogState();
+}
+
+class _CaregiverAccessDialogState extends State<CaregiverAccessDialog> {
+  late Future<List<CaregiverLink>> _future = _load();
+  String? _error;
+
+  Future<List<CaregiverLink>> _load() =>
+      context.read<ApiService>().getCaregiverLinksForAdmin(widget.caregiver.id);
+
+  Future<void> _remove(CaregiverLink link) async {
+    final t = context.t;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.removeAccessTitle),
+        content: Text(
+          t.removeAccessBody(
+            L10n.iso(link.caregiverName),
+            L10n.iso(link.patientName ?? link.patientCode),
+            L10n.iso(link.patientCode),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.keepIt),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.removeAccess),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<ApiService>().removeCaregiverLinkAsAdmin(link.id);
+      messenger.showSnackBar(SnackBar(content: Text(t.accessRemoved)));
+      _error = null;
+    } on ApiException catch (e) {
+      _error = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _future = _load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(t.caregiverAccessTitle(L10n.iso(widget.caregiver.fullName))),
+      content: SizedBox(
+        width: 460,
+        child: FutureBuilder<List<CaregiverLink>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError) return Text(snapshot.error.toString());
+            final links = snapshot.data!;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                if (links.isEmpty) Text(t.noCaregiverLinks),
+                for (final link in links)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      link.isApproved
+                          ? Icons.verified_user_outlined
+                          : Icons.hourglass_top,
+                      color: link.isApproved
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outline,
+                    ),
+                    title: Text(
+                      '${L10n.iso(link.patientName ?? '')} · '
+                      '${L10n.iso(link.patientCode)}',
+                    ),
+                    subtitle: Text(
+                      [
+                        link.isApproved ? t.linkApproved : t.linkPending,
+                        if (link.relationship != null &&
+                            link.relationship!.isNotEmpty)
+                          L10n.iso(link.relationship),
+                      ].join(' · '),
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => _remove(link),
+                      child: Text(t.removeAccess),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.close),
+        ),
+      ],
     );
   }
 }

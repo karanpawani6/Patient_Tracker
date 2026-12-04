@@ -772,6 +772,20 @@ class ApiService {
   Future<void> restorePatient(int patientId) =>
       _send('POST', '/admin/patients/$patientId/restore');
 
+  /// GET /admin/caregivers/{id}/links: a caregiver's approved and pending
+  /// links (the patients they manage or asked to manage).
+  Future<List<CaregiverLink>> getCaregiverLinksForAdmin(int caregiverId) async {
+    final data = await _send('GET', '/admin/caregivers/$caregiverId/links');
+    return [
+      for (final l in data as List)
+        CaregiverLink.fromJson(l as Map<String, dynamic>),
+    ];
+  }
+
+  /// POST /admin/caregiver-links/{id}/remove: the admin takes the access away.
+  Future<void> removeCaregiverLinkAsAdmin(int linkId) =>
+      _send('POST', '/admin/caregiver-links/$linkId/remove');
+
   /// GET /admin/caregivers: caregiver accounts.
   Future<List<CaregiverAccount>> getCaregiverAccounts({
     String query = '',
