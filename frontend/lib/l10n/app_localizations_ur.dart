@@ -713,6 +713,9 @@ class AppLocalizationsUr extends AppLocalizations {
       'change_email': 'نے لاگ اِن ای میل تبدیل کی',
       'change_phone': 'نے لاگ اِن فون نمبر تبدیل کیا',
       'set_account_email': 'نے اکاؤنٹ کے لیے نئی لاگ اِن ای میل مقرر کی',
+      'edit_caregiver': 'نے نگہبان کے اکاؤنٹ میں ترمیم کی',
+      'deactivate_caregiver': 'نے نگہبان کا اکاؤنٹ غیر فعال کیا',
+      'activate_caregiver': 'نے نگہبان کا اکاؤنٹ فعال کیا',
       'other': 'نے کچھ کیا',
     });
     return '$_temp0';
@@ -2147,4 +2150,17 @@ class AppLocalizationsUr extends AppLocalizations {
   String srvChangeCodeSent(String email) {
     return 'ہم نے $email پر 6 ہندسوں کا کوڈ بھیج دیا ہے۔ یہ 10 منٹ تک کارآمد ہے۔';
   }
+
+  @override
+  String caregiverSaved(String name) {
+    return '$name کی تفصیلات محفوظ ہو گئیں';
+  }
+
+  @override
+  String get caregiverDeactivateNote =>
+      'ان کے مریضوں سے لنک باقی رہیں گے، لیکن اکاؤنٹ غیر فعال ہونے تک استعمال نہیں ہو سکیں گے۔';
+
+  @override
+  String get srvNeedsPhone =>
+      'یہ اکاؤنٹ فون سے لاگ اِن ہوتا ہے، اس لیے اسے فون نمبر کی ضرورت ہے۔';
 }

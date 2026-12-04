@@ -72,6 +72,9 @@ DESCRIPTIONS = {
     "change_email": "changed the login email",
     "change_phone": "changed the login phone number",
     "set_account_email": "set a new login email for the account",
+    "edit_caregiver": "edited a caregiver account",
+    "deactivate_caregiver": "deactivated a caregiver account",
+    "activate_caregiver": "activated a caregiver account",
 }
 
 
@@ -96,7 +99,7 @@ def kind(action: str) -> str:
     if action.startswith(("view_", "search_")):
         return "view"
     # Before the prefix loop: "create_staff" is an admin action, not "create".
-    if action.endswith(("_staff", "_doctor_hours", "_doctor_leave")) or action in ("set_staff_password", "set_account_password"):
+    if action.endswith(("_staff", "_caregiver", "_doctor_hours", "_doctor_leave")) or action in ("set_staff_password", "set_account_password"):
         return "admin"
     if action in ("register_walk_in", "book_appointment", "rate_visit"):
         return "create"

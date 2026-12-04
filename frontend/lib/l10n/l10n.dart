@@ -69,6 +69,8 @@ class L10n {
       'No approved or pending caregiver link with this id': () =>
           t.srvNoCaregiverLink,
       'Your current password is wrong': () => t.srvWrongCurrentPassword,
+      'This account logs in with its phone, so it needs a phone number': () =>
+          t.srvNeedsPhone,
       'This is already your email': () => t.srvAlreadyYourEmail,
       'This is already your phone number': () => t.srvAlreadyYourPhone,
       'Please wait a minute before asking for a new code': () =>

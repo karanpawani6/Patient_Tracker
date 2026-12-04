@@ -67,6 +67,14 @@ class AdminSetEmail(BaseModel):
     email: EmailStr
 
 
+class CaregiverUpdate(BaseModel):
+    """What an admin can correct on a caregiver account. The login email
+    has its own endpoint (/admin/accounts/{id}/email), like the password."""
+
+    full_name: str = Field(min_length=2, max_length=100)
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+
+
 class UserOut(BaseModel):
     id: int
     full_name: str

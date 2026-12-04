@@ -713,6 +713,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'change_email': 'changed the login email',
       'change_phone': 'changed the login phone number',
       'set_account_email': 'set a new login email for the account',
+      'edit_caregiver': 'edited a caregiver account',
+      'deactivate_caregiver': 'deactivated a caregiver account',
+      'activate_caregiver': 'activated a caregiver account',
       'other': 'did something',
     });
     return '$_temp0';
@@ -2180,4 +2183,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String srvChangeCodeSent(String email) {
     return 'We have sent a 6-digit code to $email. It is valid for 10 minutes.';
   }
+
+  @override
+  String caregiverSaved(String name) {
+    return '$name\'s details were saved';
+  }
+
+  @override
+  String get caregiverDeactivateNote =>
+      'Their patient links stay, but cannot be used while the account is deactivated.';
+
+  @override
+  String get srvNeedsPhone =>
+      'This account logs in with its phone, so it needs a phone number.';
 }

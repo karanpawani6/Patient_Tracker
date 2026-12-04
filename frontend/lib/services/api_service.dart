@@ -822,6 +822,22 @@ class ApiService {
   Future<void> removeCaregiverLinkAsAdmin(int linkId) =>
       _send('POST', '/admin/caregiver-links/$linkId/remove');
 
+  /// PUT /admin/caregivers/{id}: the admin corrects name and phone.
+  Future<void> updateCaregiver(
+    int caregiverId, {
+    required String fullName,
+    String? phone,
+  }) => _send('PUT', '/admin/caregivers/$caregiverId', {
+    'full_name': fullName,
+    'phone': phone,
+  });
+
+  /// POST /admin/caregivers/{id}/deactivate or /activate.
+  Future<void> setCaregiverActive(int caregiverId, bool active) => _send(
+    'POST',
+    '/admin/caregivers/$caregiverId/${active ? 'activate' : 'deactivate'}',
+  );
+
   /// GET /admin/caregivers: caregiver accounts.
   Future<List<CaregiverAccount>> getCaregiverAccounts({
     String query = '',

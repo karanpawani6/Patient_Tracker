@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from conftest import PASSWORD, login, unique_email
+from conftest import PASSWORD, login, unique_email, unique_phone
 from test_care import KHI, book, slot
 
 
@@ -219,3 +219,50 @@ def test_admin_removes_caregiver_access(make_user, patient_with_profile, db):
     # the caregiver can ask again later
     again = cg.post("/caregiver-links", json={"patient_code": p.patient["patient_code"]})
     assert again.status_code == 201
+
+
+def test_admin_edits_and_deactivates_caregiver(client, make_user, patient_with_profile, db):
+    admin = make_user("admin")
+    cg = make_user("caregiver", name="Omar Typo")
+    p = patient_with_profile()
+    lid = cg.post("/caregiver-links", json={"patient_code": p.patient["patient_code"]}).json()["id"]
+    p.patch(f"/caregiver-links/{lid}", json={"status": "approved"})
+    other = make_user("patient")
+    phone = unique_phone()
+
+    # only admins; only caregiver accounts
+    assert cg.put(f"/admin/caregivers/{cg.id}", json={"full_name": "X Y"}).status_code == 403
+    assert admin.put(f"/admin/caregivers/{other.id}", json={"full_name": "X Y"}).status_code == 404
+
+    r = admin.put(f"/admin/caregivers/{cg.id}", json={"full_name": "Omar Khan", "phone": phone})
+    assert r.status_code == 200 and r.json()["full_name"] == "Omar Khan" and r.json()["phone"] == phone
+    assert cg.get("/auth/me").json()["full_name"] == "Omar Khan"
+    assert login(client, phone).id == cg.id
+    # a phone that is taken is refused
+    p.post("/auth/me/change-phone", json={"new_phone": unique_phone(), "password": PASSWORD})
+    taken = p.get("/auth/me").json()["phone"]
+    assert admin.put(f"/admin/caregivers/{cg.id}", json={"full_name": "Omar Khan", "phone": taken}).status_code == 409
+    logged = db.execute("SELECT details FROM access_logs WHERE action = 'edit_caregiver' "
+                        "AND user_id = %s ORDER BY id DESC LIMIT 1", (admin.id,)).fetchone()
+    assert "Omar Typo → Omar Khan" in logged["details"]
+
+    # deactivate: logged out at once, cannot log in, cannot open the patient
+    r = admin.post(f"/admin/caregivers/{cg.id}/deactivate")
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    assert cg.get("/auth/me").status_code == 401
+    assert client.post("/auth/login", json={"identifier": phone, "password": PASSWORD}).status_code == 403
+    # activate: back in, and the approved link works again
+    assert admin.post(f"/admin/caregivers/{cg.id}/activate").json()["is_active"] is True
+    again = login(client, phone)
+    assert again.get(f"/patients/{p.pid}").status_code == 200
+    assert admin.post(f"/admin/caregivers/{p.id}/deactivate").status_code == 404
+
+
+def test_phone_only_caregiver_keeps_a_phone(client, make_user):
+    admin = make_user("admin")
+    phone = unique_phone()
+    r = client.post("/auth/register", json={"full_name": "Phone Only", "phone": phone,
+                                            "password": PASSWORD, "role": "caregiver"})
+    cid = r.json()["id"]
+    bad = admin.put(f"/admin/caregivers/{cid}", json={"full_name": "Phone Only", "phone": None})
+    assert bad.status_code == 400

@@ -37,6 +37,8 @@ Patient and caregiver accounts (Step 8E):
     POST /admin/patients/{id}/archive      archive a whole record (FR-27)
     POST /admin/patients/{id}/restore      bring it back
     GET  /admin/caregivers?q=              caregiver accounts
+    PUT  /admin/caregivers/{id}            correct name and phone
+    POST /admin/caregivers/{id}/deactivate turn login off (and /activate)
     GET  /admin/caregivers/{id}/links      their approved and pending links
     POST /admin/caregiver-links/{id}/remove   take a caregiver's access away
                                            (added by request; FR-04 lets
@@ -94,6 +96,7 @@ from schemas import (
     ArchivePatientOut,
     CaregiverAccountOut,
     CaregiverLinkOut,
+    CaregiverUpdate,
     DoctorChoice,
     LeaveIn,
     LeaveOut,
@@ -734,22 +737,34 @@ def restore_patient(
     return load_admin_patient(conn, patient_id)
 
 
+CAREGIVER_SELECT = """
+    SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
+           (SELECT count(*) FROM caregiver_links l
+            WHERE l.caregiver_id = u.id AND l.status = 'approved')::int
+               AS approved_patients
+    FROM users u
+    WHERE u.role = 'caregiver'
+"""
+
+
+def load_caregiver(conn: DB, user_id: int) -> dict:
+    row = conn.execute(CAREGIVER_SELECT + " AND u.id = %s", (user_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient or caregiver account not found")
+    return row
+
+
 @router.get("/caregivers", response_model=list[CaregiverAccountOut])
 def list_caregivers(
     conn: DBSession,
     q: str = Query("", max_length=100),
     admin: dict = Depends(require_roles("admin")),
 ):
-    """Caregiver accounts, so the admin can find one to set a new password."""
+    """Caregiver accounts, so the admin can find one to edit, deactivate,
+    set a new password or email, or remove from a patient."""
     q = q.strip()
     return conn.execute(
-        """
-        SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
-               (SELECT count(*) FROM caregiver_links l
-                WHERE l.caregiver_id = u.id AND l.status = 'approved')::int
-                   AS approved_patients
-        FROM users u
-        WHERE u.role = 'caregiver'
+        CAREGIVER_SELECT + """
           AND (%(q)s = '' OR u.full_name ILIKE %(like)s OR u.email ILIKE %(like)s
                OR u.phone ILIKE %(like)s)
         ORDER BY u.full_name
@@ -757,6 +772,71 @@ def list_caregivers(
         """,
         {"q": q, "like": like_pattern(q)},
     ).fetchall()
+
+
+@router.put("/caregivers/{user_id}", response_model=CaregiverAccountOut)
+def update_caregiver(
+    conn: DBSession,
+    user_id: int,
+    data: CaregiverUpdate,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Corrects a caregiver's name and phone (added by request; FR-23 only
+    covers staff). An account keeps an email or a phone to log in with."""
+    old = load_caregiver(conn, user_id)
+    if data.phone is None and old["email"] is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This account logs in with its phone, so it needs a phone number",
+        )
+    try:
+        conn.execute(
+            "UPDATE users SET full_name = %s, phone = %s WHERE id = %s",
+            (data.full_name.strip(), data.phone, user_id),
+        )
+    except errors.UniqueViolation:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "An account with this email or phone already exists"
+        )
+    log_access(conn, admin["id"], None, "edit_caregiver", request,
+               f"{old['full_name']}: "
+               f"{describe_changes(old, data.model_dump()) or 'no changes'}")
+    return load_caregiver(conn, user_id)
+
+
+def set_caregiver_active(
+    conn: DB, admin: dict, user_id: int, active: bool, request: Request
+) -> dict:
+    """Like staff (FR-23): login off or on, nothing deleted. A deactivated
+    caregiver is logged out on their next request (get_current_user), and
+    their patient links stay but cannot be used while they cannot log in."""
+    caregiver = load_caregiver(conn, user_id)
+    conn.execute("UPDATE users SET is_active = %s WHERE id = %s", (active, user_id))
+    log_access(conn, admin["id"], None,
+               "activate_caregiver" if active else "deactivate_caregiver", request,
+               caregiver["full_name"])
+    return load_caregiver(conn, user_id)
+
+
+@router.post("/caregivers/{user_id}/deactivate", response_model=CaregiverAccountOut)
+def deactivate_caregiver(
+    conn: DBSession,
+    user_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    return set_caregiver_active(conn, admin, user_id, False, request)
+
+
+@router.post("/caregivers/{user_id}/activate", response_model=CaregiverAccountOut)
+def activate_caregiver(
+    conn: DBSession,
+    user_id: int,
+    request: Request,
+    admin: dict = Depends(require_roles("admin")),
+):
+    return set_caregiver_active(conn, admin, user_id, True, request)
 
 
 @router.get("/caregivers/{user_id}/links", response_model=list[CaregiverLinkOut])

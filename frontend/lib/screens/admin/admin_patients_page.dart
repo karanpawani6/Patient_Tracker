@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../models/admin_accounts.dart';
 import '../../models/caregiver_link.dart';
 import '../../services/api_service.dart';
+import '../../utils/validators.dart';
 import '../records/patient_record_view.dart';
 import 'password_dialog.dart';
 import '../account/change_login_dialogs.dart';
@@ -107,6 +108,58 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
       context: context,
       builder: (_) => CaregiverAccessDialog(caregiver: c),
     );
+    if (mounted) _reload();
+  }
+
+  /// The admin corrects a caregiver's name and phone.
+  Future<void> _editCaregiver(CaregiverAccount c) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => CaregiverEditDialog(caregiver: c),
+    );
+    if (saved == true && mounted) _reload();
+  }
+
+  /// Like staff: login off (nothing deleted) or on again, after confirming.
+  Future<void> _setCaregiverActive(CaregiverAccount c) async {
+    final deactivate = c.isActive;
+    final name = L10n.iso(c.fullName);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          deactivate
+              ? context.t.deactivateTitle(name)
+              : context.t.activateTitle(name),
+        ),
+        content: Text(
+          deactivate
+              ? '${context.t.deactivateBody(name)}\n\n'
+                    '${context.t.caregiverDeactivateNote}'
+              : context.t.activateBody(name),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.t.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(deactivate ? context.t.deactivate : context.t.activate),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final done = deactivate
+        ? context.t.isDeactivated(name)
+        : context.t.isActiveAgain(name);
+    try {
+      await context.read<ApiService>().setCaregiverActive(c.id, !deactivate);
+      _showMessage(done);
+    } on ApiException catch (e) {
+      _showMessage(e.message);
+    }
     if (mounted) _reload();
   }
 
@@ -346,10 +399,13 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
         tooltip: context.t.options,
         onSelected: (value) => switch (value) {
           'access' => _caregiverAccess(c),
+          'edit' => _editCaregiver(c),
+          'active' => _setCaregiverActive(c),
           'email' => _setEmail(c.id, c.fullName, c.email),
           _ => _setPassword(c.id, c.fullName),
         },
         itemBuilder: (_) => [
+          PopupMenuItem(value: 'edit', child: Text(context.t.editDetails)),
           PopupMenuItem(
             value: 'access',
             child: Text(context.t.caregiverAccess),
@@ -361,6 +417,10 @@ class _AdminPatientsPageState extends State<AdminPatientsPage> {
           PopupMenuItem(
             value: 'email',
             child: Text(context.t.changeLoginEmail),
+          ),
+          PopupMenuItem(
+            value: 'active',
+            child: Text(c.isActive ? context.t.deactivate : context.t.activate),
           ),
         ],
       ),
@@ -496,6 +556,112 @@ class _CaregiverAccessDialogState extends State<CaregiverAccessDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(t.close),
         ),
+      ],
+    );
+  }
+}
+
+/// Admin: correct a caregiver's name and phone (added by request). The
+/// login email and password have their own menu items. Pops true if saved.
+class CaregiverEditDialog extends StatefulWidget {
+  final CaregiverAccount caregiver;
+  const CaregiverEditDialog({super.key, required this.caregiver});
+
+  @override
+  State<CaregiverEditDialog> createState() => _CaregiverEditDialogState();
+}
+
+class _CaregiverEditDialogState extends State<CaregiverEditDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.caregiver.fullName);
+  late final _phone = TextEditingController(text: widget.caregiver.phone);
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final phone = Validators.normalizePhone(_phone.text);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final done = context.t.caregiverSaved(L10n.iso(_name.text.trim()));
+    try {
+      await context.read<ApiService>().updateCaregiver(
+        widget.caregiver.id,
+        fullName: _name.text.trim(),
+        phone: phone.isEmpty ? null : phone,
+      );
+      navigator.pop(true);
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return AlertDialog(
+      title: Text(t.editDetails),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+              ],
+              TextFormField(
+                controller: _name,
+                decoration: InputDecoration(
+                  labelText: t.fullName,
+                  border: const OutlineInputBorder(),
+                ),
+                validator: Validators.fullName,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phone,
+                decoration: InputDecoration(
+                  labelText: t.phoneNumber,
+                  hintText: '03001234567',
+                  border: const OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.phone,
+                validator: Validators.phone,
+                onFieldSubmitted: (_) => _save(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: Text(t.cancel),
+        ),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(t.save)),
       ],
     );
   }
