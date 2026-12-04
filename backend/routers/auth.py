@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from psycopg import errors
 
 from access import log_access
-from db import DBSession
+from db import DB, DBSession
 from deps import get_current_user
 from mailer import send_email
 from schemas import (
@@ -12,9 +12,11 @@ from schemas import (
     LoginRequest,
     PreferencesIn,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     TokenResponse,
     UserOut,
+    VerifyEmailRequest,
 )
 from security import create_access_token, hash_password, verify_password
 
@@ -28,16 +30,27 @@ RESET_CODE_MINUTES = 15     # a code works for this long
 RESET_MAX_ATTEMPTS = 5      # wrong codes before it stops working
 RESET_RESEND_SECONDS = 60   # at most one new code per minute
 
+# Email verification on signup
+VERIFY_CODE_MINUTES = 10
+VERIFY_MAX_ATTEMPTS = 5
+VERIFY_RESEND_SECONDS = 60
+
+# The app looks for this exact text to open the "enter your code" screen.
+NOT_VERIFIED = "Please verify your email first. Enter the code we sent to it"
+
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterRequest, conn: DBSession):
+def register(data: RegisterRequest, conn: DBSession, background: BackgroundTasks):
+    """FR-01. With an email, the account starts unverified and a 6-digit
+    code is emailed; login works only after POST /auth/verify-email.
+    A phone-only account is usable at once (there is no SMS service)."""
     try:
         user = conn.execute(
             """
-            INSERT INTO users (full_name, email, phone, password_hash, role)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO users (full_name, email, phone, password_hash, role, email_verified)
+            VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING id, full_name, email, phone, role,
-                      preferred_language, text_scale, created_at
+                      preferred_language, text_scale, created_at, email_verified
             """,
             (
                 data.full_name.strip(),
@@ -45,6 +58,7 @@ def register(data: RegisterRequest, conn: DBSession):
                 data.phone,
                 hash_password(data.password),
                 data.role,
+                data.email is None,
             ),
         ).fetchone()
     except errors.UniqueViolation:
@@ -52,6 +66,8 @@ def register(data: RegisterRequest, conn: DBSession):
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email or phone already exists",
         )
+    if data.email:
+        send_verification_code(conn, user, background)
     return user
 
 
@@ -61,7 +77,7 @@ def login(data: LoginRequest, conn: DBSession):
     user = conn.execute(
         """
         SELECT id, full_name, email, phone, role, password_hash, is_active,
-               locked_until > now() AS is_locked,
+               locked_until > now() AS is_locked, email_verified,
                preferred_language, text_scale, created_at
         FROM users
         WHERE lower(email) = lower(%s) OR phone = %s
@@ -110,6 +126,11 @@ def login(data: LoginRequest, conn: DBSession):
                 f"Too many failed attempts. Account locked for {LOCK_MINUTES} minutes.",
             )
         raise invalid
+
+    # Checked only after the password, so this says nothing to someone who
+    # does not know it.
+    if not user["email_verified"]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_VERIFIED)
 
     conn.execute(
         "UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = %s",
@@ -251,7 +272,8 @@ def reset_password(conn: DBSession, data: ResetPasswordRequest, request: Request
     conn.execute(
         """
         UPDATE users
-        SET password_hash = %s, failed_login_attempts = 0, locked_until = NULL
+        SET password_hash = %s, failed_login_attempts = 0, locked_until = NULL,
+            email_verified = TRUE  -- the code came by email, so it is theirs
         WHERE id = %s
         """,
         (hash_password(data.new_password), reset["user_id"]),
@@ -259,3 +281,108 @@ def reset_password(conn: DBSession, data: ResetPasswordRequest, request: Request
     conn.execute("UPDATE password_resets SET used_at = now() WHERE id = %s", (reset["id"],))
     log_access(conn, reset["user_id"], None, "password_reset", request)
     return {"message": "Your password has been changed. You can log in now."}
+
+
+# ---------------- email verification on signup ----------------
+# Not in the SRS; added by request. Works like "forgot password": a 6-digit
+# code, only its hash stored, 10 minutes, 5 wrong tries, one per minute.
+
+RESEND_REPLY = {
+    "message": "If this email is waiting for verification, we have sent a "
+               "new 6-digit code to it. It is valid for 10 minutes."
+}
+
+
+def send_verification_code(conn: DB, user: dict, background: BackgroundTasks) -> bool:
+    """Makes a new code for an unverified user and emails it after the
+    reply. False (nothing sent) if a code was sent less than a minute ago."""
+    recent = conn.execute(
+        """
+        SELECT 1 FROM email_verifications
+        WHERE user_id = %s
+          AND created_at > now() - make_interval(secs => %s)
+        """,
+        (user["id"], VERIFY_RESEND_SECONDS),
+    ).fetchone()
+    if recent:
+        return False
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    # Only the newest code works.
+    conn.execute(
+        "UPDATE email_verifications SET used_at = now() WHERE user_id = %s AND used_at IS NULL",
+        (user["id"],),
+    )
+    conn.execute(
+        """
+        INSERT INTO email_verifications (user_id, code_hash, expires_at)
+        VALUES (%s, %s, now() + make_interval(mins => %s))
+        """,
+        (user["id"], hash_password(code), VERIFY_CODE_MINUTES),
+    )
+    background.add_task(
+        send_email,
+        user["email"],
+        "Your Patient Tracker verification code",
+        f"Hello {user['full_name']},\n\n"
+        f"Welcome to Patient Tracker. Your code to verify your email is: {code}\n\n"
+        f"It is valid for {VERIFY_CODE_MINUTES} minutes. If you did not create "
+        f"an account, ignore this email.\n\n"
+        f"Patient Tracker",
+    )
+    return True
+
+
+@router.post("/verify-email")
+def verify_email(conn: DBSession, data: VerifyEmailRequest):
+    """Checks the signup code. After this the account can log in."""
+    invalid = HTTPException(
+        status.HTTP_400_BAD_REQUEST,
+        "The code is wrong or has expired. Request a new code.",
+    )
+    row = conn.execute(
+        """
+        SELECT v.id, v.user_id, v.code_hash, v.attempts
+        FROM email_verifications v
+        JOIN users u ON u.id = v.user_id
+        WHERE lower(u.email) = lower(%s) AND NOT u.email_verified
+          AND v.used_at IS NULL AND v.expires_at > now()
+        ORDER BY v.created_at DESC
+        LIMIT 1
+        """,
+        (data.email,),
+    ).fetchone()
+    if row is None or row["attempts"] >= VERIFY_MAX_ATTEMPTS:
+        raise invalid
+
+    if not verify_password(data.code, row["code_hash"]):
+        conn.execute(
+            "UPDATE email_verifications SET attempts = attempts + 1 WHERE id = %s",
+            (row["id"],),
+        )
+        conn.commit()  # keep the count; get_db rolls back on raise
+        raise invalid
+
+    conn.execute("UPDATE users SET email_verified = TRUE WHERE id = %s", (row["user_id"],))
+    conn.execute("UPDATE email_verifications SET used_at = now() WHERE id = %s", (row["id"],))
+    return {"message": "Your email is verified. You can log in now."}
+
+
+@router.post("/resend-verification")
+def resend_verification(
+    conn: DBSession,
+    data: ResendVerificationRequest,
+    background: BackgroundTasks,
+):
+    """A new code (the old one stops working). Same reply whether or not
+    the email is registered or already verified."""
+    user = conn.execute(
+        """
+        SELECT id, full_name, email FROM users
+        WHERE lower(email) = lower(%s) AND NOT email_verified AND is_active
+        """,
+        (data.email,),
+    ).fetchone()
+    if user is not None:
+        send_verification_code(conn, user, background)
+    return RESEND_REPLY

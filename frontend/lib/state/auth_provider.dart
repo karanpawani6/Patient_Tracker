@@ -88,21 +88,26 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Creates the account, then logs straight in with the same details.
-  Future<void> register({
+  /// Returns false when the account was made with an email: it must be
+  /// verified with the emailed code first (the caller opens that screen),
+  /// so nobody is logged in yet.
+  Future<bool> register({
     required String fullName,
     String? email,
     String? phone,
     required String password,
     required String role,
   }) async {
-    await _api.register(
+    final user = await _api.register(
       fullName: fullName,
       email: email,
       phone: phone,
       password: password,
       role: role,
     );
+    if (!user.emailVerified) return false;
     await login(email ?? phone!, password);
+    return true;
   }
 
   /// Logs out: forget the token everywhere and show the login screen.

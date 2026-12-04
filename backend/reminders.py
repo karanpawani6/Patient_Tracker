@@ -40,12 +40,11 @@ from schedule import clock
 CLINIC_TZ = ZoneInfo("Asia/Karachi")
 CHECK_SECONDS = int(os.getenv("REMINDER_CHECK_SECONDS", "300"))
 
-# What every claim returns: the appointment, and everyone to email (the
-# patient's account email, else the profile email, and every approved
-# caregiver), duplicates removed.
-RETURNING = """
-    RETURNING a.id, a.start_time, a.reason,
-              p.full_name AS patient_name, du.full_name AS doctor_name,
+# Everyone to tell about a patient's appointment (`p` is the patients row):
+# the patient's account email, else the profile email, and every approved
+# caregiver, duplicates removed. Also used when an admin cancels a booking
+# (routers/appointments.py).
+PATIENT_EMAILS = """
               ARRAY(
                   SELECT DISTINCT email FROM (
                       SELECT COALESCE(
@@ -60,7 +59,14 @@ RETURNING = """
                         AND cu.is_active
                   ) emails
                   WHERE email IS NOT NULL
-              ) AS emails
+              )
+"""
+
+# What every claim returns: the appointment, and everyone to email.
+RETURNING = """
+    RETURNING a.id, a.start_time, a.reason,
+              p.full_name AS patient_name, du.full_name AS doctor_name,
+""" + PATIENT_EMAILS + """ AS emails
 """
 
 CLAIM_2H = """
@@ -90,7 +96,7 @@ CLAIM_24H = """
 """ + RETURNING
 
 
-def _when(moment: datetime) -> str:
+def when_text(moment: datetime) -> str:
     """'Mon 30 Nov 2026 at 10:30 AM' in clinic time."""
     local = moment.astimezone(CLINIC_TZ)
     return f"{local:%a} {local.day} {local:%b %Y} at {clock(local)}"
@@ -106,7 +112,7 @@ def claim_due_reminders(conn: DB) -> list[dict]:
 
 
 def reminder_text(appt: dict) -> tuple[str, str]:
-    when = _when(appt["start_time"])
+    when = when_text(appt["start_time"])
     if appt["kind"] == "2h":
         subject = f"Reminder: appointment in about 2 hours ({when})"
         lead = "in about 2 hours"

@@ -21,11 +21,15 @@ Affected appointments (FR-24 as the developer means it, Step 8D): patients
 choose their doctor themselves; the admin only steps in when a booked
 doctor becomes unavailable.
 
+    GET  /admin/appointments/today                  every appointment today, in
+                                                    time order ("Today" tab)
     GET  /admin/appointments/affected               upcoming bookings the doctor
                                                     can no longer keep
+                                                    ("Needs attention" tab)
     GET  /admin/appointments/{id}/alternatives      doctors free at that time
     POST /admin/appointments/{id}/move              give it to another doctor
-    (cancelling uses POST /appointments/{id}/cancel, which admins may call)
+    (cancelling uses POST /appointments/{id}/cancel, which admins may call;
+    it frees the slot and emails the patient)
 
 Patient and caregiver accounts (Step 8E):
 
@@ -52,6 +56,8 @@ Every change is written to access_logs, so the admin log viewer (FR-26)
 shows who changed what.
 """
 
+from datetime import datetime, time, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from psycopg import errors
 
@@ -62,6 +68,7 @@ from routers.activity import describe_log, kind
 from routers.appointments import APPOINTMENT_SELECT
 from routers.reception import SUMMARY_COLUMNS
 from schedule import (
+    CLINIC_TZ,
     WEEKDAYS,
     clinic_today,
     clock,
@@ -450,6 +457,25 @@ AFFECTED_REASON = """
         ) THEN 'Outside the doctor''s working hours'
     END
 """
+
+
+@router.get("/appointments/today", response_model=list[AppointmentOut])
+def todays_appointments(
+    conn: DBSession,
+    admin: dict = Depends(require_roles("admin")),
+):
+    """Every appointment of today (clinic time), any status, in time order,
+    so the admin sees the whole day. Booked ones still to come can be
+    cancelled. Not logged: it is a list like the doctor's day."""
+    start = datetime.combine(clinic_today(), time(0, 0), CLINIC_TZ)
+    return conn.execute(
+        APPOINTMENT_SELECT
+        + """
+        WHERE a.start_time >= %s AND a.start_time < %s
+        ORDER BY a.start_time, du.full_name
+        """,
+        (start, start + timedelta(days=1)),
+    ).fetchall()
 
 
 @router.get("/appointments/affected", response_model=list[AffectedAppointmentOut])

@@ -119,6 +119,9 @@ def make_user(client, db):
                 "full_name": name, "email": email, "password": PASSWORD, "role": role,
             })
             assert r.status_code == 201, r.text
+            # Skip the emailed code (tested in test_auth.py) so tests can log in.
+            db.execute("UPDATE users SET email_verified = TRUE WHERE id = %s",
+                       (r.json()["id"],))
         else:
             row = db.execute(
                 "INSERT INTO users (full_name, email, password_hash, role) "

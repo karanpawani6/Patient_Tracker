@@ -20,12 +20,14 @@ admin. Doctors see their own day.
 
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from psycopg import errors
 
 from access import log_access, open_patient_record
 from db import DB, DBSession
 from deps import get_current_user, require_roles
+from mailer import send_email
+from reminders import PATIENT_EMAILS, when_text
 from schedule import (
     BOOK_AHEAD_DAYS,
     CLINIC_TZ,
@@ -237,10 +239,17 @@ def cancel_appointment(
     conn: DBSession,
     appointment_id: int,
     request: Request,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
 ):
     """FR-18. Only an upcoming, booked appointment can be cancelled. The row
-    stays (status 'cancelled'), and the slot becomes free again."""
+    stays (status 'cancelled'), and the slot becomes free again (the
+    no-double-booking rule ignores cancelled rows).
+
+    When an admin cancels, the patient did not do it themselves, so they
+    and their approved caregivers are told by email. The in-app banner and
+    the phone's reminders drop the appointment by themselves, because they
+    only show booked ones."""
     appt = conn.execute(
         APPOINTMENT_SELECT + " WHERE a.id = %s", (appointment_id,)
     ).fetchone()
@@ -263,7 +272,34 @@ def cancel_appointment(
 
     log_access(conn, user["id"], appt["patient_id"], "cancel_appointment", request,
                f"{show_time(appt['start_time'])} with Dr. {appt['doctor_name']}")
+
+    if user["role"] == "admin":
+        emails = conn.execute(
+            "SELECT " + PATIENT_EMAILS + " AS emails FROM patients p WHERE p.id = %s",
+            (appt["patient_id"],),
+        ).fetchone()["emails"]
+        when = when_text(appt["start_time"])
+        for email in emails:
+            background.add_task(
+                notify_cancelled, email,
+                "Your appointment has been cancelled",
+                f"Hello,\n\n"
+                f"The appointment of {appt['patient_name']} with Dr. "
+                f"{appt['doctor_name']} on {when} (Pakistan time) has been "
+                f"cancelled by the clinic.\n\n"
+                f"Please book a new time in Patient Tracker, or contact the "
+                f"reception.\n\nPatient Tracker",
+            )
+
     return conn.execute(APPOINTMENT_SELECT + " WHERE a.id = %s", (appointment_id,)).fetchone()
+
+
+def notify_cancelled(to: str, subject: str, body: str) -> None:
+    """Runs after the reply. A failed email must not undo the cancel."""
+    try:
+        send_email(to, subject, body)
+    except Exception as e:
+        print(f"Cancellation email to {to} failed: {e}", flush=True)
 
 
 @router.get("/doctor/appointments", response_model=list[AppointmentOut])

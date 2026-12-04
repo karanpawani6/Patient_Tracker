@@ -2555,7 +2555,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminCancelBody.
   ///
   /// In en, this message translates to:
-  /// **'{patient} ({code}) with Dr. {doctor}, {when}. The patient sees it as cancelled and can book again.'**
+  /// **'{patient} ({code}) with Dr. {doctor}, {when}. The time becomes free, and the patient is told by email and can book again.'**
   String adminCancelBody(
     String patient,
     String code,
@@ -3311,6 +3311,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No known allergies'**
   String get noKnownAllergies;
+
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get verifyEmailTitle;
+
+  /// No description provided for @verifyEmailSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a 6-digit code to {email}. Enter it below. The code is valid for 10 minutes.'**
+  String verifyEmailSubtitle(String email);
+
+  /// No description provided for @verifyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyButton;
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resendCode;
+
+  /// No description provided for @resendCodeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {seconds} s'**
+  String resendCodeIn(int seconds);
+
+  /// No description provided for @emailVerifiedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get emailVerifiedTitle;
+
+  /// No description provided for @srvVerifyEmailFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please verify your email first. Enter the code we sent to it.'**
+  String get srvVerifyEmailFirst;
+
+  /// No description provided for @srvEmailVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is verified. You can log in now.'**
+  String get srvEmailVerified;
+
+  /// No description provided for @srvVerifyCodeResent.
+  ///
+  /// In en, this message translates to:
+  /// **'If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes.'**
+  String get srvVerifyCodeResent;
+
+  /// No description provided for @tabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tabToday;
+
+  /// No description provided for @tabNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get tabNeedsAttention;
+
+  /// No description provided for @todaysAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s appointments'**
+  String get todaysAppointments;
+
+  /// No description provided for @todaysAppointmentsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every appointment for today, in time order. Booked ones that are still to come can be cancelled.'**
+  String get todaysAppointmentsHelp;
+
+  /// No description provided for @noAppointmentsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No appointments today.'**
+  String get noAppointmentsToday;
 }
 
 class _AppLocalizationsDelegate

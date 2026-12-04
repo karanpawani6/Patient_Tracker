@@ -1092,7 +1092,7 @@
       }
     }
   },
-  "adminCancelBody": "{patient} ({code}) with Dr. {doctor}, {when}. The patient sees it as cancelled and can book again.",
+  "adminCancelBody": "{patient} ({code}) with Dr. {doctor}, {when}. The time becomes free, and the patient is told by email and can book again.",
   "@adminCancelBody": {
     "placeholders": {
       "patient": {
@@ -1420,5 +1420,33 @@
   "statMedicines": "Medicines",
   "allergicTo": "Allergic to: {list}",
   "@allergicTo": {"placeholders": {"list": {"type": "String"}}},
-  "noKnownAllergies": "No known allergies"
+  "noKnownAllergies": "No known allergies",
+  "verifyEmailTitle": "Verify your email",
+  "verifyEmailSubtitle": "We sent a 6-digit code to {email}. Enter it below. The code is valid for 10 minutes.",
+  "@verifyEmailSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyButton": "Verify",
+  "resendCode": "Resend code",
+  "resendCodeIn": "Resend code in {seconds} s",
+  "@resendCodeIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "emailVerifiedTitle": "Email verified",
+  "srvVerifyEmailFirst": "Please verify your email first. Enter the code we sent to it.",
+  "srvEmailVerified": "Your email is verified. You can log in now.",
+  "srvVerifyCodeResent": "If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes.",
+  "tabToday": "Today",
+  "tabNeedsAttention": "Needs attention",
+  "todaysAppointments": "Today's appointments",
+  "todaysAppointmentsHelp": "Every appointment for today, in time order. Booked ones that are still to come can be cancelled.",
+  "noAppointmentsToday": "No appointments today."
 }

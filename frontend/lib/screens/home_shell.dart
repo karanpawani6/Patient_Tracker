@@ -7,7 +7,7 @@ import '../state/auth_provider.dart';
 import '../widgets/display_settings.dart';
 import '../widgets/reminder_banner.dart';
 import 'admin/admin_patients_page.dart';
-import 'admin/affected_appointments_page.dart';
+import 'admin/admin_appointments_page.dart';
 import 'admin/feedback_page.dart';
 import 'admin/logs_page.dart';
 import 'admin/staff_page.dart';
@@ -75,7 +75,7 @@ List<_Destination> _destinationsFor(User user, AppLocalizations t) {
         _Destination(
           t.navAppointments,
           Icons.event_note_outlined,
-          const AffectedAppointmentsPage(),
+          const AdminAppointmentsPage(),
         ),
         _Destination(t.navFeedback, Icons.star_outline, const FeedbackPage()),
         _Destination(t.navLogs, Icons.receipt_long_outlined, const LogsPage()),

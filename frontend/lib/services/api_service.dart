@@ -25,7 +25,11 @@ class ApiException implements Exception {
   final int? statusCode;
   final String message;
 
-  const ApiException(this.message, {this.statusCode});
+  /// The server's own English text, untranslated, for code that has to
+  /// recognise one particular answer (e.g. [ApiService.emailNotVerified]).
+  final String? serverDetail;
+
+  const ApiException(this.message, {this.statusCode, this.serverDetail});
 
   @override
   String toString() => message;
@@ -178,6 +182,32 @@ class ApiService {
     } on DioException catch (e) {
       throw _toApiException(e);
     }
+  }
+
+  /// What /auth/login answers (403) for an account whose email code was
+  /// never entered. The login screen then opens the code screen.
+  static const emailNotVerified =
+      'Please verify your email first. Enter the code we sent to it';
+
+  /// POST /auth/verify-email: the 6-digit code emailed at signup.
+  Future<String> verifyEmail({
+    required String email,
+    required String code,
+  }) async {
+    final data = await _send('POST', '/auth/verify-email', {
+      'email': email,
+      'code': code,
+    });
+    return (data as Map)['message'] as String;
+  }
+
+  /// POST /auth/resend-verification: a new signup code (at most one a
+  /// minute). The reply is the same whether or not the email is known.
+  Future<String> resendVerification(String email) async {
+    final data = await _send('POST', '/auth/resend-verification', {
+      'email': email,
+    });
+    return (data as Map)['message'] as String;
   }
 
   /// POST /auth/forgot-password: email a 6-digit code. The reply is the
@@ -673,6 +703,15 @@ class ApiService {
   // ---------------- affected appointments (Step 8D) ----------------
 
   /// GET /admin/appointments/affected: bookings the doctor cannot keep.
+  /// GET /admin/appointments/today: every appointment today, time order.
+  Future<List<Appointment>> getTodaysAppointments() async {
+    final data = await _send('GET', '/admin/appointments/today');
+    return [
+      for (final a in data as List)
+        Appointment.fromJson(a as Map<String, dynamic>),
+    ];
+  }
+
   Future<List<AffectedAppointment>> getAffectedAppointments() async {
     final data = await _send('GET', '/admin/appointments/affected');
     return [
@@ -816,7 +855,11 @@ class ApiService {
     // FastAPI sends our own errors as {"detail": "some text"}.
     // L10n.server shows the known ones in Urdu when Urdu is chosen.
     if (detail is String && detail.isNotEmpty) {
-      return ApiException(L10n.server(detail), statusCode: status);
+      return ApiException(
+        L10n.server(detail),
+        statusCode: status,
+        serverDetail: detail,
+      );
     }
 
     // Validation errors (422) come as a list:

@@ -5,6 +5,7 @@ import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/verify_email_screen.dart';
 import 'state/auth_provider.dart';
 
 /// Builds the app's navigation.
@@ -13,8 +14,9 @@ import 'state/auth_provider.dart';
 /// whenever AuthProvider changes (`refreshListenable`). It is the single
 /// guard that decides which screens a user may see:
 /// - still loading      -> splash
-/// - signed out         -> only /login, /register and /forgot-password
-/// - signed in          -> everything except those three
+/// - signed out         -> only /login, /register, /forgot-password and
+///                         /verify-email
+/// - signed in          -> everything except those four
 GoRouter buildRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: '/',
@@ -24,7 +26,8 @@ GoRouter buildRouter(AuthProvider auth) {
       final onAuthPage =
           location == '/login' ||
           location == '/register' ||
-          location == '/forgot-password';
+          location == '/forgot-password' ||
+          location == '/verify-email';
 
       switch (auth.status) {
         case AuthStatus.loading:
@@ -43,6 +46,16 @@ GoRouter buildRouter(AuthProvider auth) {
         path: '/forgot-password',
         builder: (_, state) =>
             ForgotPasswordScreen(email: state.uri.queryParameters['email']),
+      ),
+      // The email is in the address; the password (to log in right after
+      // verifying) is passed in memory as `extra`, never in the address.
+      GoRoute(
+        path: '/verify-email',
+        builder: (_, state) => VerifyEmailScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+          password: state.extra is String ? state.extra as String : null,
+          sendCodeFirst: state.uri.queryParameters['resend'] == '1',
+        ),
       ),
       GoRoute(path: '/', builder: (_, _) => const HomeShell()),
     ],

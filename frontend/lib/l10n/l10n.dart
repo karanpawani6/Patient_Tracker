@@ -63,6 +63,11 @@ class L10n {
           () => t.msgCodeSent,
       'Your password has been changed. You can log in now': () =>
           t.msgPasswordChanged,
+      'Please verify your email first. Enter the code we sent to it': () =>
+          t.srvVerifyEmailFirst,
+      'Your email is verified. You can log in now': () => t.srvEmailVerified,
+      'If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes':
+          () => t.srvVerifyCodeResent,
       'Appointment not found': () => t.srvAppointmentNotFound,
       'Doctor not found': () => t.srvDoctorNotFound,
       'Enter a title for the report': () => t.srvEnterReportTitle,
@@ -84,8 +89,8 @@ class L10n {
           t.srvNoBookingToday,
       'Only the doctor who wrote this visit can edit it': () =>
           t.srvOnlyAuthorEdits,
-      'This visit was already edited. Reload and edit the latest version':
-          () => t.srvAlreadyEdited,
+      'This visit was already edited. Reload and edit the latest version': () =>
+          t.srvAlreadyEdited,
       'The patient already has an appointment with this doctor on this day':
           () => t.srvSameDayDoctor,
       'This entry is a correction. Rate the original visit instead': () =>

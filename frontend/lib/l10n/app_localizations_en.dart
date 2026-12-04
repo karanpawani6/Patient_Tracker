@@ -1570,7 +1570,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String doctor,
     String when,
   ) {
-    return '$patient ($code) with Dr. $doctor, $when. The patient sees it as cancelled and can book again.';
+    return '$patient ($code) with Dr. $doctor, $when. The time becomes free, and the patient is told by email and can book again.';
   }
 
   @override
@@ -2033,4 +2033,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noKnownAllergies => 'No known allergies';
+
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String verifyEmailSubtitle(String email) {
+    return 'We sent a 6-digit code to $email. Enter it below. The code is valid for 10 minutes.';
+  }
+
+  @override
+  String get verifyButton => 'Verify';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String resendCodeIn(int seconds) {
+    return 'Resend code in $seconds s';
+  }
+
+  @override
+  String get emailVerifiedTitle => 'Email verified';
+
+  @override
+  String get srvVerifyEmailFirst =>
+      'Please verify your email first. Enter the code we sent to it.';
+
+  @override
+  String get srvEmailVerified => 'Your email is verified. You can log in now.';
+
+  @override
+  String get srvVerifyCodeResent =>
+      'If this email is waiting for verification, we have sent a new 6-digit code to it. It is valid for 10 minutes.';
+
+  @override
+  String get tabToday => 'Today';
+
+  @override
+  String get tabNeedsAttention => 'Needs attention';
+
+  @override
+  String get todaysAppointments => 'Today\'s appointments';
+
+  @override
+  String get todaysAppointmentsHelp =>
+      'Every appointment for today, in time order. Booked ones that are still to come can be cancelled.';
+
+  @override
+  String get noAppointmentsToday => 'No appointments today.';
 }

@@ -10,6 +10,10 @@ class User {
   final String preferredLanguage;
   final double textScale;
 
+  /// False right after signing up with an email, until the emailed code
+  /// is entered (the server refuses to log such an account in).
+  final bool emailVerified;
+
   const User({
     required this.id,
     required this.fullName,
@@ -18,6 +22,7 @@ class User {
     required this.role,
     required this.preferredLanguage,
     required this.textScale,
+    this.emailVerified = true,
   });
 
   /// Builds a User from the JSON map the API sends.
@@ -30,6 +35,7 @@ class User {
       role: json['role'] as String,
       preferredLanguage: (json['preferred_language'] as String?) ?? 'en',
       textScale: ((json['text_scale'] as num?) ?? 1.0).toDouble(),
+      emailVerified: (json['email_verified'] as bool?) ?? true,
     );
   }
 

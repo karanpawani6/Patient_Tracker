@@ -7,7 +7,53 @@ import '../../models/doctor.dart';
 import '../../services/api_service.dart';
 import '../../utils/dates.dart';
 
-/// The admin's Appointments tab (Step 8D). Patients book doctors themselves;
+/// When an appointment is, for the admin's lists: "Mon 30 Nov 2026, 10:30 AM".
+String appointmentWhen(Appointment a) =>
+    '${Dates.displayWithWeekday(a.startTime)}${L10n.isUrdu ? '،' : ','} '
+    '${Dates.time(a.startTime)}';
+
+/// Asks "Cancel this appointment?" and cancels it if the admin agrees.
+/// The server frees the time slot and emails the patient. Shows the result
+/// in a snackbar; returns true if something may have changed (reload).
+/// Used by both tabs, "Today" and "Needs attention".
+Future<bool> confirmAndCancel(BuildContext context, Appointment a) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.t.cancelAppointmentTitle),
+      content: Text(
+        context.t.adminCancelBody(
+          L10n.iso(a.patientName),
+          L10n.iso(a.patientCode),
+          L10n.iso(a.doctorName),
+          appointmentWhen(a),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(context.t.keepIt),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(context.t.cancelAppointment),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+  final messenger = ScaffoldMessenger.of(context);
+  final done = context.t.appointmentCancelled;
+  try {
+    await context.read<ApiService>().cancelAppointment(a.id);
+    messenger.showSnackBar(SnackBar(content: Text(done)));
+  } on ApiException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  }
+  return true;
+}
+
+/// The "Needs attention" tab of the admin's Appointments (Step 8D). Patients book doctors themselves;
 /// the admin only steps in when a booked doctor becomes unavailable: on
 /// leave that day, deactivated, or no longer working at that time. Each
 /// such booking is listed with the reason, and the admin either cancels it
@@ -36,44 +82,8 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  static String _when(Appointment a) =>
-      '${Dates.displayWithWeekday(a.startTime)}${L10n.isUrdu ? '،' : ','} '
-      '${Dates.time(a.startTime)}';
-
   Future<void> _cancel(Appointment a) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.t.cancelAppointmentTitle),
-        content: Text(
-          context.t.adminCancelBody(
-            L10n.iso(a.patientName),
-            L10n.iso(a.patientCode),
-            L10n.iso(a.doctorName),
-            _when(a),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.t.keepIt),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.t.cancelAppointment),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final done = context.t.appointmentCancelled;
-    try {
-      await context.read<ApiService>().cancelAppointment(a.id);
-      _show(done);
-    } on ApiException catch (e) {
-      _show(e.message);
-    }
-    if (mounted) _reload();
+    if (await confirmAndCancel(context, a) && mounted) _reload();
   }
 
   Future<void> _move(Appointment a) async {
@@ -176,7 +186,7 @@ class _AffectedAppointmentsPageState extends State<AffectedAppointmentsPage> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              _when(item.appointment),
+                              appointmentWhen(item.appointment),
                               style: theme.textTheme.titleSmall,
                             ),
                             Text(

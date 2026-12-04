@@ -65,6 +65,23 @@ class _LoginScreenState extends State<LoginScreen> {
       // No navigation needed here: AuthProvider notifies the router, and the
       // router's redirect sends a signed-in user to the home screen.
     } on ApiException catch (e) {
+      // Right password, but the email code from signup was never entered:
+      // send a fresh code and open the code screen.
+      if (e.serverDetail == ApiService.emailNotVerified && mounted) {
+        final typed = _identifier.text.trim();
+        final password = _password.text;
+        setState(() {
+          _submitting = false;
+        });
+        context.go(
+          Uri(
+            path: '/verify-email',
+            queryParameters: {'email': typed, 'resend': '1'},
+          ).toString(),
+          extra: password,
+        );
+        return;
+      }
       // The message already explains 401 (wrong details), 403 (deactivated)
       // and 423 (locked after five wrong passwords, FR-03).
       if (!mounted) return;

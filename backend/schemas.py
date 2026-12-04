@@ -35,6 +35,17 @@ class ResetPasswordRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)  # same rule as FR-01
 
 
+class VerifyEmailRequest(BaseModel):
+    """The 6-digit code emailed at signup."""
+
+    email: EmailStr
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
 class UserOut(BaseModel):
     id: int
     full_name: str
@@ -44,6 +55,9 @@ class UserOut(BaseModel):
     preferred_language: str
     text_scale: float
     created_at: datetime
+    # False only right after signing up with an email, until the code is
+    # entered. Queries that do not select it are for verified accounts.
+    email_verified: bool = True
 
 
 class PreferencesIn(BaseModel):

@@ -1,15 +1,20 @@
 """Administration (Step 8A-8E): staff, hours, leave, affected appointments,
 archive/restore, account passwords, access logs, feedback overview."""
 
+from datetime import datetime, timedelta
+
+import pytest
+
 from conftest import PASSWORD, login, unique_email
-from test_care import book, slot
+from test_care import KHI, book, slot
 
 
 def test_only_admins(make_user):
     for role in ("patient", "caregiver", "doctor", "receptionist"):
         acc = make_user(role)
         for url in ("/admin/staff", "/admin/logs", "/admin/patients", "/admin/feedback",
-                    "/admin/appointments/affected", "/admin/caregivers"):
+                    "/admin/appointments/affected", "/admin/appointments/today",
+                    "/admin/caregivers"):
             assert acc.get(url).status_code == 403, (role, url)
 
 
@@ -78,6 +83,8 @@ def test_hours_leave_and_affected_appointments(make_user, patient_with_profile):
     affected = {a["id"]: a["problem"] for a in admin.get("/admin/appointments/affected").json()}
     assert affected[a2["id"]] == "The doctor's account is deactivated"
     assert admin.post(f"/appointments/{a2['id']}/cancel").status_code == 200
+    # once cancelled it leaves the "Needs attention" list
+    assert a2["id"] not in [a["id"] for a in admin.get("/admin/appointments/affected").json()]
     assert p.get("/doctors").json() and doc.id not in [d["id"] for d in p.get("/doctors").json()]
 
 
@@ -127,3 +134,50 @@ def test_logs_viewer_and_feedback_overview(make_user, patient_with_profile):
     assert admin.get("/admin/logs", params={"user_q": "%"}).json() == []
     fb = admin.get("/admin/feedback").json()
     assert any(d["doctor_id"] == stranger.id and d["average"] is None for d in fb["doctors"])
+
+
+def test_today_tab_and_admin_cancel(make_user, patient_with_profile, db, capsys):
+    """Admin "Today" tab: every appointment of today, in time order; the
+    admin cancels one, the slot is free again and the patient is emailed."""
+    now = datetime.now(KHI)
+    soon = (now + timedelta(minutes=5)).replace(second=0, microsecond=0)
+    if soon.date() != now.date():
+        pytest.skip("too close to midnight in Karachi")
+    admin = make_user("admin")
+    p = patient_with_profile()
+    doc = make_user("doctor")
+
+    def insert(start, status="booked"):
+        return db.execute(
+            "INSERT INTO appointments (patient_id, doctor_id, start_time, end_time, booked_by, status) "
+            "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+            (p.pid, doc.id, start, start + timedelta(minutes=30), p.id, status),
+        ).fetchone()["id"]
+
+    upcoming = insert(soon)
+    earlier = insert(soon - timedelta(minutes=1), "cancelled")
+    tomorrow = book(p, p.pid, doc.id, slot(1, 10)).json()["id"]
+
+    today = admin.get("/admin/appointments/today")
+    assert today.status_code == 200
+    ids = [a["id"] for a in today.json()]
+    assert upcoming in ids and earlier in ids and tomorrow not in ids
+    assert ids.index(earlier) < ids.index(upcoming)          # time order
+
+    capsys.readouterr()
+    r = admin.post(f"/appointments/{upcoming}/cancel")
+    assert r.status_code == 200 and r.json()["status"] == "cancelled"
+    out = capsys.readouterr().out
+    assert f"To: {p.user['email']}" in out and "cancelled by the clinic" in out
+    # cancelled appointments cannot be cancelled again
+    assert admin.post(f"/appointments/{upcoming}/cancel").status_code == 409
+    # the slot is free: the same doctor and time can be booked again
+    insert(soon)
+    # still listed today, now as cancelled
+    statuses = {a["id"]: a["status"] for a in admin.get("/admin/appointments/today").json()}
+    assert statuses[upcoming] == "cancelled"
+
+    # When the patient cancels themselves, no email is sent.
+    capsys.readouterr()
+    assert p.post(f"/appointments/{tomorrow}/cancel").status_code == 200
+    assert "cancelled by the clinic" not in capsys.readouterr().out

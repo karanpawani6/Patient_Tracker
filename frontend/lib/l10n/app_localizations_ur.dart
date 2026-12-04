@@ -1545,7 +1545,7 @@ class AppLocalizationsUr extends AppLocalizations {
     String doctor,
     String when,
   ) {
-    return '$patient ($code)، ڈاکٹر $doctor کے ساتھ، $when۔ مریض کو یہ منسوخ نظر آئے گی اور وہ دوبارہ بک کر سکتا ہے۔';
+    return '$patient ($code)، ڈاکٹر $doctor کے ساتھ، $when۔ یہ وقت خالی ہو جائے گا، مریض کو ای میل سے اطلاع دی جائے گی اور وہ دوبارہ بک کر سکتا ہے۔';
   }
 
   @override
@@ -2000,4 +2000,54 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get noKnownAllergies => 'کوئی معلوم الرجی نہیں';
+
+  @override
+  String get verifyEmailTitle => 'اپنی ای میل کی تصدیق کریں';
+
+  @override
+  String verifyEmailSubtitle(String email) {
+    return 'ہم نے $email پر 6 ہندسوں کا کوڈ بھیجا ہے۔ اسے نیچے درج کریں۔ یہ کوڈ 10 منٹ تک کارآمد ہے۔';
+  }
+
+  @override
+  String get verifyButton => 'تصدیق کریں';
+
+  @override
+  String get resendCode => 'کوڈ دوبارہ بھیجیں';
+
+  @override
+  String resendCodeIn(int seconds) {
+    return '$seconds سیکنڈ بعد کوڈ دوبارہ بھیجیں';
+  }
+
+  @override
+  String get emailVerifiedTitle => 'ای میل کی تصدیق ہو گئی';
+
+  @override
+  String get srvVerifyEmailFirst =>
+      'پہلے اپنی ای میل کی تصدیق کریں۔ ہمارا بھیجا ہوا کوڈ درج کریں۔';
+
+  @override
+  String get srvEmailVerified =>
+      'آپ کی ای میل کی تصدیق ہو گئی۔ اب آپ لاگ اِن کر سکتے ہیں۔';
+
+  @override
+  String get srvVerifyCodeResent =>
+      'اگر یہ ای میل تصدیق کی منتظر ہے تو ہم نے اس پر 6 ہندسوں کا نیا کوڈ بھیج دیا ہے۔ یہ 10 منٹ تک کارآمد ہے۔';
+
+  @override
+  String get tabToday => 'آج';
+
+  @override
+  String get tabNeedsAttention => 'توجہ طلب';
+
+  @override
+  String get todaysAppointments => 'آج کی اپائنٹمنٹس';
+
+  @override
+  String get todaysAppointmentsHelp =>
+      'آج کی تمام اپائنٹمنٹس، وقت کی ترتیب سے۔ آنے والی بک شدہ اپائنٹمنٹس منسوخ کی جا سکتی ہیں۔';
+
+  @override
+  String get noAppointmentsToday => 'آج کوئی اپائنٹمنٹ نہیں۔';
 }
