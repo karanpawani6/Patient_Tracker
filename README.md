@@ -14,7 +14,7 @@ Requirements: [`SE-M1.pdf`](SE-M1.pdf) (22 user stories, 27 functional and
 | | |
 |---|---|
 | Website | https://karanpawani6.github.io/Patient_Tracker/ |
-| Android app | Release APK (ask the team for the file) |
+| Android app | [Download PatientTracker.apk](https://github.com/karanpawani6/Patient_Tracker/releases/latest/download/PatientTracker.apk) (Android 8.0+) |
 | API | https://patient-tracker-api-p1gu.onrender.com (docs at `/docs`) |
 
 The server runs on a free plan: after a quiet period the first request can
